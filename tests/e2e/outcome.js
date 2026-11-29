@@ -81,15 +81,12 @@ const empty = () => ({ can_answer: true, answers: {}, kinds: {} });
     pass(p._errors.length === 0, 'no page errors ' + p._errors.join('|'));
     await ctx.close(); }
 
-  console.log('== an employee answers, and reads no tally');
-  { const { p, ctx } = await open({ role: 'employee', log: { can_answer: true, answers: {}, kinds: { [HEALTH]: { right: 3, wrong: 1 } } } });
+  console.log("== an employee sees their own site's answer, and no tally");
+  { const { p, ctx } = await open({ role: 'employee', log: { can_answer: true, answers: { [`Doliprane-${HEALTH}`]: { outcome: 'avoided', bucket: null, currency: '' } }, kinds: {} } });
     await detail(p, 'Doliprane');
-    pass(await ask(p).count() === 1 && await words(p) === 'Stock-out avoided | Stock-out happened | False alarm', 'an employee is asked on a done task');
-    pass(p._gets === 0, `the tally is not requested (${p._gets} GET)`);
-    pass(await p.locator('[data-outcome-tally]').count() === 0, 'and no count is shown');
-    await p.locator('[data-outcome=avoided]').click(); await p.waitForTimeout(500);
-    pass(p._posts.length === 1 && p._posts[0].outcome === 'avoided', 'the answer still saves');
-    pass(await p.locator('[data-outcome-saved=avoided]').count() === 1, 'and is shown as saved');
+    pass(p._gets === 1, `the employee's own answers are requested (${p._gets} GET)`);
+    pass(await p.locator('[data-outcome-saved=avoided]').count() === 1, "the answer on their site's task is shown as saved");
+    pass(await p.locator('[data-outcome-tally]').count() === 0, 'and no company count is shown');
     pass(p._errors.length === 0, 'no page errors ' + p._errors.join('|'));
     await ctx.close(); }
 
