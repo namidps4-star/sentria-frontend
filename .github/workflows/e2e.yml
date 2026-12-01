@@ -9,7 +9,7 @@ on:
 jobs:
   browsers:
     # The suites that guard the newest screens and the cross-browser, slow-network and accessibility checks.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # Playwright has no Chromium build for the newer image yet
     timeout-minutes: 25
     env:
       NEXT_PUBLIC_SUPABASE_URL: https://sentria-test.supabase.co
@@ -46,7 +46,7 @@ jobs:
   full:
     # Every suite, once a week. It reports; it does not block a push.
     if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # Playwright has no Chromium build for the newer image yet
     timeout-minutes: 60
     continue-on-error: true
     env:
