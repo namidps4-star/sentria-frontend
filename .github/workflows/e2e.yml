@@ -6,6 +6,9 @@ on:
   pull_request:
   schedule:
     - cron: "41 4 * * 1"
+permissions:
+  contents: read
+
 jobs:
   browsers:
     # The suites that guard the newest screens and the cross-browser, slow-network and accessibility checks.
