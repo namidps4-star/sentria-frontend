@@ -18,7 +18,7 @@ export const en: Record<keyof typeof fr, string> = {
   /*  Sidebar                                                          */
   /* ---------------------------------------------------------------- */
 
-  "brand.tagline": "Industrial Intelligence",
+  "brand.tagline": "Operational decision layer",
   "brand.status.title": "SentrIA active",
   "brand.status.subtitle": "Intelligence online",
 

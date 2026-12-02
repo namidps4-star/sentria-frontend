@@ -26,8 +26,8 @@ describe("search metadata", () => {
   })
 
   it("carries each language's target phrase in the title", () => {
-    expect(SEO.fr.title.toLowerCase()).toContain("alertes de stock en temps réel")
-    expect(SEO.en.title.toLowerCase()).toContain("real-time stock alerts")
+    expect(SEO.fr.title.toLowerCase()).toContain("décision opérationnelle")
+    expect(SEO.en.title.toLowerCase()).toContain("operational decision")
   })
 
   it("uses no em dash", () => {

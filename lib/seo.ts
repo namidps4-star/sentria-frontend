@@ -4,22 +4,22 @@
    pair for the language the visitor chose.
 
    Target phrases, one page and one main phrase each:
-     fr: "alertes de stock en temps réel"
-     en: "real-time stock alerts"
+     fr: "décision opérationnelle"
+     en: "operational decision software"
    Markets: West Africa (Benin, Côte d'Ivoire, Senegal) and East Africa
    (Kenya, Uganda). Change the phrases here and in docs/google-search-console.md.
 
    i18n-ignore-start: search metadata, both languages kept */
 export const SEO = {
   fr: {
-    title: "SentrIA | Alertes de stock en temps réel",
+    title: "SentrIA | Logiciel de décision opérationnelle",
     description:
-      "SentrIA lit vos données de stock, de machines et de flux, et vous dit quoi faire, et quand. Alertes en temps réel pour pharmacies, usines et commerces.",
+      "SentrIA montre la preuve, la confiance, l'impact et l'action recommandée pour chaque risque opérationnel. Votre équipe décide plus vite, et le résultat revient.",
   },
   en: {
-    title: "SentrIA | Real-time stock alerts for operations",
+    title: "SentrIA | Operational decision software with evidence",
     description:
-      "SentrIA reads your stock, machine and flow data and tells you what to do, and when. Real-time alerts for pharmacies, factories and shops.",
+      "SentrIA shows the evidence, confidence, impact, and recommended action for every operational risk. So your team decides faster and the outcome feeds back.",
   },
 } as const
 /* i18n-ignore-end */

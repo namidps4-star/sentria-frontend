@@ -39,7 +39,7 @@ export const fr = {
   /*  Sidebar                                                          */
   /* ---------------------------------------------------------------- */
 
-  "brand.tagline": "Industrial Intelligence",
+  "brand.tagline": "Couche de décision opérationnelle",
   "brand.status.title": "SentrIA active",
   "brand.status.subtitle": "Intelligence en ligne",
 

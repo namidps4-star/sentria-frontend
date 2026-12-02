@@ -14,7 +14,7 @@ Landing (`sentria-landing-page`):
 
 App (this repo):
 - `app/layout.tsx` sets `noindex, nofollow`. `app/robots.ts` does not block the app, so Google can read the `noindex`, and blocks `/t/` (one-task links sent by text, which also send `noindex`). There is no sitemap.
-- The title and description in `lib/seo.ts` only set the browser tab.
+- The title and description in `lib/seo.ts` only set the browser tab. They use the same wording as the landing (`content/seo.ts`): "operational decision software" and "décision opérationnelle". The line under the logo ("brand.tagline") and the footer of the sign-up emails say the same.
 
 ## Your turn (needs your Google account)
 

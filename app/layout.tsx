@@ -49,15 +49,13 @@ export const metadata: Metadata = {
     siteName: 'SentrIA',
     locale: 'fr_FR',
     alternateLocale: ['en_US'],
-    title: 'SentrIA | Voyez les problèmes avant qu\'ils ne coûtent',
-    description:
-      'Alertes en temps réel sur vos stocks, machines et flux, avec l\'action à mener pour chacune.',
+    title: SEO.fr.title,
+    description: SEO.fr.description,
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'SentrIA | Voyez les problèmes avant qu\'ils ne coûtent',
-    description:
-      'Alertes en temps réel sur vos stocks, machines et flux, avec l\'action à mener pour chacune.',
+    title: SEO.fr.title,
+    description: SEO.fr.description,
   },
   /* The public landing is a separate site (sentriahq.dev). This address is the
      signed-in app, so it is kept out of search. The page stays crawlable so
