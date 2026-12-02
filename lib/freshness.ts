@@ -143,16 +143,22 @@ async function fetchFreshness(): Promise<FreshnessData> {
  *  first answer. */
 export function useFreshness() {
   const [data, setData] = useState<FreshnessData>(UNKNOWN_FRESHNESS)
+  // True once the stamps have answered, so "unknown" can mean "no record" and not "not asked yet".
+  const [loaded, setLoaded] = useState(false)
 
   const refresh = useCallback(async () => {
     setData(await fetchFreshness())
+    setLoaded(true)
   }, [])
 
   useEffect(() => {
     let cancelled = false
     const load = () => {
       fetchFreshness().then((next) => {
-        if (!cancelled) setData(next)
+        if (!cancelled) {
+          setData(next)
+          setLoaded(true)
+        }
       })
     }
 
@@ -165,5 +171,5 @@ export function useFreshness() {
     }
   }, [])
 
-  return { data, refresh }
+  return { data, loaded, refresh }
 }

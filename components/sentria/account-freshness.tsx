@@ -17,15 +17,15 @@ import { FreshnessNote } from "./freshness-note"
 
 /** What the stamps say about the account's sectors. Unknown until they
  *  answer, and when they cannot: it then claims nothing. */
-export function useAccountFreshness(): Assessment {
-  const { data } = useFreshness()
+export function useAccountFreshness(): Assessment & { loaded: boolean } {
+  const { data, loaded } = useFreshness()
   const [sectors, setSectors] = useState<string[]>([])
 
   useEffect(() => {
     setSectors(readSectors())
   }, [])
 
-  return assessFreshness(data, sectors)
+  return { ...assessFreshness(data, sectors), loaded }
 }
 
 /** The warning for that assessment, when a department went silent. These

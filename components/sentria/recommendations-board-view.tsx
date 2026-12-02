@@ -120,6 +120,8 @@ type RecommendationsBoardProps = {
   /** The data behind the board is old (L4): an empty board is then not
    *  "everything is under control". */
   unmeasured?: boolean
+  /** No data has been imported for the account: an empty board says so, not "all is well". */
+  noData?: boolean
 }
 
 /** Which cards the pill row is showing. Every one of these is counted
@@ -1137,6 +1139,7 @@ export function RecommendationsBoard({
   recommendations,
   opsType,
   unmeasured = false,
+  noData = false,
 }: RecommendationsBoardProps) {
   const tx = useTx()
 
@@ -1679,7 +1682,7 @@ export function RecommendationsBoard({
         <span
           className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[19px] text-white shadow-md"
           style={{
-            background: unmeasured
+            background: unmeasured || noData
               ? "linear-gradient(165deg, #9aa5bd, #566178)"
               : "linear-gradient(165deg, #5fd68a, #1f9d55)",
           }}
@@ -1689,12 +1692,19 @@ export function RecommendationsBoard({
         </span>
         <div className="min-w-0">
           <p className="font-heading text-lg font-semibold tracking-tight">
-            {unmeasured
-              ? tx("Rien d'urgent dans les données que nous avons", "Nothing urgent in the data we hold")
-              : tx("Rien d'urgent ici", "Nothing urgent here")}
+            {noData
+              ? tx("Pas encore de données", "No data yet")
+              : unmeasured
+                ? tx("Rien d'urgent dans les données que nous avons", "Nothing urgent in the data we hold")
+                : tx("Rien d'urgent ici", "Nothing urgent here")}
           </p>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            {unmeasured
+            {noData
+              ? tx(
+                  "SentrIA n'a encore aucune donnée pour ce compte. Importez un fichier avec le bouton d'import en haut à droite. D'ici là, un tableau vide ne dit pas que tout va bien.",
+                  "SentrIA holds no data for this account yet. Import a file with the import button at the top right. Until then, an empty board does not say that all is well."
+                )
+              : unmeasured
               ? tx(
                   "Aucune priorité urgente pour ce secteur dans les données dont nous disposons. Elles ne sont pas à jour : cela ne dit pas que tout va bien.",
                   "No urgent priority for this sector in the data we hold. It is not up to date, so this does not say all is well."
