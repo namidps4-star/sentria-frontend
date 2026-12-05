@@ -16,7 +16,6 @@ import {
   Radar,
   ShieldCheck,
 
-  Activity,
   Layers,
   Cpu,
   TrendingUp,
@@ -196,7 +195,6 @@ type LogisticsPriority =
   | "cost"
   | "anticipate"
   | "recommend"
-  | "resources"
 
 type IndustryPriority =
   | "machines"
@@ -2174,8 +2172,6 @@ export function DashboardView({
           return mine.filter((a) => a.severity === "WARNING")
         case "recommend":
           return Array.from(new Map(mine.filter((a) => a.equipment).map((a) => [a.equipment, a])).values())
-        case "resources":
-          return mine.filter((a) => keyHas(a, ["capacity", "resource", "staff", "space"]))
         default:
           return null
       }
@@ -3331,72 +3327,6 @@ export function DashboardView({
             opsType={normalizedOpsType}
             selectedOpsTypesForMulti={opsTypesForChain}
           />
-        ) : logisticsPriority === "resources" ? (
-          <div className="rounded-3xl border border-border bg-card p-6">
-            <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent-foreground">
-                <Activity className="h-5 w-5" />
-              </div>
-
-              <div>
-                <h2 className="font-heading text-xl font-bold">
-                  {tx("Ressources", "Resources")}
-                </h2>
-
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {tx(
-                    "Suivez la disponibilité et l'utilisation de vos ressources logistiques depuis cet espace.",
-                    "Track the availability and use of your logistics resources from here."
-                  )}
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-              <div className="rounded-2xl border border-border bg-muted/30 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  {tx("Équipements", "Equipment")}
-                </p>
-
-                <p className="mt-2 font-heading text-2xl font-bold">
-                  {new Set(
-                    alerts
-                      .filter(
-                        (a) => a.sector === "logistics"
-                      )
-                      .map((a) => a.equipment)
-                  ).size}
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-border bg-muted/30 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  {tx("Alertes actives", "Active alerts")}
-                </p>
-
-                <p className="mt-2 font-heading text-2xl font-bold">
-                  {
-                    alerts.filter(
-                      (a) => a.sector === "logistics"
-                    ).length
-                  }
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-border bg-muted/30 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  {tx("Opération", "Operation")}
-                </p>
-
-                <p className="mt-2 font-heading text-lg font-bold">
-                  {normalizedOpsType &&
-                  OPS_TYPE_LABEL[normalizedOpsType]
-                    ? px(OPS_TYPE_LABEL[normalizedOpsType])
-                    : tx("Logistique", "Logistics")}
-                </p>
-              </div>
-            </div>
-          </div>
         ) : (
           <LogisticsBlockagesView
             alerts={logisticsViewAlerts}

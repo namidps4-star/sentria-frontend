@@ -263,7 +263,7 @@ const RECS = ALERTS.map(a => ({ ...a, recommended_action: 'ACT ' + a.equipment, 
       const id = await tour(p).getAttribute('data-step'); seen.push(id);
       if (id === 'deep-priorities') {
         const lines = await p.getByTestId('guide-bullets').locator('li').allInnerTexts();
-        pass(lines.length === 6 && lines.some(l => /^Blockages: Spot the equipment/.test(l)) && lines.some(l => /^Resources: /.test(l)) && lines.every(l => /^[^:]+: .{20,}/.test(l)), 'priorities: one line per priority, named and explained: ' + lines.join(' // '));
+        pass(lines.length === 5 && lines.some(l => /^Blockages: Spot the equipment/.test(l)) && !lines.some(l => /^Resources: /.test(l)) && lines.every(l => /^[^:]+: .{20,}/.test(l)), 'priorities: one line per priority, named and explained: ' + lines.join(' // '));
         const ring = await p.getByTestId('guide-ring').boundingBox(); const t = await p.getByTestId('priority-track').boundingBox();
         pass(Math.abs(ring.y - t.y) < 10, 'priorities: the bar is ringed');
         await p.screenshot({ path: 'guide-deep-logistics.png' });

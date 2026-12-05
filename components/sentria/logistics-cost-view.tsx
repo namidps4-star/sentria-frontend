@@ -67,6 +67,10 @@ function readRates(): CostRates {
       if (Number.isFinite(value) && value >= 0) merged[key] = value
     }
 
+    /* Before version 2 the demurrage rate was per hour. Read as a daily
+       rate it would multiply the exposure by 24, so an older value is dropped. */
+    if (Number(stored._v) !== 2) merged.demurrage = DEFAULT_COST_RATES.demurrage
+
     return merged
   } catch {
     return DEFAULT_COST_RATES
@@ -101,7 +105,7 @@ export function LogisticsCostView({
       const next = { ...current, [key]: value }
 
       try {
-        localStorage.setItem(RATES_KEY, JSON.stringify(next))
+        localStorage.setItem(RATES_KEY, JSON.stringify({ ...next, _v: 2 }))
       } catch {
         /* A blocked localStorage must not break the view. */
       }
@@ -125,6 +129,10 @@ export function LogisticsCostView({
   const lines = useMemo(
     () => deriveExposure(alerts, opsType, tx, rates, selectedOpsTypesForMulti),
     [alerts, opsType, tx, rates, selectedOpsTypesForMulti]
+  )
+
+  const unpriced = lines.some(
+    (line) => line.kind === "demurrage" && line.ratePerUnit === 0
   )
 
   const stages = useMemo(
@@ -257,6 +265,22 @@ export function LogisticsCostView({
           }))}
           blockingIndex={blockingIndex}
         />
+
+        {unpriced ? (
+          <p className="mt-3 rounded-2xl bg-muted/40 px-4 py-3 text-xs">
+            {tx(
+              "Les surestaries ne sont pas encore chiffrées. Indiquez ce que votre armateur facture par conteneur et par jour.",
+              "Demurrage is not priced yet. Enter what your shipping line charges per container per day."
+            )}{" "}
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="font-semibold underline underline-offset-2"
+            >
+              {tx("Régler mon taux", "Set my rate")}
+            </button>
+          </p>
+        ) : null}
 
         <p className="mt-3 text-xs text-muted-foreground">
           {blockingIndex >= 0
@@ -442,11 +466,15 @@ export function LogisticsCostView({
                   </td>
 
                   <td className="py-2.5 pr-3 tabular-nums text-muted-foreground">
-                    × {line.ratePerUnit} {currency.symbol}
+                    {line.kind === "demurrage"
+                      ? `${line.billedUnits} ${line.billedUnit} × ${line.ratePerUnit} ${currency.symbol}`
+                      : `× ${line.ratePerUnit} ${currency.symbol}`}
                   </td>
 
                   <td className="py-2.5 text-right font-bold tabular-nums">
-                    {formatMoney(line.exposure, currency, tx)}
+                    {line.kind === "demurrage" && line.ratePerUnit === 0
+                      ? tx("à régler", "set rate")
+                      : formatMoney(line.exposure, currency, tx)}
                   </td>
                 </tr>
               ))}
