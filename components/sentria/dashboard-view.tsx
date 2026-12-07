@@ -2340,6 +2340,11 @@ export function DashboardView({
         activityOf(a) !== null
     )
 
+  // The note about alerts without an activity only makes sense when there are alerts on screen.
+  const scopedAlertCount = alerts.filter(
+    (a) => onboardedSectorKey === null || a.sector === onboardedSectorKey
+  ).length
+
   // A cold-chain import shows only the blocked and active counts: the queue,
   // pressure and port tiles belong to other logistics activities.
   const coldChain = filterSector === "logistics" && normalizeOpsType(opsType) === "froid"
@@ -3404,10 +3409,12 @@ export function DashboardView({
                   <span className="font-bold text-sidebar-foreground">
                     {subtypeName}
                   </span>
-                  {tx(
-                    ". Aucune alerte importée ne porte encore d'activité, elles sont donc toutes affichées.",
-                    ". No imported alert carries an activity yet, so all of them are shown."
-                  )}
+                  {scopedAlertCount > 0
+                    ? tx(
+                        ". Vos alertes ne précisent pas encore d'activité : toutes sont affichées.",
+                        ". Your alerts do not name an activity yet, so all of them are shown."
+                      )
+                    : "."}
                 </>
               )}
             </p>
