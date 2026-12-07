@@ -24,7 +24,7 @@ export const CSV_COLUMNS: Record<string, string[]> = {
   "grossiste-pharma": [
     "pharmacy_id", "pharmacy_name", "product_name",
     "qty_shipped_last_period", "qty_reordered_this_period",
-    "days_since_last_shipment", "unit_cost",
+    "days_since_last_shipment", "unit_cost", "order_date",
   ],
   "health": ["medicine_name", "stock_qty", "min_stock"],
   "industry": [

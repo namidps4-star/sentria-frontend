@@ -41,6 +41,11 @@ const UID = 'u-csv', EMAIL = 'a@b.c';
     await p.screenshot({ path: 'csvtemplate-light.png' });
     pass(p._errors.length === 0, 'no page errors ' + p._errors.join('|'));
     await ctx.close(); }
+  { const { p, ctx } = await open({ sector: 'health', business: 'grossiste-pharma' });
+    await openImport(p);
+    const f = await download(p);
+    pass(f.text === 'pharmacy_id,pharmacy_name,product_name,qty_shipped_last_period,qty_reordered_this_period,days_since_last_shipment,unit_cost,order_date\n', 'a pharma wholesaler file lists order_date: ' + JSON.stringify(f.text));
+    await ctx.close(); }
   for (const [sector, business, first] of [['industry', null, 'Product ID'], ['agriculture', null, 'product_name'], ['energy', null, 'generator_id'], ['transportation', null, 'truck_id'], ['logistics', null, 'equipment_id']]) {
     const { p, ctx } = await open({ sector, business });
     await openImport(p);
