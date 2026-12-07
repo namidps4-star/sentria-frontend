@@ -49,6 +49,35 @@ const UID = 'u-csv', EMAIL = 'a@b.c';
     await ctx.close();
   }
 
+  console.log('== the farm input file');
+  const INPUTS = 'product_name,input_type,unit,stock_qty,min_stock,daily_use,supplier_name,supplier_lead_days,season_start,season_end,route_status,expected_delivery_date\n';
+  const downloadInputs = async p => {
+    const [d] = await Promise.all([p.waitForEvent('download'), p.getByTestId('csv-template-inputs').first().click()]);
+    return { name: d.suggestedFilename(), text: fs.readFileSync(await d.path(), 'utf8') };
+  };
+  for (const business of ['exploitation-agricole', 'cooperative-agricole']) {
+    const { p, ctx } = await open({ sector: 'agriculture', business });
+    await openImport(p);
+    pass(await p.getByTestId('csv-template-inputs').first().isVisible(), `${business}: the import panel offers the farm input file`);
+    const h = await download(p);
+    pass(h.text.startsWith('product_name') || h.text.startsWith('member_id'), `${business}: the harvest file is still offered: ${JSON.stringify(h.text.slice(0, 40))}`);
+    const f = await downloadInputs(p);
+    pass(f.text === INPUTS, `${business}: the input file has the twelve columns of the backend, in order: ` + JSON.stringify(f.text));
+    pass(f.name === `sentria-${business}-inputs-template.csv`, 'named for the department: ' + f.name);
+    if (business === 'exploitation-agricole') await p.screenshot({ path: 'csvtemplate-inputs-light.png' });
+    await ctx.close();
+  }
+  { const { p, ctx } = await open({ sector: 'health', business: 'pharmacie' });
+    await openImport(p);
+    pass(await p.getByTestId('csv-template-inputs').count() === 0, 'a pharmacy is not offered the farm input file');
+    await ctx.close(); }
+  { const { p, ctx } = await open({ sector: 'agriculture', business: 'exploitation-agricole', lang: 'fr', vw: 390 });
+    await openImport(p, 'fr');
+    pass(/Télécharger un CSV vide des intrants/.test(await p.getByTestId('csv-template-inputs').first().innerText()), 'French label for the input file');
+    pass(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scroll at 390 px with two links');
+    await p.screenshot({ path: 'csvtemplate-inputs-fr-390.png' });
+    await ctx.close(); }
+
   console.log('== a site');
   { const site = { id: 'x1', name: 'Dakar depot', location: 'Dakar', sector: 'agriculture', status: 'offline', synced: false, sources: ['csv', 'api', 'iot'].map(type => ({ type, connected: false, synced: false })) };
     const { p, ctx } = await open({ sector: 'industry', site });

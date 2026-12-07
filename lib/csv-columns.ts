@@ -140,6 +140,17 @@ export const CSV_COLUMNS: Record<string, string[]> = {
   "commerce": ["product_name", "stock_qty", "min_stock", "unit_cost"],
 }
 
+/* The farm input file (fertilizer, seed, feed, vet drugs): a second file a farm or a cooperative can
+ * upload besides its harvest file. It mirrors SPEC["sample"] in the backend's pipeline/upload_agri_inputs.py. */
+export const INPUT_COLUMNS: string[] = [
+  "product_name", "input_type", "unit", "stock_qty", "min_stock",
+  "daily_use", "supplier_name", "supplier_lead_days", "season_start",
+  "season_end", "route_status", "expected_delivery_date",
+]
+
+/** The departments that can upload a farm input file. */
+export const INPUT_DEPARTMENTS = ["exploitation-agricole", "cooperative-agricole"]
+
 /** The columns for a department, else for its sector, else none. */
 export function columnsForUpload(department: string | null | undefined, sector: string | null | undefined): string[] {
   return (department && CSV_COLUMNS[department]) || (sector && CSV_COLUMNS[sector]) || []
