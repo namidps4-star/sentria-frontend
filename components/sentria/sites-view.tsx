@@ -173,7 +173,7 @@ const STATUS_META = {
     dot: "bg-warning",
   },
   offline: {
-    label: localized("Hors ligne", "Offline"),
+    label: localized("En attente de données", "Waiting for data"),
     tone: "danger" as TagTone,
     icon: XCircle,
     className: "bg-destructive/10 text-destructive",
