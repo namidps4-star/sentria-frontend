@@ -144,7 +144,7 @@ export const CSV_COLUMNS: Record<string, string[]> = {
  * upload besides its harvest file. It mirrors SPEC["sample"] in the backend's pipeline/upload_agri_inputs.py. */
 export const INPUT_COLUMNS: string[] = [
   "product_name", "input_type", "unit", "stock_qty", "min_stock",
-  "daily_use", "supplier_name", "supplier_lead_days", "season_start",
+  "daily_use", "supplier_name", "supplier_lead_days", "unit_cost", "season_start",
   "season_end", "route_status", "expected_delivery_date",
 ]
 

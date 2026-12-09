@@ -1,7 +1,8 @@
 // A stock alert can name who to order from (columns supplier, supplier_phone, supplier_email).
 // Checks: Call, Text and Email links in the opened alert and the recommendation popup; only the
 // contacts that exist; nothing without a supplier; unsafe phone or email never become links; the
-// import hint for health and retail and not industry; French, dark and a phone.
+// import hint for health and retail and not industry; French, dark and a phone. The on-time rate
+// from past orders (F-AGRIN-6): shown when given, 0 included, hidden when absent or out of range.
 const { chromium } = require('playwright');
 const { LAUNCH, APP_URL } = require('./env');
 const { signedIn, mockSupabase, session, STORAGE_KEY } = require('./auth-mock');
@@ -76,6 +77,35 @@ const alertOf = (eq, params) => ({ id: eq, equipment: eq, sector: 'health', busi
     pass(/Fournisseur/.test(t) && /Appeler/.test(t) && /SMS/.test(t) && /E-mail/.test(t), 'French labels: ' + t.replace(/\s+/g, ' '));
     pass(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no sideways scroll at 390 px');
     await p.getByTestId('supplier-actions').last().scrollIntoViewIfNeeded(); await p.screenshot({ path: 'supplier-390-dark-fr.png' });
+    await ctx.close(); }
+
+  console.log('== on-time rate (F-AGRIN-6)');
+  const onTime = async p => (await p.getByTestId('supplier-on-time').count()) ? (await p.getByTestId('supplier-on-time').last().innerText()).replace(/\s+/g, ' ') : null;
+  { const { p, ctx } = await open({ params: [...P('AgroDis', '+22997123456', null), ['supplier_on_time', 66.7]] });
+    pass(await onTime(p) === 'On time: 66.7%', 'the rate shows next to the supplier: ' + await onTime(p));
+    await p.getByTestId('supplier-actions').last().scrollIntoViewIfNeeded(); await p.screenshot({ path: 'supplier-ontime-light.png' });
+    await ctx.close(); }
+  { const { p, ctx } = await open({ params: [...P('AgroDis', null, null), ['supplier_on_time', 0]] });
+    pass(await onTime(p) === 'On time: 0%', '0 is a real rate and shows: ' + await onTime(p));
+    await ctx.close(); }
+  { const { p, ctx } = await open({ params: P('AgroDis', null, null) });
+    pass(await onTime(p) === null, 'no rate: no chip');
+    await ctx.close(); }
+  { const { p, ctx } = await open({ params: [...P('AgroDis', null, null), ['supplier_on_time', '90']] });
+    pass(await onTime(p) === null, 'a rate sent as text is not shown');
+    await ctx.close(); }
+  { const { p, ctx } = await open({ params: [['stock', 50]], supplier: { name: 'AgroDis', phone: null, email: null, on_time: 80 }, popup: true });
+    const d = p.locator('[aria-labelledby=recommendation-dialog-title]');
+    pass(await d.getByTestId('supplier-on-time').count() === 1 && /On time: 80%/.test(await d.getByTestId('supplier-on-time').innerText()), 'the popup shows the API supplier rate');
+    await ctx.close(); }
+  { const { p, ctx } = await open({ params: [...P('AgroDis', '+22997123456', null), ['supplier_on_time', 66.7]], theme: 'dark' });
+    pass(await onTime(p) === 'On time: 66.7%', 'dark: the rate shows');
+    await p.getByTestId('supplier-actions').last().scrollIntoViewIfNeeded(); await p.screenshot({ path: 'supplier-ontime-dark.png' });
+    await ctx.close(); }
+  { const { p, ctx } = await open({ params: [...P('AgroDis', '+22997123456', 'order@agro.test'), ['supplier_on_time', 66.7]], lang: 'fr', vw: 390 });
+    pass(await onTime(p) === "À l'heure : 66,7 %", 'French, decimal comma: ' + await onTime(p));
+    pass(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no sideways scroll at 390 px with the rate');
+    await p.getByTestId('supplier-actions').last().scrollIntoViewIfNeeded(); await p.screenshot({ path: 'supplier-ontime-390-fr.png' });
     await ctx.close(); }
 
   console.log('== import hint');

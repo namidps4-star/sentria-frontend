@@ -55,7 +55,7 @@ const UID = 'u-csv', EMAIL = 'a@b.c';
   }
 
   console.log('== the farm input file');
-  const INPUTS = 'product_name,input_type,unit,stock_qty,min_stock,daily_use,supplier_name,supplier_lead_days,season_start,season_end,route_status,expected_delivery_date\n';
+  const INPUTS = 'product_name,input_type,unit,stock_qty,min_stock,daily_use,supplier_name,supplier_lead_days,unit_cost,season_start,season_end,route_status,expected_delivery_date\n';
   const downloadInputs = async p => {
     const [d] = await Promise.all([p.waitForEvent('download'), p.getByTestId('csv-template-inputs').first().click()]);
     return { name: d.suggestedFilename(), text: fs.readFileSync(await d.path(), 'utf8') };

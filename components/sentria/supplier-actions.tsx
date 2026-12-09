@@ -9,7 +9,8 @@ import { cn } from "@/lib/utils"
  * Email, each only when the file gave that contact. They are plain links, so
  * the phone's own apps do the work: nothing is sent from SentrIA, nothing is
  * charged to the company, and no text goes through the Guard. Nothing is shown
- * for an alert with no supplier. */
+ * for an alert with no supplier. The on-time chip shows only when past orders
+ * gave a rate (F-AGRIN-6). */
 
 export function SupplierActions({
   supplier,
@@ -42,6 +43,21 @@ export function SupplierActions({
         {tx("Fournisseur : ", "Supplier: ")}
         <span className={cn("font-semibold", tone === "dark" ? "text-white" : "text-foreground")}>{clean.name}</span>
       </span>
+
+      {clean.onTime != null && (
+        <span
+          data-testid="supplier-on-time"
+          className={cn(
+            "rounded-full px-2 py-0.5 text-xs font-semibold",
+            tone === "dark" ? "bg-white/10 text-white" : "bg-muted text-foreground"
+          )}
+        >
+          {tx(
+            `À l'heure : ${String(clean.onTime).replace(".", ",")}\u00a0%`,
+            `On time: ${clean.onTime}%`
+          )}
+        </span>
+      )}
 
       {clean.phone && (
         <a href={`tel:${clean.phone}`} data-testid="supplier-call" className={button}>
