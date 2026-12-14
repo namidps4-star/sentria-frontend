@@ -72,6 +72,20 @@ const alertOf = (eq, params, key = 'health.stock.low') => ({ id: eq, equipment: 
     pass(/en jeu/.test(t) && !/stock/i.test(t) && /D'après votre fichier/.test(t), 'a machine alert in French never says stock');
     await ctx.close(); }
 
+  for (const [key, cap, basis, frCap] of [
+    ['transport.cold_chain.broken', /of cargo at stake/, /Cargo quantity × unit value/, /de marchandise transportée en jeu/],
+    ['supplier.delivery.short', /of goods missing from the delivery/, /Missing quantity × unit cost/, /de marchandise manquante à la livraison/],
+    ['agri.pickup.delay.warning', /of harvest at stake/, /Lot quantity × unit cost/, /de récolte en jeu/],
+  ]) {
+    { const { p, ctx } = await open([['value', 800], ['currency', '€']], { key });
+      const t = await block(p).innerText();
+      pass(cap.test(t) && basis.test(t) && !/stock/i.test(t), `${key} has its own words: ` + t.replace(/\s+/g, ' '));
+      await ctx.close(); }
+    { const { p, ctx } = await open([['value', 800], ['currency', '€']], { key, lang: 'fr' });
+      pass(frCap.test(await block(p).innerText()), `${key} in French`);
+      await ctx.close(); }
+  }
+
   console.log('== French, dark, phone');
   { const { p, ctx } = await open([['value', 1240], ['currency', '€']], { lang: 'fr' });
     const t = await block(p).innerText();

@@ -104,7 +104,7 @@ import {
 import { useCompanyIdentity } from "@/lib/company"
 import { bucketRange } from "@/lib/cost-ranges"
 import { accountCurrencyParam, formatAmount, readCurrency } from "@/lib/locale"
-import { amountKind, lossPerHour, valueAtRisk } from "@/lib/value-at-risk"
+import { AMOUNT_WORDS, amountKind, lossPerHour, valueAtRisk } from "@/lib/value-at-risk"
 import { useCanSeeAmounts } from "@/lib/use-plan"
 import {
   DEPARTMENTS_KEY,
@@ -4949,6 +4949,7 @@ export function DashboardView({
                       }
 
                       const kind = amountKind(selectedRecommendation.alert_key)
+                      const words = AMOUNT_WORDS[kind]
 
                       return (
                         <div data-cost-ignored="" data-amount-kind={kind} className="mt-2">
@@ -4960,11 +4961,7 @@ export function DashboardView({
                             <span className="pb-0.5 text-xs text-sidebar-foreground/60">
                               {risk.estimate
                                 ? tx("de ventes perdues en attendant la livraison", "of sales lost while waiting for the delivery")
-                                : kind === "stock"
-                                  ? tx("de stock en jeu", "of stock at stake")
-                                  : kind === "orders"
-                                    ? tx("de commandes par mois en jeu", "of orders a month at stake")
-                                    : tx("en jeu", "at stake")}
+                                : tx(words.caption.fr, words.caption.en)}
                             </span>
                           </div>
 
@@ -4974,17 +4971,7 @@ export function DashboardView({
                                   "Estimation : (ventes par jour × jours de livraison − stock) × coût unitaire, d'après votre fichier.",
                                   "Estimate: (daily sales × delivery days − stock) × unit cost, from your file."
                                 )
-                              : kind === "stock"
-                                ? tx(
-                                    "Stock en main × coût unitaire, d'après votre fichier.",
-                                    "Stock on hand × unit cost, from your file."
-                                  )
-                                : kind === "orders"
-                                  ? tx(
-                                      "Ses commandes moyennes sur 30 jours, d'après votre fichier.",
-                                      "Their average orders over 30 days, from your file."
-                                    )
-                                  : tx("D'après votre fichier.", "From your file.")}
+                              : tx(words.basis.fr, words.basis.en)}
                           </p>
                         </div>
                       )
