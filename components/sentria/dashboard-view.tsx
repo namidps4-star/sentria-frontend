@@ -5,6 +5,7 @@ import { ImportOptionalColumns } from "./import-optional-columns"
 import { DemotedTag, LossTag, SeverityTag, StatusTag, ValueTag } from "./status-tag"
 import { demotion, demotionSentence } from "@/lib/demotion"
 import { DisposalLog } from "./disposal-log"
+import { SILENT_KEY, SilentClients } from "./silent-clients"
 import { CountNumber } from "./count-number"
 import { RevealText } from "./reveal-text"
 import { SheetTabs } from "./sheet-tabs"
@@ -1430,7 +1431,7 @@ export function DashboardView({
 
   const [actionError, setActionError] = useState<string | null>(null)
 
-  function markHandled(taskKey: string, rec?: Recommendation) {
+  function markHandled(taskKey: string, rec?: Pick<Recommendation, "alert_key" | "equipment">) {
     if (!companyName) {
       setActionError(
         tx(
@@ -1478,7 +1479,7 @@ export function DashboardView({
 
   /** Send someone (F-DISPATCH): save the person on the task and move it on,
    *  and say whether the save held, so the text is only asked for after it. */
-  function dispatchTo(taskKey: string, rec: Recommendation, personId: string): Promise<boolean> {
+  function dispatchTo(taskKey: string, rec: Pick<Recommendation, "alert_key" | "equipment">, personId: string): Promise<boolean> {
     if (!companyName) return Promise.resolve(false)
 
     const existing = taskMap[taskKey]
@@ -3955,6 +3956,18 @@ export function DashboardView({
       )}
 
       {viewActivity === "veterinaire" && filterSector !== "all" && <DisposalLog />}
+
+      {viewActivity === "grossiste-pharma" && filterSector !== "all" && (
+        <SilentClients
+          alerts={filteredAlerts.filter((a) => a.alert_key === SILENT_KEY)}
+          recommendations={recommendations.filter((r) => r.alert_key === SILENT_KEY)}
+          taskMap={taskMap}
+          zeroUnknown={zeroUnknown}
+          alertsLoaded={alertsLoaded}
+          onCalled={(taskKey, ref) => markHandled(taskKey, ref)}
+          onAssign={(taskKey, ref, personId) => dispatchTo(taskKey, ref, personId)}
+        />
+      )}
 
       <div
         id="alerts-table"
