@@ -6,7 +6,7 @@ import { readCompanyName } from "@/lib/company"
 import { fetchContractors, taskKeyFor, type Assignment, type Contractor } from "@/lib/crm"
 import { rankForDispatch } from "@/lib/dispatch"
 import { useTx, type Tx } from "@/lib/i18n"
-import { Check, Phone, UserRound } from "@/lib/icons"
+import { Check, UserRound } from "@/lib/icons"
 import { formatAmount } from "@/lib/locale"
 import { enterAt } from "@/lib/motion"
 import { useCanSeeAmounts } from "@/lib/use-plan"
@@ -221,7 +221,7 @@ export function SilentClients({
                   className="t-enter squircle flex flex-col rounded-[28px] border border-border bg-card p-5 shadow-sm"
                   style={enterAt(i + 2)}
                 >
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <StatusTag tone={row.critical ? "danger" : "warning"} size="xs">
                       {row.critical ? tx("Critique", "Critical") : tx("À surveiller", "Watch")}
                     </StatusTag>
@@ -239,18 +239,22 @@ export function SilentClients({
                       <p data-testid="silent-amount" className="mt-1 font-heading text-2xl font-semibold tabular-nums">
                         {canSeeAmounts ? formatAmount(row.money.value, row.money.currency, tx) : <span className="text-sm font-medium text-muted-foreground">{tx("Vient avec Pro", "Comes with Pro")}</span>}
                       </p>
+                      {canSeeAmounts && <span className="mt-2 block h-1 w-8 rounded-full bg-brand" aria-hidden="true" />}
                     </div>
                   )}
                   {row.days !== null && row.usual !== null && (
                     <p className="mt-2 text-sm text-muted-foreground">
-                      {tx(`Silencieux depuis ${row.days} jours, commande d'habitude tous les ${row.usual} jours`, `Silent for ${row.days} days, usually every ${row.usual}`)}
+                      {tx("Silencieux depuis ", "Silent for ")}
+                      <b className="font-semibold text-foreground">{tx(`${row.days} jours`, `${row.days} days`)}</b>
+                      {tx(", commande d'habitude tous les ", ", usually every ")}
+                      <b className="font-semibold text-foreground">{tx(`${row.usual} jours`, String(row.usual))}</b>
                     </p>
                   )}
 
                   <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{tx("À faire", "Do this")}</p>
                   <p data-testid="silent-action" className="mt-1 text-sm">{row.action}</p>
 
-                  <div className="mt-auto flex flex-wrap gap-2 pt-4 print:hidden">
+                  <div className="mt-auto flex flex-col gap-2 pt-4 print:hidden">
                     {called ? (
                       <StatusTag tone="success" size="sm" icon={Check}>
                         {tx("Appelé", "Called")}
@@ -262,7 +266,7 @@ export function SilentClients({
                           data-testid="silent-assign"
                           aria-expanded={open === row.key}
                           onClick={() => setOpen((o) => (o === row.key ? null : row.key))}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-xs font-bold text-background transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-foreground px-4 py-2.5 text-xs font-bold text-background transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <UserRound className="h-3.5 w-3.5" aria-hidden="true" />
                           {tx("Confier à un commercial", "Assign a rep")}
@@ -271,9 +275,9 @@ export function SilentClients({
                           type="button"
                           data-testid="silent-called"
                           onClick={() => onCalled(row.key, row.ref)}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-xs font-bold text-[#141414] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-brand px-4 py-2.5 text-xs font-bold text-[#141414] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
-                          <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
                           {tx("Marquer comme appelé", "Mark as called")}
                         </button>
                       </>
