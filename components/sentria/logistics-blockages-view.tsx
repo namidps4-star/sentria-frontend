@@ -313,8 +313,8 @@ export function LogisticsBlockagesView({
 
         <p className="mt-3 text-xs text-muted-foreground">
           {tx(
-            "Touchez une étape pour voir les relevés qui la concernent.",
-            "Tap a stage to see the readings that belong to it."
+            "Choisissez une étape pour voir les relevés qui la concernent.",
+            "Choose a stage to see the readings that belong to it."
           )}
           {blockingIndex >= 0 &&
             tx(
@@ -448,41 +448,77 @@ export function LogisticsBlockagesView({
             {tx("Points de rupture", "Breaking points")}
           </SectionTitle>
 
-          {/* Rows, not cards: rank, what breaks, where, and the score. */}
-          <ol className="-mx-2 divide-y divide-border" data-testid="breakpoints">
-            {breakpoints.map((bp, index) => (
-              <li
-                key={`${bp.stage}-${bp.title}`}
-                className="flex items-center gap-3 px-2 py-2.5"
-              >
-                <span className="w-5 shrink-0 text-right text-xs font-semibold tabular-nums text-muted-foreground">
-                  {index + 1}
-                </span>
+          {/* Rows, not cards: rank, what breaks, where, and the score.
+              The worst row carries the weight and the rest recede, because a
+              list where 84 and 73 look identical is not a ranking. The meter
+              shows the gap without the reader parsing digits. */}
+          <ol className="-mx-2 mt-1 divide-y divide-border" data-testid="breakpoints">
+            {breakpoints.map((bp, index) => {
+              const lead = index === 0
 
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">{bp.title}</p>
-
-                  <p className="truncate text-xs text-muted-foreground">
-                    {bp.stageName} ·{" "}
-                    {tx(
-                      countOf(bp.equipmentCount, "équipement"),
-                      countOf(bp.equipmentCount, "asset")
-                    )}{" "}
-                    · {bp.equipment.slice(0, 2).join(", ")}
-                    {bp.equipment.length > 2 && ` +${bp.equipment.length - 2}`}
-                  </p>
-                </div>
-
-                <span
+              return (
+                <li
+                  key={`${bp.stage}-${bp.title}`}
                   className={cn(
-                    "shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-bold tabular-nums",
-                    TONE_CHIP[bp.tone]
+                    "flex items-center px-2",
+                    lead
+                      ? "gap-4 rounded-2xl bg-destructive/5 py-3.5"
+                      : "gap-3 py-2.5"
                   )}
                 >
-                  {bp.risk}/100
-                </span>
-              </li>
-            ))}
+                  <span
+                    className={cn(
+                      "w-5 shrink-0 text-right tabular-nums",
+                      lead
+                        ? "text-sm font-bold text-destructive"
+                        : "text-xs font-semibold text-muted-foreground"
+                    )}
+                  >
+                    {index + 1}
+                  </span>
+
+                  <div className="min-w-0 flex-1">
+                    <p
+                      className={cn(
+                        "truncate font-semibold",
+                        lead ? "text-base" : "text-sm"
+                      )}
+                    >
+                      {bp.title}
+                    </p>
+
+                    <p className="truncate text-xs text-muted-foreground">
+                      {bp.stageName} ·{" "}
+                      {tx(
+                        countOf(bp.equipmentCount, "équipement"),
+                        countOf(bp.equipmentCount, "asset")
+                      )}{" "}
+                      · {bp.equipment.slice(0, 2).join(", ")}
+                      {bp.equipment.length > 2 && ` +${bp.equipment.length - 2}`}
+                    </p>
+                  </div>
+
+                  <div className="shrink-0">
+                    <p className="flex items-baseline justify-end gap-0.5 tabular-nums">
+                      <span
+                        className={cn(
+                          "font-heading font-bold leading-none",
+                          lead
+                            ? "text-2xl text-destructive"
+                            : "text-base text-foreground"
+                        )}
+                      >
+                        {bp.risk}
+                      </span>
+                      <span className="text-[10px] text-muted-foreground">
+                        /100
+                      </span>
+                    </p>
+
+                  </div>
+                </li>
+              )
+            })}
           </ol>
         </section>
 
