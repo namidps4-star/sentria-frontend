@@ -78,6 +78,9 @@ describe("amountKind", () => {
   it("each other amount gets the kind its formula measures", () => {
     expect(amountKind("transport.cold_chain.broken")).toBe("cargo")
     expect(amountKind("transport.delay.critical")).toBe("cargo")
+    expect(amountKind("transport.rental.damage_reported")).toBe("repair")
+    expect(amountKind("health.slow_mover.expiry_risk")).toBe("stock")
+    expect(amountKind("retail.slow_mover.expiry_risk")).toBe("stock")
     expect(amountKind("supplier.delivery.late")).toBe("order")
     expect(amountKind("supplier.delivery.very_late")).toBe("order")
     expect(amountKind("supplier.delivery.short")).toBe("missing")
