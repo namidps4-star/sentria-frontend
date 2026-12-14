@@ -48,6 +48,25 @@ export function valueAtRisk(params: AlertParams): ValueAtRisk | null {
   return { value, currency, estimate: record.basis === "sales" }
 }
 
+/** What the amount an alert carries measures, read from its key. The
+ *  backend sends one "value" for every kind of money, so the words around
+ *  it must come from the alert: stock on the shelf, a buyer's orders over a
+ *  month, or anything else (a cargo, a delivery, a price gap). A key not
+ *  listed here gets the plain words, never a formula it was not built from. */
+export type AmountKind = "stock" | "orders" | "other"
+
+const STOCK_KEY =
+  /^(health|retail|hospital)\.(stock|reorder|expiry|deadstock|critical_supply)\.|^health\.cold_chain\.broken$|^agri\.storage\.|^agri\.input\.reorder\./
+
+export function amountKind(alertKey: string | null | undefined): AmountKind {
+  const key = alertKey ?? ""
+
+  if (/\.wholesale\.client_(silent|declining)$/.test(key)) return "orders"
+  if (STOCK_KEY.test(key)) return "stock"
+
+  return "other"
+}
+
 export type LossPerHour = {
   /** What one hour of stop costs: units per hour x value per unit. */
   perHour: number

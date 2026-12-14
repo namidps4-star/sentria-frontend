@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { asRecord, lossPerHour, valueAtRisk } from "@/lib/value-at-risk"
+import { amountKind, asRecord, lossPerHour, valueAtRisk } from "@/lib/value-at-risk"
 
 describe("valueAtRisk", () => {
   it("reads money from the [name, value] pairs", () => {
@@ -59,5 +59,25 @@ describe("money and rates stay apart", () => {
 
   it("an hourly loss is a rate: it never reads as a value at risk", () => {
     expect(valueAtRisk({ loss_per_hour: 640, units_per_hour: 8, unit_value: 80, currency: "€" })).toBeNull()
+  })
+})
+
+describe("amountKind", () => {
+  it("stock alerts carry the value of stock on the shelf", () => {
+    for (const key of ["health.stock.low", "retail.stock.critical_low", "health.reorder.risk", "health.expiry.warning_value", "retail.deadstock.cash_locked", "hospital.critical_supply.stockout", "health.cold_chain.broken", "agri.storage.critical_loss", "agri.input.reorder.urgent"]) {
+      expect(amountKind(key)).toBe("stock")
+    }
+  })
+
+  it("a buyer who went quiet carries a month of orders", () => {
+    expect(amountKind("retail.wholesale.client_silent")).toBe("orders")
+    expect(amountKind("health.wholesale.client_silent")).toBe("orders")
+    expect(amountKind("retail.wholesale.client_declining")).toBe("orders")
+  })
+
+  it("anything else, or no key, gets the plain words", () => {
+    for (const key of ["industry.failure.imminent", "transport.cold_chain.broken", "supplier.delivery.late", "supplier.price.cheaper_elsewhere", "retail.wholesale.credit_risk", "", null, undefined]) {
+      expect(amountKind(key)).toBe("other")
+    }
   })
 })

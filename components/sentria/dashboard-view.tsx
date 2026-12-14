@@ -104,7 +104,7 @@ import {
 import { useCompanyIdentity } from "@/lib/company"
 import { bucketRange } from "@/lib/cost-ranges"
 import { accountCurrencyParam, formatAmount, readCurrency } from "@/lib/locale"
-import { lossPerHour, valueAtRisk } from "@/lib/value-at-risk"
+import { amountKind, lossPerHour, valueAtRisk } from "@/lib/value-at-risk"
 import { useCanSeeAmounts } from "@/lib/use-plan"
 import {
   DEPARTMENTS_KEY,
@@ -4948,8 +4948,10 @@ export function DashboardView({
                         )
                       }
 
+                      const kind = amountKind(selectedRecommendation.alert_key)
+
                       return (
-                        <div data-cost-ignored="" className="mt-2">
+                        <div data-cost-ignored="" data-amount-kind={kind} className="mt-2">
                           <div className="flex flex-wrap items-end gap-x-3 gap-y-0.5">
                             <span className="font-heading text-4xl font-bold leading-none tabular-nums text-accent">
                               {risk.estimate ? "≈ " : ""}
@@ -4958,7 +4960,11 @@ export function DashboardView({
                             <span className="pb-0.5 text-xs text-sidebar-foreground/60">
                               {risk.estimate
                                 ? tx("de ventes perdues en attendant la livraison", "of sales lost while waiting for the delivery")
-                                : tx("de stock en jeu", "of stock at stake")}
+                                : kind === "stock"
+                                  ? tx("de stock en jeu", "of stock at stake")
+                                  : kind === "orders"
+                                    ? tx("de commandes par mois en jeu", "of orders a month at stake")
+                                    : tx("en jeu", "at stake")}
                             </span>
                           </div>
 
@@ -4968,10 +4974,17 @@ export function DashboardView({
                                   "Estimation : (ventes par jour × jours de livraison − stock) × coût unitaire, d'après votre fichier.",
                                   "Estimate: (daily sales × delivery days − stock) × unit cost, from your file."
                                 )
-                              : tx(
-                                  "Stock en main × coût unitaire, d'après votre fichier.",
-                                  "Stock on hand × unit cost, from your file."
-                                )}
+                              : kind === "stock"
+                                ? tx(
+                                    "Stock en main × coût unitaire, d'après votre fichier.",
+                                    "Stock on hand × unit cost, from your file."
+                                  )
+                                : kind === "orders"
+                                  ? tx(
+                                      "Ses commandes moyennes sur 30 jours, d'après votre fichier.",
+                                      "Their average orders over 30 days, from your file."
+                                    )
+                                  : tx("D'après votre fichier.", "From your file.")}
                           </p>
                         </div>
                       )
