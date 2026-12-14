@@ -436,7 +436,12 @@ export function LogisticsCostView({
               {lines.slice(0, 12).map((line, index) => (
                 <tr
                   key={`${line.equipment}-${line.alertKey}-${index}`}
-                  className="border-b border-border/60 last:border-0"
+                  className={cn(
+                    "border-b border-border/60 last:border-0",
+                    /* The table is sorted by exposure, so the costliest line
+                       is the answer. It was drawn like the other eleven. */
+                    index === 0 && "bg-destructive/5"
+                  )}
                 >
                   <td className="py-2.5 pr-3">
                     <span className="font-semibold">{line.equipment}</span>
@@ -471,7 +476,12 @@ export function LogisticsCostView({
                       : `× ${line.ratePerUnit} ${currency.symbol}`}
                   </td>
 
-                  <td className="py-2.5 text-right font-bold tabular-nums">
+                  <td
+                    className={cn(
+                      "py-2.5 text-right font-bold tabular-nums",
+                      index === 0 && "font-heading text-lg text-destructive"
+                    )}
+                  >
                     {line.kind === "demurrage" && line.ratePerUnit === 0
                       ? tx("à régler", "set rate")
                       : formatMoney(line.exposure, currency, tx)}

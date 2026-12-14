@@ -349,69 +349,98 @@ export function LogisticsAnticipateView({
           </SectionTitle>
 
           <ul className="-mx-2 divide-y divide-border">
-            {lines.slice(0, 10).map((line, index) => (
-              <li
-                key={`${line.equipment}-${index}`}
-                className="px-2 py-3"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold">{line.equipment}</p>
+            {lines.slice(0, 10).map((line, index) => {
+              const confirmed = line.leadHours !== null
+              const top = index === 0 && confirmed
 
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {line.stageName}
-                      {tx(
-                        ` · risque ${line.warnedRisk}/100 · alerte le `,
-                        ` · risk ${line.warnedRisk}/100 · warned on `
-                      )}
-                      {new Date(line.warnedAt).toLocaleDateString(
-                        tx("fr-FR", "en-GB"),
-                        { dateStyle: "short" }
-                      )}
-                    </p>
+              return (
+                <li
+                  key={`${line.equipment}-${index}`}
+                  className={cn(
+                    "px-2",
+                    top ? "rounded-2xl bg-brand/10 py-3.5" : "py-3"
+                  )}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p
+                        className={cn(
+                          "font-semibold",
+                          top ? "text-base" : "text-sm"
+                        )}
+                      >
+                        {line.equipment}
+                      </p>
+
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {line.stageName}
+                        {tx(
+                          ` · risque ${line.warnedRisk}/100 · alerte le `,
+                          ` · risk ${line.warnedRisk}/100 · warned on `
+                        )}
+                        {new Date(line.warnedAt).toLocaleDateString(
+                          tx("fr-FR", "en-GB"),
+                          { dateStyle: "short" }
+                        )}
+                      </p>
+                    </div>
+
+                    {/* Lead time is the win, not the alarm. It reads in the
+                        brand tone, and the longest one carries the weight. */}
+                    {confirmed ? (
+                      <p className="shrink-0 text-right">
+                        <span
+                          className={cn(
+                            "font-heading font-bold leading-none tabular-nums",
+                            top ? "text-2xl" : "text-base"
+                          )}
+                        >
+                          {formatHours(line.leadHours as number)}
+                        </span>
+
+                        <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                          {tx("d'avance", "of warning")}
+                        </span>
+                      </p>
+                    ) : (
+                      <span
+                        className={cn(
+                          "shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-bold",
+                          TONE_CHIP.good
+                        )}
+                      >
+                        {tx("Sous surveillance", "Being watched")}
+                      </span>
+                    )}
                   </div>
 
-                  <span
-                    className={cn(
-                      "shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-bold",
-                      TONE_CHIP[line.leadHours !== null ? "risk" : "watch"]
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    {confirmed ? (
+                      <>
+                        {tx("Confirmé ensuite par", "Later confirmed by")}{" "}
+                        <span className="font-semibold text-foreground">
+                          {line.confirmedBy?.toLowerCase() ??
+                            tx("un franchissement", "a threshold crossing")}
+                        </span>
+                        {line.confirmedSeverity === "CRITICAL" &&
+                          tx(" (critique)", " (critical)")}
+                        .
+                      </>
+                    ) : (
+                      <>
+                        {tx("Ouvert depuis", "Open for")}{" "}
+                        <span className="font-semibold text-foreground">
+                          {line.openHours !== null
+                            ? formatHours(line.openHours)
+                            : tx("une durée inconnue", "an unknown time")}
+                        </span>
+                        {tx(", aucun seuil franchi.", ", no threshold crossed.")}
+                      </>
                     )}
-                  >
-                    {line.leadHours !== null
-                      ? tx(
-                          `${formatHours(line.leadHours)} d'avance`,
-                          `${formatHours(line.leadHours)} of warning`
-                        )
-                      : tx("Sous surveillance", "Being watched")}
-                  </span>
-                </div>
-
-                <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                  {line.leadHours !== null ? (
-                    <>
-                      {tx("Confirmé ensuite par", "Later confirmed by")}{" "}
-                      <span className="font-semibold text-foreground">
-                        {line.confirmedBy?.toLowerCase() ??
-                          tx("un franchissement", "a threshold crossing")}
-                      </span>
-                      {line.confirmedSeverity === "CRITICAL" &&
-                        tx(" (critique)", " (critical)")}
-                      .
-                    </>
-                  ) : (
-                    <>
-                      {tx("Ouvert depuis", "Open for")}{" "}
-                      <span className="font-semibold text-foreground">
-                        {line.openHours !== null
-                          ? formatHours(line.openHours)
-                          : tx("une durée inconnue", "an unknown time")}
-                      </span>
-                      {tx(", aucun seuil franchi.", ", no threshold crossed.")}
-                    </>
-                  )}
-                </p>
-              </li>
-            ))}
+                  </p>
+                </li>
+              )
+            })}
           </ul>
 
           {lines.length > 10 && (
