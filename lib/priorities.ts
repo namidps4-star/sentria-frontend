@@ -601,8 +601,8 @@ const ACTIVITY_ONLY_PRIORITIES: Partial<Record<Sector, Priority[]>> = {
         "See a hygiene shutdown coming"
       ),
       description: localized(
-        "Température bloquée près de la limite",
-        "Temperature stuck near the limit"
+        "Contrôles échoués, température près de la limite",
+        "Failed checks, temperature near the limit"
       ),
       icon: ShieldCheck,
     },
@@ -803,7 +803,7 @@ const PRIORITY_EDGES: Record<string, Localized> = {
   "industry:pressure": localized("Prévient quand une pression sort de sa plage normale.", "Warns when a pressure leaves its normal range."),
   "industry:production": localized("Compare la production à l'attendu et pointe les arrêts.", "Compares output with what's expected and points to stoppages."),
   "industry:maintenance": localized("Tient l'entretien à jour et signale ce qui est en retard.", "Keeps servicing on schedule and flags what is overdue."),
-  "industry:hygiene-lead-time": localized("Prévient tant que la température frôle la limite, avant un arrêt d'hygiène.", "Warns while a temperature sits near the limit, before a hygiene stop."),
+  "industry:hygiene-lead-time": localized("Montre les contrôles d'hygiène échoués, et prévient tant que la température frôle la limite, avant un arrêt.", "Shows failed hygiene checks, and warns while a temperature sits near the limit, before a stop."),
   "industry:maintenance-production-link": localized("Relie l'entretien en retard à la production perdue.", "Links overdue maintenance to the output it costs."),
   "industry:failure-signature": localized("Trouve les machines qui tombent en panne de la même façon, encore et encore.", "Finds the machines that keep failing the same way."),
 

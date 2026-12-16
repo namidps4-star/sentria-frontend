@@ -17,6 +17,7 @@ import {
 } from "@/lib/icons"
 import { cn } from "@/lib/utils"
 import { localized, useTx, type Localized, type Tx } from "@/lib/i18n"
+import { HYGIENE_KEYS, isFoodTemp } from "@/lib/food-plant-kpis"
 
 type Alert = {
   equipment: string
@@ -58,7 +59,7 @@ const MATCH_KEYWORDS = {
 
 /** The alert_key priorities, by the key(s) that feed them. */
 const KEY_PRIORITIES: Record<string, string[]> = {
-  "hygiene-lead-time": ["industry.hygiene.shutdown_risk"],
+  "hygiene-lead-time": HYGIENE_KEYS,
   "maintenance-production-link": ["industry.maintenance.production_link"],
   "failure-signature": ["industry.failure.signature_match"],
 }
@@ -69,7 +70,10 @@ export function industryPriorityAlerts<T extends Alert>(id: string, alerts: T[])
   const keys = KEY_PRIORITIES[id]
   if (keys) return alerts.filter((a) => a.alert_key != null && keys.includes(a.alert_key))
   const words = MATCH_KEYWORDS[id as keyof typeof MATCH_KEYWORDS]
-  return words ? alerts.filter((a) => matchAny(a.message, words)) : []
+  if (!words) return []
+  // A product temperature alert is a temperature alert, whatever its text says.
+  if (id === "temperature") return alerts.filter((a) => isFoodTemp(a) || matchAny(a.message, words))
+  return alerts.filter((a) => matchAny(a.message, words))
 }
 
 function HeaderCard({

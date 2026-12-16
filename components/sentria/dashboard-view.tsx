@@ -66,6 +66,7 @@ import { Skeleton } from "./skeleton"
 import { AlertIcon } from "./alert-icon"
 import { PriorityTrack } from "./priority-track"
 import { priorityRows } from "@/lib/priority-counts"
+import { HYGIENE_KEYS, foodPlantKpis, type ActivityKpi } from "@/lib/food-plant-kpis"
 import { HEALTH_PRIORITY_CATEGORY, healthCategoryOf, healthRows, medicineOf, type PriorityRow } from "@/lib/health-priorities"
 import { enterAt } from "@/lib/motion"
 import { announceAlertsUpdated } from "@/lib/alerts-event"
@@ -275,6 +276,10 @@ const BUSINESS_TYPE_LABELS: Record<string, Localized> = {
     "Épicerie / commerce de proximité", "Grocery / convenience store"),
 }
 
+const ACTIVITY_KPIS: Record<string, (alerts: Alert[]) => ActivityKpi[]> = {
+  "usine-agroalimentaire": foodPlantKpis,
+}
+
 const SUBTYPE_KPI_LABELS: Record<string, Localized[]> = {
   "laboratoire": [
     localized("Analyses bloquées", "Tests blocked"),
@@ -293,12 +298,6 @@ const SUBTYPE_KPI_LABELS: Record<string, Localized[]> = {
     localized("Réapprovisionnements suggérés", "Suggested resupplies"),
     localized("Produits concernés", "Products affected"),
     localized("Invendus réseau", "Network deadstock"),
-  ],
-  "usine-agroalimentaire": [
-    localized("Arrêts sanitaires imminents", "Imminent hygiene shutdowns"),
-    localized("Écarts de température", "Temperature deviations"),
-    localized("Lignes surveillées", "Lines monitored"),
-    localized("Total alertes", "Total alerts"),
   ],
   "epicerie-proximite": [
     localized("Ruptures rayon", "Shelf stockouts"),
@@ -2349,8 +2348,11 @@ export function DashboardView({
   // A cold-chain import shows only the blocked and active counts: the queue,
   // pressure and port tiles belong to other logistics activities.
   const coldChain = filterSector === "logistics" && normalizeOpsType(opsType) === "froid"
-  const kpis = meta
-    .kpis(filteredAlerts)
+  // An activity whose tiles count their own alerts, by key, rather than
+  // relabelling the sector's severity counts.
+  const activityKpis =
+    viewActivity && filterSector !== "all" ? ACTIVITY_KPIS[viewActivity] : undefined
+  const kpis = (activityKpis ?? meta.kpis)(filteredAlerts)
     .filter((k) => !coldChain || !["Files d'attente", "Alertes pression"].includes(k.label.fr))
     .map((k, i) => ({
       ...k,
@@ -3069,16 +3071,16 @@ export function DashboardView({
         ) : industryPriority === "hygiene-lead-time" ? (
           <IndustryKeyAlertsView
             alerts={industryAlerts}
-            keys={["industry.hygiene.shutdown_risk"]}
+            keys={HYGIENE_KEYS}
             icon={ShieldCheck}
             title={localized("Anticiper un arrêt sanitaire", "See a hygiene shutdown coming")}
             differentiator={localized(
-              "Une prévision, pas un constat : SentrIA signale quand la température reste près de la limite sur plusieurs relevés, avant que le contrôle sanitaire n'échoue.",
-              "A forecast, not a finding: SentrIA flags when temperature stays near the limit over several readings, before the hygiene check fails."
+              "Les contrôles d'hygiène échoués, puis les prévisions : SentrIA signale quand la température reste près de la limite sur plusieurs relevés, avant que le contrôle sanitaire n'échoue.",
+              "Failed hygiene checks, then forecasts: SentrIA flags when temperature stays near the limit over several readings, before the hygiene check fails."
             )}
             emptyHint={localized(
-              "Prévisions à partir des derniers relevés de chaque ligne.",
-              "Forecasts from each line's latest readings."
+              "Contrôles échoués et prévisions à partir des derniers relevés de chaque ligne.",
+              "Failed checks and forecasts from each line's latest readings."
             )}
           />
         ) : industryPriority === "maintenance-production-link" ? (
