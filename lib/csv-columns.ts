@@ -1,12 +1,15 @@
 /* The columns each department's file carries (the "sample" the app shows).
  *
- * It mirrors SAMPLE in the backend's pipeline/upload_check.py: every department
- * lists the names its checks read, and the /upload check requires them. Used by
- * the onboarding, and by the empty file a person can download to fill in. */
+ * It mirrors "sample" in the backend's pipeline/upload_specs.py: every
+ * department lists the names its checks read. Used by the onboarding, and by
+ * the empty file a person can download to fill in. It is what the file is
+ * invited to carry, not what is demanded: only the backend spec's "required"
+ * groups are enforced, so a file may leave any of these out. counted_qty is
+ * optional by design and is read only when the pharmacy has just counted. */
 
 export const CSV_COLUMNS: Record<string, string[]> = {
   "pharmacie": [
-    "medicine_name", "stock_qty", "min_stock",
+    "medicine_name", "stock_qty", "counted_qty", "min_stock",
     "sales_last_30_days", "unit_cost", "expiry_date",
   ],
   "laboratoire": [

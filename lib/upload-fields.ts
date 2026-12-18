@@ -6,6 +6,7 @@ const LABELS: Record<string, [fr: string, en: string]> = {
   medicine_name: ["Article", "Item"],
   product_name: ["Produit", "Product"],
   stock_qty: ["Quantité", "Quantity"],
+  counted_qty: ["Quantité comptée", "Counted quantity"],
   min_stock: ["Stock minimum", "Minimum stock"],
   sales_last_30_days: ["Ventes 30 jours", "Sales, last 30 days"],
   last_sale_date: ["Dernière vente", "Last sale date"],
