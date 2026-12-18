@@ -17,6 +17,10 @@ const ROWS = () => [
   { id: 'c2', product: 'maize', batch: '', qty: 250, value: 62500, currency: 'XOF', method: 'burn', disposed_on: day(9), note: '', reason: 'pests', harvested_on: '2026-09-14', keeps_until: '2027-03-13', store: 'Store A' },
   { id: 'c3', product: 'groundnut', batch: '', qty: 80, value: 36000, currency: 'XOF', method: 'pit', disposed_on: day(20), note: '', reason: 'rot', harvested_on: '2026-10-01', keeps_until: '2027-03-30', store: 'Store B' },
 ];
+const DIAGNOSIS = {
+  entries: { c1: { timing: 'early', days: 61 }, c2: { timing: 'late', days: 40 }, c3: { timing: 'near_limit', days: 3 } },
+  repeats: [{ kind: 'store', store: 'Store B', reason: 'rot', count: 2, value: 216000, days: 90 }],
+};
 const summary = rows => ({ count: rows.length, total_value: rows.reduce((a, r) => a + r.value, 0), last_30_days_value: rows.reduce((a, r) => a + r.value, 0), pit_share: 0, by_method: {} });
 
 (async () => {
@@ -27,7 +31,7 @@ const summary = rows => ({ count: rows.length, total_value: rows.reduce((a, r) =
     let rows = ROWS();
     await p.route(/onrender\.com\//, r => {
       const req = r.request(), u = new URL(req.url()), m = req.method();
-      if (u.pathname === '/disposals' && m === 'GET') return json(r, { disposals: rows, summary: summary(rows), methods: ['pit', 'burn', 'return', 'donation', 'other'], reasons: ['rot', 'pests', 'weather', 'theft', 'other'], crops: CROPS, persisted: true });
+      if (u.pathname === '/disposals' && m === 'GET') return json(r, { disposals: rows, summary: summary(rows), methods: ['pit', 'burn', 'return', 'donation', 'other'], reasons: ['rot', 'pests', 'weather', 'theft', 'other'], crops: CROPS, diagnosis: DIAGNOSIS, persisted: true });
       if (u.pathname === '/disposals' && m === 'POST') {
         const b = JSON.parse(req.postData()); p._calls.push({ b, auth: req.headers()['authorization'] });
         if (!migrated) return json(r, { success: false, error_code: 'crop_loss_unavailable' }, 503);
@@ -55,6 +59,12 @@ const summary = rows => ({ count: rows.length, total_value: rows.reduce((a, r) =
     const first = await p.getByTestId('disposal-row').first().innerText();
     pass(/Raw cashew · Store B · 400 kg · harvested 2 Mar 2026/.test(first) && /Rot/.test(first), 'a row names the crop, store, kilos, harvest date and why: ' + first.replace(/\s+/g, ' '));
     pass(await p.getByTestId('crop-reason-tag').count() === 3, 'each entry has its reason tag');
+    const timing = await p.getByTestId('crop-timing').allInnerTexts();
+    pass(timing[0] === 'Rotted 2 months before its limit: check the store for damp, heat and leaks.', 'an early rot points at the store: ' + timing[0]);
+    pass(timing[1] === 'Kept 40 days past its limit: sell or process sooner.', 'a late loss says sell sooner: ' + timing[1]);
+    pass(timing[2] === 'Lost at its limit: sell a little earlier next time.', 'a loss at the limit: ' + timing[2]);
+    const rep = await p.getByTestId('crop-repeats').innerText();
+    pass(/Losses that repeat · last 90 days/i.test(rep) && /Store B: rot 2 times, 216,000 F CFA lost\. Check the roof, the floor and the airflow\./.test(rep.replace(/\s+/g, ' ')), 'a repeat in Store B is named with its fix: ' + rep.replace(/\s+/g, ' '));
     pass(/Choose the crop and harvest date/.test(await p.getByTestId('crop-keeps-until').innerText()), 'before a crop is picked the form says what it needs');
     await p.getByTestId('disposal-log').screenshot({ path: path.join(SHOTS, 'croploss-light.png') });
     await p.getByTestId('crop-name').selectOption('cashew');
@@ -83,6 +93,9 @@ const summary = rows => ({ count: rows.length, total_value: rows.reduce((a, r) =
     const t = await log(p).innerText();
     pass(/Pertes de récolte/.test(t) && /Cause principale/i.test(t) && /Pourriture 78 %/.test(t) && /Noix de cajou brute/.test(t) && /récolté le 2 mars 2026/.test(t), 'French labels, crop names and dates: ' + t.replace(/\s+/g, ' ').slice(0, 300));
     await p.getByTestId('crop-name').selectOption('cashew'); await p.getByTestId('crop-harvested').fill('2026-03-02');
+    const rep = (await p.getByTestId('crop-repeats').innerText()).replace(/\s+/g, ' ');
+    pass(/Store B\s?: pourriture 2 fois, 216\s?000 F CFA perdus\. Vérifiez le toit, le sol et l'aération\./.test(rep), 'French repeat line: ' + rep);
+    pass((await p.getByTestId('crop-timing').first().innerText()).startsWith('Pourri 2 mois avant sa limite'), 'French timing line');
     pass(/Se garde jusqu'au 30 juil\. 2026\u00a0: 150 jours en magasin pour noix de cajou brute/.test(await p.getByTestId('crop-keeps-until').innerText()), 'French keeps-until: ' + (await p.getByTestId('crop-keeps-until').innerText()));
     pass(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scroll at 390 px');
     await p.getByTestId('disposal-log').screenshot({ path: path.join(SHOTS, 'croploss-fr-390.png') });

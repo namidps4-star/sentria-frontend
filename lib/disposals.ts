@@ -38,6 +38,12 @@ export function keepsUntil(harvested: string, days: number): string {
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10)
 }
 
+/** A crop loss against the date it should have kept until (API codes). */
+export type CropTiming = { timing: "early" | "near_limit" | "late"; days: number }
+
+/** A reason that came back in one store or on one crop. */
+export type CropRepeat = { kind: "store" | "crop"; store?: string; crop?: string; reason: CropReason; count: number; value: number; days: number }
+
 export type Disposal = {
   id: string
   product: string
@@ -69,6 +75,7 @@ export type DisposalLog = {
   summary: DisposalSummary
   persisted: boolean
   crops?: { crop: string; max_days: number }[]
+  diagnosis?: { entries: Record<string, CropTiming>; repeats: CropRepeat[] }
 }
 
 export type DisposalDraft = {

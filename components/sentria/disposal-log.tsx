@@ -17,6 +17,7 @@ import { StatusTag, type TagTone } from "./status-tag"
 import { formatAmount, useLocale } from "@/lib/locale"
 import { cn } from "@/lib/utils"
 import { CropKeepsUntil, CropLossFields, REASON_COLOR, fmt, useCropName, useReasonNames } from "./crop-loss-fields"
+import { CropRepeats, useTimingLine } from "./crop-loss-advice"
 
 /* The disposal log (H-VET step 2), on the Vet dashboard. One line each time
  * stock is thrown away; above it, what the log adds up to and how much went in
@@ -41,6 +42,7 @@ export function DisposalLog({ crop = false }: { crop?: boolean }) {
   })
   const reasons = useReasonNames()
   const cropName = useCropName()
+  const timingLine = useTimingLine()
   const [draft, setDraft] = useState<DisposalDraft>(blank)
 
   const load = useCallback(async () => setLog(await fetchDisposals()), [])
@@ -236,6 +238,8 @@ export function DisposalLog({ crop = false }: { crop?: boolean }) {
               </p>
             )}
 
+            {crop && <CropRepeats repeats={log.diagnosis?.repeats ?? []} money={money} />}
+
             {!crop && log.summary.pit_share >= 50 && (
               <p data-testid="disposal-advice" className="mb-3 rounded-2xl bg-brand/15 px-4 py-3 text-sm font-semibold text-brand">
                 {tx(
@@ -298,6 +302,11 @@ export function DisposalLog({ crop = false }: { crop?: boolean }) {
                   >
                     {tx("Retirer", "Remove")}
                   </button>
+                  {crop && log.diagnosis?.entries[row.id] ? (
+                    <span data-testid="crop-timing" className="w-full text-xs text-white/65 sm:pl-5">
+                      {timingLine(log.diagnosis.entries[row.id], row.reason)}
+                    </span>
+                  ) : null}
                 </li>
               ))}
             </ul>
