@@ -4,12 +4,13 @@
  * department lists the names its checks read. Used by the onboarding, and by
  * the empty file a person can download to fill in. It is what the file is
  * invited to carry, not what is demanded: only the backend spec's "required"
- * groups are enforced, so a file may leave any of these out. counted_qty is
- * optional by design and is read only when the pharmacy has just counted. */
+ * groups are enforced, so a file may leave any of these out. counted_qty and
+ * delivered_qty are optional by design: the first is read when the pharmacy
+ * has just counted, the second when it reports what came in. */
 
 export const CSV_COLUMNS: Record<string, string[]> = {
   "pharmacie": [
-    "medicine_name", "stock_qty", "counted_qty", "min_stock",
+    "medicine_name", "stock_qty", "counted_qty", "delivered_qty", "min_stock",
     "sales_last_30_days", "unit_cost", "expiry_date",
   ],
   "laboratoire": [
