@@ -5,6 +5,7 @@ import { ImportOptionalColumns } from "./import-optional-columns"
 import { DemotedTag, LossTag, SeverityTag, StatusTag, ValueTag } from "./status-tag"
 import { demotion, demotionSentence } from "@/lib/demotion"
 import { DisposalLog } from "./disposal-log"
+import { CROP_LOSS_ACTIVITIES } from "@/lib/disposals"
 import { SILENT_KEY, SilentClients } from "./silent-clients"
 import { CountNumber } from "./count-number"
 import { RevealText } from "./reveal-text"
@@ -3958,6 +3959,8 @@ export function DashboardView({
       )}
 
       {viewActivity === "veterinaire" && filterSector !== "all" && <DisposalLog />}
+
+      {viewActivity && CROP_LOSS_ACTIVITIES.includes(viewActivity) && filterSector !== "all" && <DisposalLog crop />}
 
       {viewActivity === "grossiste-pharma" && filterSector !== "all" && (
         <SilentClients
