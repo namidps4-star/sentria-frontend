@@ -36,7 +36,7 @@ const UID = 'u-csv', EMAIL = 'a@b.c';
     await openImport(p);
     pass(await p.getByTestId('csv-template').first().isVisible(), 'the import panel offers an empty CSV');
     const f = await download(p);
-    pass(f.text === 'medicine_name,stock_qty,min_stock,sales_last_30_days,unit_cost,expiry_date\n', 'a pharmacy gets its own columns, and nothing else in the file: ' + JSON.stringify(f.text));
+    pass(f.text === 'medicine_name,stock_qty,counted_qty,delivered_qty,min_stock,sales_last_30_days,unit_cost,expiry_date\n', 'a pharmacy gets its own columns, and nothing else in the file: ' + JSON.stringify(f.text));
     pass(f.name === 'sentria-pharmacie-template.csv', 'named for the department: ' + f.name);
     await p.screenshot({ path: 'csvtemplate-light.png' });
     pass(p._errors.length === 0, 'no page errors ' + p._errors.join('|'));
@@ -55,7 +55,7 @@ const UID = 'u-csv', EMAIL = 'a@b.c';
   }
 
   console.log('== the farm input file');
-  const INPUTS = 'product_name,input_type,unit,stock_qty,min_stock,daily_use,supplier_name,supplier_lead_days,unit_cost,season_start,season_end,route_status,expected_delivery_date\n';
+  const INPUTS = 'product_name,input_type,unit,stock_qty,min_stock,daily_use,supplier_name,supplier_lead_days,unit_cost,season_start,season_end,route_status,expected_delivery_date,batch_number,expiry_date\n';
   const downloadInputs = async p => {
     const [d] = await Promise.all([p.waitForEvent('download'), p.getByTestId('csv-template-inputs').first().click()]);
     return { name: d.suggestedFilename(), text: fs.readFileSync(await d.path(), 'utf8') };
@@ -67,7 +67,7 @@ const UID = 'u-csv', EMAIL = 'a@b.c';
     const h = await download(p);
     pass(h.text.startsWith('product_name') || h.text.startsWith('member_id'), `${business}: the harvest file is still offered: ${JSON.stringify(h.text.slice(0, 40))}`);
     const f = await downloadInputs(p);
-    pass(f.text === INPUTS, `${business}: the input file has the twelve columns of the backend, in order: ` + JSON.stringify(f.text));
+    pass(f.text === INPUTS, `${business}: the input file has the backend's columns, in order: ` + JSON.stringify(f.text));
     pass(f.name === `sentria-${business}-inputs-template.csv`, 'named for the department: ' + f.name);
     if (business === 'exploitation-agricole') await p.screenshot({ path: 'csvtemplate-inputs-light.png' });
     await ctx.close();

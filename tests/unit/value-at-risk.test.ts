@@ -64,7 +64,7 @@ describe("money and rates stay apart", () => {
 
 describe("amountKind", () => {
   it("stock alerts carry the value of stock on the shelf", () => {
-    for (const key of ["health.stock.low", "retail.stock.critical_low", "health.reorder.risk", "health.expiry.warning_value", "retail.deadstock.cash_locked", "hospital.critical_supply.stockout", "health.cold_chain.broken", "agri.input.reorder.urgent", "health.branch.swap", "retail.chain.transfer", "retail.chain.no_sale_store", "wholesaler.rebalance.suggested", "wholesaler.deadstock.network", "agri.rebalance.suggested", "lab.reagent.expiring"]) {
+    for (const key of ["health.stock.low", "retail.stock.critical_low", "health.reorder.risk", "health.expiry.warning_value", "retail.deadstock.cash_locked", "hospital.critical_supply.stockout", "health.cold_chain.broken", "agri.input.reorder.urgent", "agri.input.expiry.expired", "health.branch.swap", "retail.chain.transfer", "retail.chain.no_sale_store", "wholesaler.rebalance.suggested", "wholesaler.deadstock.network", "agri.rebalance.suggested", "lab.reagent.expiring"]) {
       expect(amountKind(key)).toBe("stock")
     }
   })
