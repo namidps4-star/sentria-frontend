@@ -70,11 +70,16 @@ const summary = rows => ({ count: rows.length, total_value: rows.reduce((a, r) =
     await p.getByTestId('crop-name').selectOption('cashew');
     await p.getByTestId('crop-harvested').fill('2026-03-02');
     pass(/Keeps until 30 Jul 2026: 150 days in store for raw cashew/.test(await p.getByTestId('crop-keeps-until').innerText()), 'it works out how long the crop keeps: ' + (await p.getByTestId('crop-keeps-until').innerText()));
+    const lostOn = p.getByTestId('crop-lost-on');
+    pass(await lostOn.inputValue() === new Date().toISOString().slice(0, 10), 'the date lost starts at today');
+    pass(await lostOn.getAttribute('min') === '2026-03-02' && await lostOn.getAttribute('aria-label') === 'Date lost', 'the date lost cannot come before the harvest');
+    await lostOn.fill('2026-07-28');
+    pass(await p.getByTestId('crop-harvested').getAttribute('max') === '2026-07-28', 'the harvest cannot come after the date lost');
     await p.getByTestId('crop-store').fill('Store C'); await p.getByTestId('crop-qty').fill('50'); await p.getByTestId('disposal-value').fill('22500');
     await p.getByTestId('crop-reason').selectOption('weather'); await p.getByTestId('disposal-method').selectOption('donation');
     await p.getByTestId('disposal-add').click(); await p.waitForTimeout(700);
     const sent = p._calls[0] && p._calls[0].b;
-    pass(sent && sent.product === 'cashew' && sent.reason === 'weather' && sent.harvested_on === '2026-03-02' && sent.store === 'Store C' && sent.qty === 50 && sent.value === 22500 && sent.method === 'donation' && /^Bearer /.test(p._calls[0].auth || ''), 'adding sends the crop fields, signed in: ' + JSON.stringify(sent));
+    pass(sent && sent.product === 'cashew' && sent.reason === 'weather' && sent.harvested_on === '2026-03-02' && sent.store === 'Store C' && sent.qty === 50 && sent.value === 22500 && sent.method === 'donation' && sent.disposed_on === '2026-07-28' && /^Bearer /.test(p._calls[0].auth || ''), 'adding sends the crop fields, signed in: ' + JSON.stringify(sent));
     pass(/Saved/.test(await p.getByTestId('disposal-note').innerText()) && await p.getByTestId('disposal-row').count() === 4, 'a note says saved and the list grows');
     pass(p._errors.length === 0, 'no page errors ' + p._errors.join('|'));
     await ctx.close(); }
@@ -93,6 +98,7 @@ const summary = rows => ({ count: rows.length, total_value: rows.reduce((a, r) =
     const t = await log(p).innerText();
     pass(/Pertes de récolte/.test(t) && /Cause principale/i.test(t) && /Pourriture 78 %/.test(t) && /Noix de cajou brute/.test(t) && /récolté le 2 mars 2026/.test(t), 'French labels, crop names and dates: ' + t.replace(/\s+/g, ' ').slice(0, 300));
     await p.getByTestId('crop-name').selectOption('cashew'); await p.getByTestId('crop-harvested').fill('2026-03-02');
+    pass(await p.getByTestId('crop-lost-on').getAttribute('aria-label') === 'Date de la perte' && /Date de la perte/.test(await log(p).innerText()), 'French label for the date lost');
     const rep = (await p.getByTestId('crop-repeats').innerText()).replace(/\s+/g, ' ');
     pass(/Store B\s?: pourriture 2 fois, 216\s?000 F CFA perdus\. Vérifiez le toit, le sol et l'aération\./.test(rep), 'French repeat line: ' + rep);
     pass((await p.getByTestId('crop-timing').first().innerText()).startsWith('Pourri 2 mois avant sa limite'), 'French timing line');

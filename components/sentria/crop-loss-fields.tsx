@@ -4,8 +4,8 @@ import { CROP_NAMES, CROP_REASONS, keepsUntil, type CropReason, type DisposalDra
 import { useTx } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
-/* The crop loss form fields (F-AGRIN-5): crop, harvest date and store, then
- * kilos, value and why. The date it kept until is shown as the farmer types,
+/* The crop loss form fields (F-AGRIN-5): crop, harvest date, the date it was
+ * lost and store, then kilos, value and why. The date it kept until is shown as the farmer types,
  * from the same storage days the API uses. */
 
 export const REASON_COLOR: Record<CropReason, string> = { rot: "#9b1c2a", pests: "#e0a100", weather: "#3b4bd6", theft: "#7a4fd6", other: "#555" }
@@ -57,7 +57,10 @@ export function CropLossFields({
         </select>
       </label>
       <label className={label}>{tx("Date de récolte", "Harvest date")}
-        <input data-testid="crop-harvested" type="date" required max={today} value={crop.harvested_on} onChange={(e) => setCrop({ harvested_on: e.target.value })} aria-label={tx("Date de récolte", "Harvest date")} className={cn(input, "mt-1 [color-scheme:dark]")} />
+        <input data-testid="crop-harvested" type="date" required max={draft.disposed_on || today} value={crop.harvested_on} onChange={(e) => setCrop({ harvested_on: e.target.value })} aria-label={tx("Date de récolte", "Harvest date")} className={cn(input, "mt-1 [color-scheme:dark]")} />
+      </label>
+      <label className={label}>{tx("Date de la perte", "Date lost")}
+        <input data-testid="crop-lost-on" type="date" required min={crop.harvested_on || undefined} max={today} value={draft.disposed_on} onChange={(e) => setDraft({ ...draft, disposed_on: e.target.value })} aria-label={tx("Date de la perte", "Date lost")} className={cn(input, "mt-1 [color-scheme:dark]")} />
       </label>
       <label className={label}>{tx("Magasin", "Store")}
         <input data-testid="crop-store" value={crop.store} onChange={(e) => setCrop({ store: e.target.value })} placeholder={tx("ex. Magasin B", "e.g. Store B")} aria-label={tx("Magasin", "Store")} className={cn(input, "mt-1")} />
@@ -88,7 +91,7 @@ export function CropKeepsUntil({ draft, crops }: { draft: DisposalDraft; crops: 
   const until = profile && harvested ? keepsUntil(harvested, profile.max_days) : null
 
   return (
-  <p data-testid="crop-keeps-until" className="self-center rounded-2xl bg-brand/15 px-4 py-2.5 text-sm font-semibold text-brand sm:col-span-3">
+  <p data-testid="crop-keeps-until" className="self-center rounded-2xl bg-brand/15 px-4 py-2.5 text-sm font-semibold text-brand sm:col-span-2">
     {until && profile
       ? tx(
           `Se garde jusqu'au ${fmt(until, "fr-FR")}\u00a0: ${profile.max_days} jours en magasin pour ${cropName(profile.crop).toLowerCase()}.`,
