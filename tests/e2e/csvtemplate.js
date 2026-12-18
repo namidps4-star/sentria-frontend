@@ -41,6 +41,11 @@ const UID = 'u-csv', EMAIL = 'a@b.c';
     await p.screenshot({ path: 'csvtemplate-light.png' });
     pass(p._errors.length === 0, 'no page errors ' + p._errors.join('|'));
     await ctx.close(); }
+  { const { p, ctx } = await open({ sector: 'health', business: 'grossiste-pharma' });
+    await openImport(p);
+    const f = await download(p);
+    pass(f.text === 'pharmacy_id,pharmacy_name,product_name,qty_shipped_last_period,qty_reordered_this_period,days_since_last_shipment,unit_cost,order_date\n', 'a pharma wholesaler file lists order_date: ' + JSON.stringify(f.text));
+    await ctx.close(); }
   for (const [sector, business, first] of [['industry', null, 'Product ID'], ['agriculture', null, 'product_name'], ['energy', null, 'generator_id'], ['transportation', null, 'truck_id'], ['logistics', null, 'equipment_id']]) {
     const { p, ctx } = await open({ sector, business });
     await openImport(p);
@@ -48,6 +53,35 @@ const UID = 'u-csv', EMAIL = 'a@b.c';
     pass(f.text.startsWith(first) && f.text.trim().split('\n').length === 1 && /^sentria-.+-template\.csv$/.test(f.name), `${sector}: a header row only, starting with ${first} (${f.name}: ${JSON.stringify(f.text.slice(0, 50))})`);
     await ctx.close();
   }
+
+  console.log('== the farm input file');
+  const INPUTS = 'product_name,input_type,unit,stock_qty,min_stock,daily_use,supplier_name,supplier_lead_days,unit_cost,season_start,season_end,route_status,expected_delivery_date\n';
+  const downloadInputs = async p => {
+    const [d] = await Promise.all([p.waitForEvent('download'), p.getByTestId('csv-template-inputs').first().click()]);
+    return { name: d.suggestedFilename(), text: fs.readFileSync(await d.path(), 'utf8') };
+  };
+  for (const business of ['exploitation-agricole', 'cooperative-agricole']) {
+    const { p, ctx } = await open({ sector: 'agriculture', business });
+    await openImport(p);
+    pass(await p.getByTestId('csv-template-inputs').first().isVisible(), `${business}: the import panel offers the farm input file`);
+    const h = await download(p);
+    pass(h.text.startsWith('product_name') || h.text.startsWith('member_id'), `${business}: the harvest file is still offered: ${JSON.stringify(h.text.slice(0, 40))}`);
+    const f = await downloadInputs(p);
+    pass(f.text === INPUTS, `${business}: the input file has the twelve columns of the backend, in order: ` + JSON.stringify(f.text));
+    pass(f.name === `sentria-${business}-inputs-template.csv`, 'named for the department: ' + f.name);
+    if (business === 'exploitation-agricole') await p.screenshot({ path: 'csvtemplate-inputs-light.png' });
+    await ctx.close();
+  }
+  { const { p, ctx } = await open({ sector: 'health', business: 'pharmacie' });
+    await openImport(p);
+    pass(await p.getByTestId('csv-template-inputs').count() === 0, 'a pharmacy is not offered the farm input file');
+    await ctx.close(); }
+  { const { p, ctx } = await open({ sector: 'agriculture', business: 'exploitation-agricole', lang: 'fr', vw: 390 });
+    await openImport(p, 'fr');
+    pass(/Télécharger un CSV vide des intrants/.test(await p.getByTestId('csv-template-inputs').first().innerText()), 'French label for the input file');
+    pass(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scroll at 390 px with two links');
+    await p.screenshot({ path: 'csvtemplate-inputs-fr-390.png' });
+    await ctx.close(); }
 
   console.log('== a site');
   { const site = { id: 'x1', name: 'Dakar depot', location: 'Dakar', sector: 'agriculture', status: 'offline', synced: false, sources: ['csv', 'api', 'iot'].map(type => ({ type, connected: false, synced: false })) };

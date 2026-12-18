@@ -437,23 +437,6 @@ export const PRIORITIES_BY_SECTOR: Record<Sector, Priority[]> = {
       ),
       icon: Sparkles,
     },
-    {
-      id: "resources",
-      label: localized(
-        "Optimiser les ressources",
-        "Make the most of resources"
-      ),
-      short: localized(
-        "Ressources",
-        "Resources"
-      ),
-      description: localized(
-        "Identifier les équipements, équipes ou capacités qui risquent de devenir un point de blocage",
-        "Spot the equipment, teams or capacity about to become a bottleneck"
-      ),
-      icon: Cog,
-      comingSoon: true,
-    },
   ],
 
   energy: [
@@ -618,8 +601,8 @@ const ACTIVITY_ONLY_PRIORITIES: Partial<Record<Sector, Priority[]>> = {
         "See a hygiene shutdown coming"
       ),
       description: localized(
-        "Température bloquée près de la limite",
-        "Temperature stuck near the limit"
+        "Contrôles échoués, température près de la limite",
+        "Failed checks, temperature near the limit"
       ),
       icon: ShieldCheck,
     },
@@ -820,7 +803,7 @@ const PRIORITY_EDGES: Record<string, Localized> = {
   "industry:pressure": localized("Prévient quand une pression sort de sa plage normale.", "Warns when a pressure leaves its normal range."),
   "industry:production": localized("Compare la production à l'attendu et pointe les arrêts.", "Compares output with what's expected and points to stoppages."),
   "industry:maintenance": localized("Tient l'entretien à jour et signale ce qui est en retard.", "Keeps servicing on schedule and flags what is overdue."),
-  "industry:hygiene-lead-time": localized("Prévient tant que la température frôle la limite, avant un arrêt d'hygiène.", "Warns while a temperature sits near the limit, before a hygiene stop."),
+  "industry:hygiene-lead-time": localized("Montre les contrôles d'hygiène échoués, et prévient tant que la température frôle la limite, avant un arrêt.", "Shows failed hygiene checks, and warns while a temperature sits near the limit, before a stop."),
   "industry:maintenance-production-link": localized("Relie l'entretien en retard à la production perdue.", "Links overdue maintenance to the output it costs."),
   "industry:failure-signature": localized("Trouve les machines qui tombent en panne de la même façon, encore et encore.", "Finds the machines that keep failing the same way."),
 
@@ -849,7 +832,6 @@ const PRIORITY_EDGES: Record<string, Localized> = {
   "logistics:cost": localized("Montre les postes qui coûtent le plus, pour couper là où ça compte.", "Shows what costs the most, so you cut where it counts."),
   "logistics:anticipate": localized("Regarde devant : prévient avant le retard, pas après.", "Looks ahead: warns before a delay, not after."),
   "logistics:recommend": localized("Trie tout en 5 actions à mener en premier.", "Sorts everything into 5 actions to take first."),
-  "logistics:resources": localized("Repère l'équipe, l'engin ou la place qui va manquer.", "Spots the team, equipment or space about to run short."),
 
   "energy:generators": localized("Vérifie que chaque groupe est disponible et rend ce qu'il doit.", "Checks each generator is available and performing."),
   "energy:fuel": localized("Dit quand ravitailler, avant qu'un site ne tombe à sec.", "Tells you when to refuel, before a site runs dry."),

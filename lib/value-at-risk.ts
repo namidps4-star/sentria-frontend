@@ -48,6 +48,77 @@ export function valueAtRisk(params: AlertParams): ValueAtRisk | null {
   return { value, currency, estimate: record.basis === "sales" }
 }
 
+/** What the amount an alert carries measures, read from its key. The
+ *  backend sends one "value" for every kind of money, so the words around
+ *  it must come from the alert. Each kind names the formula the backend
+ *  used (pipeline compute_value: a quantity x a unit cost). The backend
+ *  keeps the same list in pipeline/amount_kinds.py, and its
+ *  tests/check_amount_kinds.py fails when the two differ. A key not
+ *  listed here gets the plain words, never a formula it was not built from. */
+export type AmountKind = "stock" | "orders" | "cargo" | "repair" | "order" | "missing" | "batch" | "lot" | "other"
+
+const KINDS: Array<[AmountKind, RegExp]> = [
+  ["orders", /\.wholesale\.client_(silent|declining)$/],
+  ["cargo", /^transport\.(cold_chain|delay)\./],
+  ["repair", /^transport\.rental\.damage_reported$/],
+  ["missing", /^supplier\.delivery\.short/],
+  ["order", /^supplier\.delivery\./],
+  ["batch", /^health\.receiving\./],
+  ["lot", /^agri\.(storage|temp|pickup)\./],
+  [
+    "stock",
+    /^(health|retail|hospital)\.(stock|reorder|expiry|deadstock|critical_supply|slow_mover)\.|^health\.cold_chain\.broken$|^health\.branch\.swap$|^retail\.chain\.(no_sale|no_sale_store|transfer)$|^(wholesaler|agri)\.rebalance\.|^wholesaler\.deadstock\.|^agri\.input\.reorder\.|^lab\.reagent\./,
+  ],
+]
+
+export function amountKind(alertKey: string | null | undefined): AmountKind {
+  const key = alertKey ?? ""
+
+  return KINDS.find(([, pattern]) => pattern.test(key))?.[0] ?? "other"
+}
+
+type Words = { fr: string; en: string }
+
+/** The caption beside the amount and the line saying how it was worked out. */
+export const AMOUNT_WORDS: Record<AmountKind, { caption: Words; basis: Words }> = {
+  stock: {
+    caption: { fr: "de stock en jeu", en: "of stock at stake" },
+    basis: { fr: "Stock en main × coût unitaire, d'après votre fichier.", en: "Stock on hand × unit cost, from your file." },
+  },
+  orders: {
+    caption: { fr: "de commandes par mois en jeu", en: "of orders a month at stake" },
+    basis: { fr: "Ses commandes moyennes sur 30 jours, d'après votre fichier.", en: "Their average orders over 30 days, from your file." },
+  },
+  cargo: {
+    caption: { fr: "de marchandise transportée en jeu", en: "of cargo at stake" },
+    basis: { fr: "Quantité transportée × valeur unitaire, d'après votre fichier.", en: "Cargo quantity × unit value, from your file." },
+  },
+  repair: {
+    caption: { fr: "de réparation en jeu", en: "of repairs at stake" },
+    basis: { fr: "Coût de réparation estimé, d'après votre fichier.", en: "Estimated repair cost, from your file." },
+  },
+  order: {
+    caption: { fr: "de marchandise commandée en jeu", en: "of goods on order at stake" },
+    basis: { fr: "Quantité commandée × coût unitaire, d'après votre fichier.", en: "Quantity ordered × unit cost, from your file." },
+  },
+  missing: {
+    caption: { fr: "de marchandise manquante à la livraison", en: "of goods missing from the delivery" },
+    basis: { fr: "Quantité manquante × coût unitaire, d'après votre fichier.", en: "Missing quantity × unit cost, from your file." },
+  },
+  batch: {
+    caption: { fr: "de marchandise de ce lot en jeu", en: "of goods in this batch at stake" },
+    basis: { fr: "Quantité du lot × coût unitaire, d'après votre fichier.", en: "Batch quantity × unit cost, from your file." },
+  },
+  lot: {
+    caption: { fr: "de récolte en jeu", en: "of harvest at stake" },
+    basis: { fr: "Quantité du lot × coût unitaire, d'après votre fichier.", en: "Lot quantity × unit cost, from your file." },
+  },
+  other: {
+    caption: { fr: "en jeu", en: "at stake" },
+    basis: { fr: "D'après votre fichier.", en: "From your file." },
+  },
+}
+
 export type LossPerHour = {
   /** What one hour of stop costs: units per hour x value per unit. */
   perHour: number

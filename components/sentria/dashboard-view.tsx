@@ -5,6 +5,7 @@ import { ImportOptionalColumns } from "./import-optional-columns"
 import { DemotedTag, LossTag, SeverityTag, StatusTag, ValueTag } from "./status-tag"
 import { demotion, demotionSentence } from "@/lib/demotion"
 import { DisposalLog } from "./disposal-log"
+import { SILENT_KEY, SilentClients } from "./silent-clients"
 import { CountNumber } from "./count-number"
 import { RevealText } from "./reveal-text"
 import { SheetTabs } from "./sheet-tabs"
@@ -16,7 +17,6 @@ import {
   Radar,
   ShieldCheck,
 
-  Activity,
   Layers,
   Cpu,
   TrendingUp,
@@ -66,6 +66,7 @@ import { Skeleton } from "./skeleton"
 import { AlertIcon } from "./alert-icon"
 import { PriorityTrack } from "./priority-track"
 import { priorityRows } from "@/lib/priority-counts"
+import { HYGIENE_KEYS, foodPlantKpis, type ActivityKpi } from "@/lib/food-plant-kpis"
 import { HEALTH_PRIORITY_CATEGORY, healthCategoryOf, healthRows, medicineOf, type PriorityRow } from "@/lib/health-priorities"
 import { enterAt } from "@/lib/motion"
 import { announceAlertsUpdated } from "@/lib/alerts-event"
@@ -104,7 +105,7 @@ import {
 import { useCompanyIdentity } from "@/lib/company"
 import { bucketRange } from "@/lib/cost-ranges"
 import { accountCurrencyParam, formatAmount, readCurrency } from "@/lib/locale"
-import { lossPerHour, valueAtRisk } from "@/lib/value-at-risk"
+import { AMOUNT_WORDS, amountKind, lossPerHour, valueAtRisk } from "@/lib/value-at-risk"
 import { useCanSeeAmounts } from "@/lib/use-plan"
 import {
   DEPARTMENTS_KEY,
@@ -196,7 +197,6 @@ type LogisticsPriority =
   | "cost"
   | "anticipate"
   | "recommend"
-  | "resources"
 
 type IndustryPriority =
   | "machines"
@@ -276,6 +276,10 @@ const BUSINESS_TYPE_LABELS: Record<string, Localized> = {
     "Épicerie / commerce de proximité", "Grocery / convenience store"),
 }
 
+const ACTIVITY_KPIS: Record<string, (alerts: Alert[]) => ActivityKpi[]> = {
+  "usine-agroalimentaire": foodPlantKpis,
+}
+
 const SUBTYPE_KPI_LABELS: Record<string, Localized[]> = {
   "laboratoire": [
     localized("Analyses bloquées", "Tests blocked"),
@@ -294,12 +298,6 @@ const SUBTYPE_KPI_LABELS: Record<string, Localized[]> = {
     localized("Réapprovisionnements suggérés", "Suggested resupplies"),
     localized("Produits concernés", "Products affected"),
     localized("Invendus réseau", "Network deadstock"),
-  ],
-  "usine-agroalimentaire": [
-    localized("Arrêts sanitaires imminents", "Imminent hygiene shutdowns"),
-    localized("Écarts de température", "Temperature deviations"),
-    localized("Lignes surveillées", "Lines monitored"),
-    localized("Total alertes", "Total alerts"),
   ],
   "epicerie-proximite": [
     localized("Ruptures rayon", "Shelf stockouts"),
@@ -1432,7 +1430,7 @@ export function DashboardView({
 
   const [actionError, setActionError] = useState<string | null>(null)
 
-  function markHandled(taskKey: string, rec?: Recommendation) {
+  function markHandled(taskKey: string, rec?: Pick<Recommendation, "alert_key" | "equipment">) {
     if (!companyName) {
       setActionError(
         tx(
@@ -1480,7 +1478,7 @@ export function DashboardView({
 
   /** Send someone (F-DISPATCH): save the person on the task and move it on,
    *  and say whether the save held, so the text is only asked for after it. */
-  function dispatchTo(taskKey: string, rec: Recommendation, personId: string): Promise<boolean> {
+  function dispatchTo(taskKey: string, rec: Pick<Recommendation, "alert_key" | "equipment">, personId: string): Promise<boolean> {
     if (!companyName) return Promise.resolve(false)
 
     const existing = taskMap[taskKey]
@@ -2174,8 +2172,6 @@ export function DashboardView({
           return mine.filter((a) => a.severity === "WARNING")
         case "recommend":
           return Array.from(new Map(mine.filter((a) => a.equipment).map((a) => [a.equipment, a])).values())
-        case "resources":
-          return mine.filter((a) => keyHas(a, ["capacity", "resource", "staff", "space"]))
         default:
           return null
       }
@@ -2344,11 +2340,19 @@ export function DashboardView({
         activityOf(a) !== null
     )
 
+  // The note about alerts without an activity only makes sense when there are alerts on screen.
+  const scopedAlertCount = alerts.filter(
+    (a) => onboardedSectorKey === null || a.sector === onboardedSectorKey
+  ).length
+
   // A cold-chain import shows only the blocked and active counts: the queue,
   // pressure and port tiles belong to other logistics activities.
   const coldChain = filterSector === "logistics" && normalizeOpsType(opsType) === "froid"
-  const kpis = meta
-    .kpis(filteredAlerts)
+  // An activity whose tiles count their own alerts, by key, rather than
+  // relabelling the sector's severity counts.
+  const activityKpis =
+    viewActivity && filterSector !== "all" ? ACTIVITY_KPIS[viewActivity] : undefined
+  const kpis = (activityKpis ?? meta.kpis)(filteredAlerts)
     .filter((k) => !coldChain || !["Files d'attente", "Alertes pression"].includes(k.label.fr))
     .map((k, i) => ({
       ...k,
@@ -3067,16 +3071,16 @@ export function DashboardView({
         ) : industryPriority === "hygiene-lead-time" ? (
           <IndustryKeyAlertsView
             alerts={industryAlerts}
-            keys={["industry.hygiene.shutdown_risk"]}
+            keys={HYGIENE_KEYS}
             icon={ShieldCheck}
             title={localized("Anticiper un arrêt sanitaire", "See a hygiene shutdown coming")}
             differentiator={localized(
-              "Une prévision, pas un constat : SentrIA signale quand la température reste près de la limite sur plusieurs relevés, avant que le contrôle sanitaire n'échoue.",
-              "A forecast, not a finding: SentrIA flags when temperature stays near the limit over several readings, before the hygiene check fails."
+              "Les contrôles d'hygiène échoués, puis les prévisions : SentrIA signale quand la température reste près de la limite sur plusieurs relevés, avant que le contrôle sanitaire n'échoue.",
+              "Failed hygiene checks, then forecasts: SentrIA flags when temperature stays near the limit over several readings, before the hygiene check fails."
             )}
             emptyHint={localized(
-              "Prévisions à partir des derniers relevés de chaque ligne.",
-              "Forecasts from each line's latest readings."
+              "Contrôles échoués et prévisions à partir des derniers relevés de chaque ligne.",
+              "Failed checks and forecasts from each line's latest readings."
             )}
           />
         ) : industryPriority === "maintenance-production-link" ? (
@@ -3331,72 +3335,6 @@ export function DashboardView({
             opsType={normalizedOpsType}
             selectedOpsTypesForMulti={opsTypesForChain}
           />
-        ) : logisticsPriority === "resources" ? (
-          <div className="rounded-3xl border border-border bg-card p-6">
-            <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent-foreground">
-                <Activity className="h-5 w-5" />
-              </div>
-
-              <div>
-                <h2 className="font-heading text-xl font-bold">
-                  {tx("Ressources", "Resources")}
-                </h2>
-
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {tx(
-                    "Suivez la disponibilité et l'utilisation de vos ressources logistiques depuis cet espace.",
-                    "Track the availability and use of your logistics resources from here."
-                  )}
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-              <div className="rounded-2xl border border-border bg-muted/30 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  {tx("Équipements", "Equipment")}
-                </p>
-
-                <p className="mt-2 font-heading text-2xl font-bold">
-                  {new Set(
-                    alerts
-                      .filter(
-                        (a) => a.sector === "logistics"
-                      )
-                      .map((a) => a.equipment)
-                  ).size}
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-border bg-muted/30 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  {tx("Alertes actives", "Active alerts")}
-                </p>
-
-                <p className="mt-2 font-heading text-2xl font-bold">
-                  {
-                    alerts.filter(
-                      (a) => a.sector === "logistics"
-                    ).length
-                  }
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-border bg-muted/30 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  {tx("Opération", "Operation")}
-                </p>
-
-                <p className="mt-2 font-heading text-lg font-bold">
-                  {normalizedOpsType &&
-                  OPS_TYPE_LABEL[normalizedOpsType]
-                    ? px(OPS_TYPE_LABEL[normalizedOpsType])
-                    : tx("Logistique", "Logistics")}
-                </p>
-              </div>
-            </div>
-          </div>
         ) : (
           <LogisticsBlockagesView
             alerts={logisticsViewAlerts}
@@ -3474,10 +3412,12 @@ export function DashboardView({
                   <span className="font-bold text-sidebar-foreground">
                     {subtypeName}
                   </span>
-                  {tx(
-                    ". Aucune alerte importée ne porte encore d'activité, elles sont donc toutes affichées.",
-                    ". No imported alert carries an activity yet, so all of them are shown."
-                  )}
+                  {scopedAlertCount > 0
+                    ? tx(
+                        ". Vos alertes ne précisent pas encore d'activité : toutes sont affichées.",
+                        ". Your alerts do not name an activity yet, so all of them are shown."
+                      )
+                    : "."}
                 </>
               )}
             </p>
@@ -4018,6 +3958,18 @@ export function DashboardView({
       )}
 
       {viewActivity === "veterinaire" && filterSector !== "all" && <DisposalLog />}
+
+      {viewActivity === "grossiste-pharma" && filterSector !== "all" && (
+        <SilentClients
+          alerts={filteredAlerts.filter((a) => a.alert_key === SILENT_KEY)}
+          recommendations={recommendations.filter((r) => r.alert_key === SILENT_KEY)}
+          taskMap={taskMap}
+          zeroUnknown={zeroUnknown}
+          alertsLoaded={alertsLoaded}
+          onCalled={(taskKey, ref) => markHandled(taskKey, ref)}
+          onAssign={(taskKey, ref, personId) => dispatchTo(taskKey, ref, personId)}
+        />
+      )}
 
       <div
         id="alerts-table"
@@ -4998,8 +4950,11 @@ export function DashboardView({
                         )
                       }
 
+                      const kind = amountKind(selectedRecommendation.alert_key)
+                      const words = AMOUNT_WORDS[kind]
+
                       return (
-                        <div data-cost-ignored="" className="mt-2">
+                        <div data-cost-ignored="" data-amount-kind={kind} className="mt-2">
                           <div className="flex flex-wrap items-end gap-x-3 gap-y-0.5">
                             <span className="font-heading text-4xl font-bold leading-none tabular-nums text-accent">
                               {risk.estimate ? "≈ " : ""}
@@ -5008,7 +4963,7 @@ export function DashboardView({
                             <span className="pb-0.5 text-xs text-sidebar-foreground/60">
                               {risk.estimate
                                 ? tx("de ventes perdues en attendant la livraison", "of sales lost while waiting for the delivery")
-                                : tx("de stock en jeu", "of stock at stake")}
+                                : tx(words.caption.fr, words.caption.en)}
                             </span>
                           </div>
 
@@ -5018,10 +4973,7 @@ export function DashboardView({
                                   "Estimation : (ventes par jour × jours de livraison − stock) × coût unitaire, d'après votre fichier.",
                                   "Estimate: (daily sales × delivery days − stock) × unit cost, from your file."
                                 )
-                              : tx(
-                                  "Stock en main × coût unitaire, d'après votre fichier.",
-                                  "Stock on hand × unit cost, from your file."
-                                )}
+                              : tx(words.basis.fr, words.basis.en)}
                           </p>
                         </div>
                       )

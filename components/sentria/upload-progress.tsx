@@ -193,8 +193,10 @@ export function MatchColumns({
   retry: NonNullable<UploadState["retry"]>
 }) {
   const tx = useTx()
-  const names = expected.length > 0 ? expected : missing.map((group) => group[0])
   const requiredNames = required.length > 0 ? required : missing.map((group) => group[0])
+  // A required name outside the sample (a file's own `temperature`) still gets a row, or Import never turns on.
+  const listed = expected.length > 0 ? expected : missing.map((group) => group[0])
+  const names = [...listed, ...requiredNames.filter((name) => !listed.includes(name))]
   const [choice, setChoice] = useState<Record<string, string>>(() => {
     const start: Record<string, string> = {}
     for (const name of names) {
@@ -221,6 +223,11 @@ export function MatchColumns({
   const stockOff = names.some((name) => STOCK_FIELDS.includes(name) && !choice[name])
   const expiryOff = names.some((name) => name === "expiry_date" && !choice[name])
   const taken = new Set(Object.values(choice))
+  // The upload accepts only renames of required names (pipeline/upload_mapping.py): a column that already
+  // has its name, or one matched to a field that is not required, would get the whole matching refused.
+  const renames = Object.fromEntries(
+    Object.entries(choice).filter(([name, column]) => requiredNames.includes(name) && column !== name)
+  )
   const count = (value: number) => value.toLocaleString(tx("fr-FR", "en-GB"))
 
   const fileLabel =
@@ -356,7 +363,7 @@ export function MatchColumns({
           type="button"
           data-testid="upload-match-submit"
           disabled={!ready}
-          onClick={() => void retry(choice)}
+          onClick={() => void retry(renames)}
           className="h-12 flex-1 rounded-full bg-brand text-sm font-bold text-brand-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
         >
           {importLabel}

@@ -17,6 +17,7 @@ import {
 } from "@/lib/icons"
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react"
 import { readList } from "@/lib/answer"
+import { withOurSector } from "@/lib/sector"
 import { API_BASE, apiFetch } from "@/lib/api"
 import { readCompanyName, readTimezoneId } from "@/lib/company"
 import { buildReport } from "@/lib/report"
@@ -683,7 +684,7 @@ export function ReportView({ data }: { data?: ReportData }) {
 
         // A failed read keeps the rows held and says so, never "no alerts".
         setAlertsError(answer.ok ? null : answer.reason)
-        if (answer.ok) setAlerts(answer.rows)
+        if (answer.ok) setAlerts(answer.rows.map(withOurSector))
         else console.error("Failed to load alerts for the report:", answer.reason)
       })
       .catch((error) => {

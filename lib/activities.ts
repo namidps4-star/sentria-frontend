@@ -474,7 +474,7 @@ const KEY_PREFIXES_BY_ACTIVITY: Record<string, string[]> = {
   "clinique-hopital": ["health.", "hospital.", "supplier."],
   laboratoire: ["lab.", "supplier."],
   veterinaire: ["health.", "supplier."],
-  "grossiste-pharma": ["wholesaler.", "supplier."],
+  "grossiste-pharma": ["wholesaler.", "health.wholesale.", "supplier."],
 }
 
 /** False only when the alert's key proves another activity produced it. */
@@ -499,6 +499,7 @@ export function activityOf(row: {
 
   const key = row.alert_key ?? ""
 
+  if (key.startsWith("health.wholesale.")) return "grossiste-pharma"
   if (key.startsWith("lab.")) return "laboratoire"
   if (key.startsWith("hospital.")) return "clinique-hopital"
   if (key.startsWith("wholesaler.")) return "grossiste-pharma"

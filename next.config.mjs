@@ -1,8 +1,28 @@
 /** @type {import('next').NextConfig} */
-/* S-7: headers every page carries. No Content-Security-Policy yet: the app
-   uses inline styles and a script from Vercel Analytics, so a strict one needs
-   its own pass. */
+/* Content-Security-Policy, report-only for now: the browser logs what it would
+   block and blocks nothing. Next.js writes inline scripts and the app uses inline
+   styles, so script-src and style-src keep 'unsafe-inline' until nonces are set.
+   The hosts are the ones the code talks to: Supabase, the API on Render, PostHog,
+   Sentry, Stripe, Google Fonts and Vercel Analytics. Move to enforcing only after
+   a clean run of the browser suites with no violation. */
+const csp = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://js.stripe.com https://va.vercel-scripts.com https://eu-assets.i.posthog.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https:",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.onrender.com https://eu.i.posthog.com https://eu-assets.i.posthog.com https://*.sentry.io https://api.stripe.com https://vitals.vercel-insights.com",
+  "frame-src https://js.stripe.com https://hooks.stripe.com",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ")
+
+/* S-7: headers every page carries. */
 const securityHeaders = [
+  { key: "Content-Security-Policy-Report-Only", value: csp },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

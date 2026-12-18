@@ -75,6 +75,9 @@ const json = (r, body) => r.fulfill({ status: 200, contentType: 'application/jso
       return { n: cards.length, bgs: cards.map(c => toRgb(getComputedStyle(c).backgroundColor)), radii: cards.map(c => parseFloat(getComputedStyle(c).borderTopLeftRadius)), squircle: cards.every(c => c.classList.contains('squircle')) };
     });
     pass(list.n === 3, `three site cards (${list.n})`);
+    const listText = await p.locator('main').innerText();
+    pass(!/Offline/.test(listText), 'a site with no data is not called Offline');
+    pass(/Waiting for data/.test(listText), 'it says Waiting for data');
     pass(list.squircle && list.radii.every(r => r >= 30), 'all squircle with a big corner: ' + list.radii.join(', '));
     pass(list.bgs.some(([r, g, b]) => g > 200 && b < 110), 'the active card is lime');
     pass(list.bgs.some(c => c.every(v => v < 60)), 'one card is black');

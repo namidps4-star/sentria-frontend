@@ -159,7 +159,11 @@ export function TrackingView() {
     <div className="space-y-4">
       {/* An empty board reads as "nothing to do": only true if the data is recent (L4). */}
       <AccountFreshnessNote assessment={freshness} />
-      <RecommendationsBoard recommendations={cards} unmeasured={freshness.kind === "stale"} />
+      <RecommendationsBoard
+        recommendations={cards}
+        unmeasured={freshness.kind === "stale"}
+        noData={freshness.loaded && freshness.kind === "unknown"}
+      />
     </div>
   )
 }

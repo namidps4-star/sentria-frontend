@@ -964,7 +964,9 @@ export const DEFAULT_COST_RATES: CostRates = {
   wait: 45,
   temperature: 120,
   service: 15,
-  demurrage: 6,
+  /* Per container per day. No default: the daily tariff is the shipping
+     line's, so the operator sets it and the view says so until then. */
+  demurrage: 0,
 }
 
 export const RATE_LABELS: Record<keyof CostRates, Localized> = {
@@ -999,10 +1001,11 @@ export function rateUnits(
       `${symbol} / day past 30 d`
     ),
     /* Already the overrun past free time, so the threshold is zero: the
-       backend did the comparison against the deadline. */
+       backend did the comparison against the deadline. The shipping line
+       bills a started day per container, so the hours are rounded up. */
     demurrage: tx(
-      `${symbol} / h de surestarie exposée`,
-      `${symbol} / h of demurrage exposure`
+      `${symbol} / conteneur / jour de surestarie`,
+      `${symbol} / container / day of demurrage`
     ),
   }
 }
@@ -1026,6 +1029,9 @@ export type ExposureLine = {
   /** How far past the threshold, the part that costs money. */
   overrun: number
   ratePerUnit: number
+  /** What the rate multiplies: hours or degrees, or started days for demurrage. */
+  billedUnits: number
+  billedUnit: string
   exposure: number
   severity: string
   alertKey: string
@@ -1109,7 +1115,9 @@ export function deriveExposure(
       unit: px(def.unit, tx),
       overrun: Math.round(overrun * 10) / 10,
       ratePerUnit: rates[kind],
-      exposure: Math.round(overrun * rates[kind]),
+      billedUnits: kind === "demurrage" ? Math.ceil(overrun / 24) : Math.round(overrun * 10) / 10,
+      billedUnit: kind === "demurrage" ? tx("j", "d") : px(def.unit, tx),
+      exposure: Math.round((kind === "demurrage" ? Math.ceil(overrun / 24) : overrun) * rates[kind]),
       severity: alert.severity,
       alertKey: alert.alert_key ?? "",
     })

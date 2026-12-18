@@ -21,28 +21,39 @@ const REFUSED = {
 const DONE = { rows_processed: 3, alerts_fired: 1, saves_failed: 0 };
 // The check-only answer (api/main.py with check_only=true, pipeline/upload_check.py preflight_body).
 const PREFLIGHT = { ...REFUSED, success: false, outcome: 'refused', suggested_mapping: {} };
+// A food plant whose machine column is called Machine. `required` names the measurement the file has
+// (food_temp, or temperature, which the sample does not list), as pipeline/upload_check.py preflight_body sends it.
+const PLANT_ONB = { sentria_onboarded: 'true', sentria_company_name: 'Usine A', sentria_sector: 'industry', sentria_sectors: '["industry"]', sentria_business_type: 'usine-agroalimentaire' };
+const PLANT_SAMPLE = ['Product ID', 'food_temp', 'max_food_temp', 'hygiene_control_passed', 'production_rate', 'target_rate'];
+const plantRefusal = (measure) => ({
+  success: false, error_code: 'upload_columns_missing', message: "This file doesn't match the chosen activity.",
+  missing: [['Product ID', 'equipment_id']], expected: PLANT_SAMPLE, looks_like: [], file_columns: ['Machine', measure],
+  explain: [{ column: 'Product ID', alternatives: ['Product ID', 'equipment_id'], more_alternatives: 0, why: 'The machine.', example: 'Oven 1' }],
+  example: { header: ['Product ID', measure], row: ['Oven 1', '78'] },
+});
+const plantPreflight = (measure) => ({ ...plantRefusal(measure), outcome: 'refused', rows: 1, required: ['Product ID', measure], suggested_mapping: {}, confidence: {} });
 
 (async () => {
   const browser = await chromium.launch(LAUNCH);
-  const open = async ({ lang = 'en', theme = 'light', vw = 1440, mappedStatus = 200, mappedBody = DONE } = {}) => {
+  const open = async ({ lang = 'en', theme = 'light', vw = 1440, mappedStatus = 200, mappedBody = DONE, onb = ONB, refused = REFUSED, preflight = PREFLIGHT, csv = 'product,quantity,sales_last_30_days\nParacetamol,24,90\n' } = {}) => {
     const ctx = await browser.newContext({ viewport: { width: vw, height: 900 }, locale: 'en-US' });
     const p = await ctx.newPage(); p._errors = []; p._posts = []; p.on('pageerror', e => p._errors.push(e.message));
     await p.route(/onrender\.com\//, r => {
       const u = new URL(r.request().url());
       if (u.pathname === '/upload') {
         const body = r.request().postData() || '';
-        if (u.searchParams.get('check_only') === 'true') return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(PREFLIGHT) });
+        if (u.searchParams.get('check_only') === 'true') return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(preflight) });
         p._posts.push(body);
         const mapped = /name="mapping"/.test(body);
-        if (!mapped) return r.fulfill({ status: 422, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(REFUSED) });
+        if (!mapped) return r.fulfill({ status: 422, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(refused) });
         return r.fulfill({ status: mappedStatus, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(mappedBody) });
       }
       r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: u.pathname === '/alerts' ? '[]' : '{"recommendations":[],"assignments":[],"contractors":[]}' });
     });
-    await p.addInitScript(ls => { if (!sessionStorage.x) { sessionStorage.x = 1; localStorage.clear(); for (const [k, v] of Object.entries(ls)) localStorage.setItem(k, v); } }, { ...ONB, sentria_language: lang, sentria_theme: theme });
+    await p.addInitScript(ls => { if (!sessionStorage.x) { sessionStorage.x = 1; localStorage.clear(); for (const [k, v] of Object.entries(ls)) localStorage.setItem(k, v); } }, { ...onb, sentria_language: lang, sentria_theme: theme });
     await signedIn(p, 'u-1', 'a@b.c', { plan: 'business' });
     await p.goto(APP_URL); await p.waitForTimeout(1800);
-    await p.setInputFiles('input[type=file]', { name: 'wrong.csv', mimeType: 'text/csv', buffer: Buffer.from('product,quantity,sales_last_30_days\nParacetamol,24,90\n') });
+    await p.setInputFiles('input[type=file]', { name: 'wrong.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
     await p.waitForTimeout(1500);
     return { p, ctx };
   };
@@ -80,6 +91,25 @@ const PREFLIGHT = { ...REFUSED, success: false, outcome: 'refused', suggested_ma
     pass(/not valid/.test(await dialog(p).innerText()), 'the reason is shown');
     pass(await p.getByTestId('upload-match').count() === 1, 'the matching stays on screen to fix it');
     await ctx.close(); }
+
+  for (const measure of ['food_temp', 'temperature']) {
+    console.log(`== a food plant file with ${measure}: matching the machine is enough`);
+    const { p, ctx } = await open({ onb: PLANT_ONB, refused: plantRefusal(measure), preflight: plantPreflight(measure), csv: `Machine,${measure}\nOven 1,78\n` });
+    const submit = p.getByTestId('upload-match-submit');
+    pass(await p.getByTestId(`match-${measure}`).isVisible(), `${measure} has its own row`);
+    pass(await p.getByTestId(`match-${measure}`).inputValue() === measure, `${measure} is already matched to itself`);
+    pass(await submit.isDisabled(), 'Import is off while the machine is not matched');
+    await p.getByTestId('match-Product ID').selectOption('Machine');
+    pass(await submit.isEnabled(), 'Import turns on once Machine is matched');
+    pass(!/Torque/.test(await p.getByTestId('upload-match').innerText()), 'no Torque [Nm] is asked for');
+    if (measure === 'food_temp') await p.screenshot({ path: 'uploadmatch-plant.png' });
+    await submit.click(); await p.waitForTimeout(1200);
+    const sent = p._posts[p._posts.length - 1] || '';
+    pass(/"Product ID":"Machine"/.test(sent) && !/"food_temp":|"temperature":/.test(sent), 'only the machine is renamed: ' + (sent.match(/\{[^}]*\}/) || [''])[0]);
+    pass(/Import complete/.test(await dialog(p).innerText()), 'the import finishes');
+    pass(p._errors.length === 0, 'no page errors ' + p._errors.join('|'));
+    await ctx.close();
+  }
 
   console.log('== French, dark and phone');
   { const { p, ctx } = await open({ lang: 'fr', theme: 'dark' });

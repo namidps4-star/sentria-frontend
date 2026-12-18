@@ -13,13 +13,13 @@ const alerts = NAMES.map((n, i) => ({ id: i + 1, equipment: n, sector: 'health',
 
 (async () => {
   const browser = await chromium.launch(LAUNCH);
-  const open = async ({ theme = 'light', width = 1440, height = 900, lang = 'en' } = {}) => {
+  const open = async ({ theme = 'light', width = 1440, height = 900, lang = 'en', rows = alerts, ls = {} } = {}) => {
     const ctx = await browser.newContext({ viewport: { width, height }, locale: lang === 'fr' ? 'fr-FR' : 'en-US' });
     const p = await ctx.newPage(); p._errors = []; p.on('pageerror', e => p._errors.push(e.message));
-    await p.route(/\/alerts(\?|$)/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(alerts) }));
+    await p.route(/\/alerts(\?|$)/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(rows) }));
     await p.route(/\/recommendations/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ recommendations: [] }) }));
     await p.route(/\/(contractors|assignments)/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"contractors":[],"assignments":[]}' }));
-    await p.addInitScript(([l, t]) => { const s = { sentria_onboarded: '1', sentria_sector: 'health', sentria_sectors: '["health"]', sentria_business_type: 'pharmacie', sentria_language: l, sentria_company_name: 'Acme', sentria_theme: t }; for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, [lang, theme]);
+    await p.addInitScript(([l, t, extra]) => { const s = { sentria_onboarded: '1', sentria_sector: 'health', sentria_sectors: '["health"]', sentria_business_type: 'pharmacie', sentria_language: l, sentria_company_name: 'Acme', sentria_theme: t, ...extra }; for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, [lang, theme, ls]);
     await signedIn(p, 'u', 'a@b.c'); await p.goto(APP_URL, { waitUntil: 'networkidle' }); await p.waitForTimeout(1500);
     if (width < 500) await p.getByRole('button', { name: /open.*(menu|navigation)/i }).first().click().catch(() => {});
     await p.locator('aside').getByRole('button', { name: lang === 'fr' ? /^Rapport$/ : /^Report$/ }).click(); await p.waitForTimeout(1800);
@@ -64,6 +64,15 @@ const alerts = NAMES.map((n, i) => ({ id: i + 1, equipment: n, sector: 'health',
   ({ p, ctx, main } = await open({ width: 390, height: 844 }));
   pass(await p.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth) <= 0, 'no sideways scroll at 390 px');
   await p.screenshot({ path: 'reportui-story-phone.png' }); await ctx.close();
+
+  console.log('== a company with a retail sector (the API says "retail", the app "commerce")');
+  const shop = { id: 99, equipment: 'Buyer: Delta Foods', sector: 'retail', business_type: 'grossiste-distributeur', severity: 'WARNING', date: dates[0], alert_key: 'retail.wholesale.client_silent', message: 'Delta Foods stopped ordering', risk_score: 50 };
+  ({ p, ctx, main } = await open({ rows: alerts.concat([shop]), ls: { sentria_sectors: '["health","commerce"]' } }));
+  const retailTab = p.getByRole('button', { name: /^Retail\s*\d+$/ });
+  pass(await retailTab.count() === 1 && /1$/.test((await retailTab.innerText()).trim()), 'the Retail tab counts the retail alert: ' + (await retailTab.innerText().catch(() => 'none')).replace(/\s+/g, ' '));
+  await retailTab.click(); await p.waitForTimeout(600);
+  pass(/Delta Foods/.test(await main.innerText()), 'and opening it shows that alert');
+  await ctx.close();
 
   await browser.close();
   console.log(fails ? `\n${fails} FAILED` : '\nall passed');

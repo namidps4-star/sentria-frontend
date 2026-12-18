@@ -298,7 +298,10 @@ export function FlowCard({
 
         {/* The headline number sits beside the title, not under the track. */}
         {figure && (
-          <div className="shrink-0 text-right" data-testid="flow-figure">
+          <div
+            className="min-w-0 max-w-full shrink-0 text-right"
+            data-testid="flow-figure"
+          >
             {figureLabel && (
               <p className="text-xs text-muted-foreground">{figureLabel}</p>
             )}
@@ -313,7 +316,9 @@ export function FlowCard({
             </p>
 
             {figureNote && (
-              <p className="max-w-[22rem] text-xs text-muted-foreground">{figureNote}</p>
+              <p className="max-w-full text-xs text-muted-foreground sm:max-w-[22rem]">
+                {figureNote}
+              </p>
             )}
           </div>
         )}
