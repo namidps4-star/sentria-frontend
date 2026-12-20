@@ -149,7 +149,7 @@ export const CSV_COLUMNS: Record<string, string[]> = {
 export const INPUT_COLUMNS: string[] = [
   "product_name", "input_type", "unit", "stock_qty", "min_stock",
   "daily_use", "supplier_name", "supplier_lead_days", "unit_cost", "season_start",
-  "season_end", "route_status", "expected_delivery_date",
+  "season_end", "route_status", "expected_delivery_date", "batch_number", "expiry_date",
 ]
 
 /** The departments that can upload a farm input file. */

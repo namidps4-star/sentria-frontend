@@ -6,6 +6,7 @@ import { BrainCircuit, Check, Minus } from "@/lib/icons"
 import { useTx, type Localized, resolve } from "@/lib/i18n"
 import { currencyByCode, useLocale } from "@/lib/locale"
 import {
+  CAPABILITIES,
   PLAN_LIMITS,
   PLAN_NAMES,
   PLAN_ORDER,
@@ -138,13 +139,19 @@ const ROWS: Row[] = [
   },
 ]
 
-/** Only "supplier lead times" exists today; the rest is marked Soon. */
-const ML_FEATURES: { label: Localized; soon?: boolean }[] = [
-  { label: { fr: "Délais fournisseurs appris sur votre historique", en: "Supplier lead times learned from your history" } },
-  { label: { fr: "Conseils de stock saisonniers (paludisme en saison des pluies, grippe à l'harmattan…)", en: "Seasonal stock advice (malaria in the rainy season, flu in the harmattan…)" }, soon: true },
-  { label: { fr: "Prévision de la demande : quand chaque article sera épuisé", en: "Demand forecast: when each item will run out" }, soon: true },
-  { label: { fr: "Détection d'anomalies sur stocks et machines", en: "Anomaly detection on stock and machines" }, soon: true },
+/** Marked Soon while the API's capability list says it is not live. Before
+ * /plans answers, `soon` is what is true today. */
+const ML_FEATURES: { key: string; label: Localized; soon: boolean }[] = [
+  { key: "ml", label: { fr: "Délais fournisseurs appris sur votre historique", en: "Supplier lead times learned from your history" }, soon: false },
+  { key: "seasonal_advice", label: { fr: "Conseils de stock saisonniers (paludisme en saison des pluies, grippe à l'harmattan…)", en: "Seasonal stock advice (malaria in the rainy season, flu in the harmattan…)" }, soon: true },
+  { key: "demand_forecast", label: { fr: "Prévision de la demande : quand chaque article sera épuisé", en: "Demand forecast: when each item will run out" }, soon: true },
+  { key: "anomaly_detection", label: { fr: "Détection d'anomalies sur stocks et machines", en: "Anomaly detection on stock and machines" }, soon: false },
 ]
+
+function isSoon(feature: (typeof ML_FEATURES)[number]): boolean {
+  const capability = CAPABILITIES.find((c) => c.key === feature.key)
+  return capability ? !capability.live : feature.soon
+}
 
 const ADD_ONS: Localized[] = [
   { fr: "Chaîne du froid", en: "Cold chain" },
@@ -490,11 +497,11 @@ export function PricingView() {
             </h3>
             <ul className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
               {ML_FEATURES.map((feature) => (
-                <li key={feature.label.en} className="flex items-start gap-2.5">
+                <li key={feature.key} data-testid={`ml-feature-${feature.key}`} className="flex items-start gap-2.5">
                   <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#d4f542]" strokeWidth={2.5} aria-hidden="true" />
                   <span>
                     {resolve(feature.label, tx)}
-                    {feature.soon && (
+                    {isSoon(feature) && (
                       <StatusTag tone="neutral" size="xs" className="ml-2 align-middle">
                         {tx("Bientôt", "Soon")}
                       </StatusTag>

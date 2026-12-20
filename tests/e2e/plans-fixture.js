@@ -217,7 +217,7 @@ module.exports = {
         "key": "anomaly_detection",
         "tier": "estimation",
         "plan": "business",
-        "live": false,
+        "live": true,
         "label": {
           "fr": "Détection d'anomalies sur stocks et machines",
           "en": "Anomaly detection on stock and machines"

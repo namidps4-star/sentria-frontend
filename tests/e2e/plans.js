@@ -30,11 +30,14 @@ const text = p => p.evaluate(() => document.body.innerText);
   console.log('== pricing page');
   { const p = await open({ ls: { ...ONB, sentria_country: 'BJ', sentria_sector: 'health', sentria_sectors: '["health"]', sentria_business_type: 'pharmacie' }, trialEndsAt: soon });
     await goPricing(p); const t = await text(p);
-    pass(/15[\s ,.]000 F CFA/.test(t) && /45[\s ,.]000 F CFA/.test(t), 'Benin: prices in F CFA (15 000 / 45 000)');
+    pass(/32[\s ,.]000 F CFA/.test(t) && /65[\s ,.]000 F CFA/.test(t), 'Benin: prices in F CFA (32 000 / 65 000)');
     pass(/Business trial: 5 days left/.test(t), 'trial banner: 5 days left');
     pass(/Your trial/.test(t), 'Business card marked "Your trial"');
     pass(!/\bIoT\b|\bSSO\b|white label|webhooks/i.test(t.replace(/SOON/g, ' ')), 'no promises of unbuilt features (IoT, SSO, API, white label)');
     pass(/\bsoon\b/i.test(t), 'unbuilt ML features marked "Soon"');
+    const soonOn = async key => /\bsoon\b/i.test(await p.getByTestId('ml-feature-' + key).innerText());
+    pass(!(await soonOn('ml')) && !(await soonOn('anomaly_detection')), 'built features (lead times, anomaly detection) carry no "Soon"');
+    pass(await soonOn('seasonal_advice') && await soonOn('demand_forecast'), 'only seasonal advice and the demand forecast are "Soon", as the API says');
     const cover = await p.evaluate(() => { const m = document.querySelector('main').getBoundingClientRect(); const v = document.querySelector('main > div').getBoundingClientRect(); const mh = document.querySelector('main').clientHeight; return { dl: Math.round(v.left - m.left), dr: Math.round(m.right - v.right), dt: Math.round(v.top - m.top), tall: v.height >= mh - 1 }; });
     pass(cover.dl === 0 && cover.dr === 0 && cover.dt === 0 && cover.tall, 'background covers the whole box, no strip around: ' + JSON.stringify(cover));
     await p.screenshot({ path: 'pricing-1440.png' });
@@ -43,10 +46,10 @@ const text = p => p.evaluate(() => document.body.innerText);
     pass(bottom <= 0, 'scrolled to the end: still no strip at the bottom (' + bottom + 'px)');
     await p.evaluate(() => document.querySelector('main').scrollTo(0, 0));
     await p.getByRole('group', { name: 'Billing' }).getByRole('button', { name: 'Annual' }).click(); await p.waitForTimeout(200);
-    pass(/150[\s ,.]000 F CFA/.test(await text(p)) && /\/ year/.test(await text(p)), 'annual: 10 months (150 000 F CFA / year)');
+    pass(/320[\s ,.]000 F CFA/.test(await text(p)) && /\/ year/.test(await text(p)), 'annual: 10 months (320 000 F CFA / year)');
     pass(p._errors.length === 0, 'no page errors ' + p._errors.join('|'));
     await p.close(); }
-  for (const [ls, re, label] of [[{ sentria_country: 'NG' }, /20,000 ₦/, 'Nigeria: naira (20,000 ₦)'], [{ sentria_country: 'GH', sentria_currency: 'USD' }, /29 \$/, 'Ghana billing in dollars: 29 $'], [{ sentria_country: 'FR' }, /29 €/, 'France: 29 €'], [{ sentria_country: 'GB' }, /25 £/, 'UK: 25 £'], [{ sentria_country: 'US' }, /29 \$/, 'US: 29 $']]) {
+  for (const [ls, re, label] of [[{ sentria_country: 'NG' }, /42,000 ₦/, 'Nigeria: naira (42,000 ₦)'], [{ sentria_country: 'GH', sentria_currency: 'USD' }, /49 \$/, 'Ghana billing in dollars: 49 $'], [{ sentria_country: 'FR' }, /49 €/, 'France: 49 €'], [{ sentria_country: 'GB' }, /42 £/, 'UK: 42 £'], [{ sentria_country: 'US' }, /49 \$/, 'US: 49 $']]) {
     const p = await open({ ls: { ...ONB, sentria_sector: 'health', sentria_sectors: '["health"]', sentria_business_type: 'pharmacie', ...ls } });
     await goPricing(p); pass(re.test(await text(p)), label); await p.close(); }
   { const p = await open({ ls: { ...ONB, sentria_country: 'BJ', sentria_sector: 'health', sentria_sectors: '["health"]', sentria_business_type: 'pharmacie' }, vw: 390 });

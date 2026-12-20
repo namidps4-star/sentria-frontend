@@ -67,7 +67,7 @@ const KINDS: Array<[AmountKind, RegExp]> = [
   ["lot", /^agri\.(storage|temp|pickup)\./],
   [
     "stock",
-    /^(health|retail|hospital)\.(stock|reorder|expiry|deadstock|critical_supply|slow_mover)\.|^health\.cold_chain\.broken$|^health\.branch\.swap$|^retail\.chain\.(no_sale|no_sale_store|transfer)$|^(wholesaler|agri)\.rebalance\.|^wholesaler\.deadstock\.|^agri\.input\.reorder\.|^lab\.reagent\./,
+    /^(health|retail|hospital)\.(stock|reorder|expiry|deadstock|critical_supply|slow_mover)\.|^health\.cold_chain\.broken$|^health\.branch\.swap$|^retail\.chain\.(no_sale|no_sale_store|transfer)$|^(wholesaler|agri)\.rebalance\.|^wholesaler\.deadstock\.|^agri\.input\.(reorder|expiry)\.|^lab\.reagent\./,
   ],
 ]
 
