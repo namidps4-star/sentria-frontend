@@ -41,6 +41,7 @@ import { enterAt } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import { PLAN_NAMES, PLAN_UPDATED_EVENT, maxSitesFor, readAccountPlan, type PlanId } from "@/lib/plans"
 import { AddSiteWizard, type WizardResult } from "./add-site-wizard"
+import { ConnectPanel } from "./connect-panel"
 import { CsvTemplateLink } from "./csv-template-link"
 import { StatusTag, type TagTone } from "./status-tag"
 import type { ViewKey } from "./types"
@@ -477,6 +478,7 @@ export function SitesView({ onNavigate }: { onNavigate?: (view: ViewKey) => void
   // shell) shows its progress and the API's verdict on the columns.
   const csvInput = useRef<HTMLInputElement>(null)
   const [importing, setImporting] = useState(false)
+  const [connecting, setConnecting] = useState(false)
 
   async function importCsv(file: File, site: Site) {
     const department = held.sites.find((s) => s.id === site.id)?.departments[0]
@@ -1050,13 +1052,42 @@ export function SitesView({ onNavigate }: { onNavigate?: (view: ViewKey) => void
                 </div>
               ))}
             </div>
+
+            <div className="mt-4 flex flex-col gap-2 rounded-2xl bg-muted p-4 sm:flex-row sm:items-center sm:justify-between" data-testid="site-connect">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold">{tx("Logiciel de la pharmacie, ou de votre activité", "Your pharmacy or business software")}</p>
+                <p className="text-xs text-muted-foreground">
+                  {tx("Il envoie sa liste de stock tout seul, par email, API ou Connecteur.", "It sends its stock list by itself, by email, API or Connector.")}
+                </p>
+              </div>
+              <button
+                type="button"
+                data-testid="site-connect-open"
+                onClick={() => setConnecting(true)}
+                className="shrink-0 rounded-full bg-brand px-4 py-2 text-xs font-semibold text-[#141414] hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {tx("Connecter mon logiciel", "Connect my software")}
+              </button>
+            </div>
           </div>
         </div>
+
+        {connecting && (
+          <ConnectPanel
+            site={{
+              id: activeSite.id,
+              name: activeSite.name,
+              sector: toApiSector(activeSite.sector),
+              department: held.sites.find((s) => s.id === activeSite.id)?.departments[0] ?? "",
+            }}
+            onClose={() => setConnecting(false)}
+          />
+        )}
 
         <input
           ref={csvInput}
           type="file"
-          accept=".csv"
+          accept=".csv,.xlsx,.pdf,.png,.jpg,.jpeg"
           className="sr-only"
           data-testid="site-csv-input"
           aria-label={tx("Importer un fichier CSV pour ce site", "Import a CSV file for this site")}

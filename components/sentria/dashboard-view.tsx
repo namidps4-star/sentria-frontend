@@ -2601,11 +2601,14 @@ export function DashboardView({
                 {sectorName(uploadSector)}
                 {uploadActivity ? ` · ${activityLabel(uploadSector, uploadActivity, tx) ?? uploadActivity}` : ""}
               </span>
+              <span className="block truncate text-[11px] text-muted-foreground">
+                {tx("Aussi Excel, PDF ou photo", "Also Excel, PDF or photo")}
+              </span>
             </span>
 
             <input
               type="file"
-              accept=".csv"
+              accept=".csv,.xlsx,.pdf,.png,.jpg,.jpeg"
               className="sr-only"
               onChange={handleUpload}
               disabled={uploading}

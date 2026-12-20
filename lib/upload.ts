@@ -8,9 +8,11 @@ import { uploadTeach, type UploadTeach } from "./upload-problem"
  *  reports bytes sent); `analysing` is the server checking the columns
  *  and running the checks, which it can't report on, so the screen shows
  *  elapsed seconds rather than an invented percentage. */
+/** `reviewing`: a PDF or a photo was read by a model. The rows it read are shown to be checked and
+ *  fixed before anything counts; confirming sends those rows, not the file again. */
 /** `matching`: the server checked the file before anything was sent, and its
  *  columns need matching first. Nothing has been sent yet. */
-export type UploadPhase = "idle" | "sending" | "analysing" | "matching" | "done" | "refused" | "failed"
+export type UploadPhase = "idle" | "sending" | "analysing" | "matching" | "reviewing" | "done" | "refused" | "failed"
 
 export type UploadState = {
   phase: UploadPhase
@@ -43,9 +45,15 @@ export type UploadState = {
   /** The names the import expects and requires (the matching screen). */
   expected?: string[]
   required?: string[]
+  /** The rows a model read from a PDF or a photo, to check and fix (the reviewing screen). */
+  readRows?: ReadRow[]
+  /** Sends the checked rows as the import. */
+  confirmRead?: (rows: ReadRow[]) => Promise<UploadState>
   /** Runs the import again with the columns the user matched by hand. */
   retry?: (mapping: Record<string, string>) => Promise<UploadState>
 }
+
+export type ReadRow = Record<string, string>
 
 /** What a missing-columns refusal carries over into the retry. */
 type MissingColumns = { missing: string[][]; fileColumns: string[] }
@@ -141,6 +149,23 @@ function suggestedMatching(body: unknown): Record<string, string> {
   )
 }
 
+/** The rows a model read from a PDF or a photo, when the server says so. */
+function modelRows(body: unknown): ReadRow[] | undefined {
+  const b = (body ?? {}) as { read_by?: unknown; read_rows?: unknown }
+  if (b.read_by !== "model" || !Array.isArray(b.read_rows) || b.read_rows.length === 0) return undefined
+  return b.read_rows
+    .filter((r): r is Record<string, unknown> => !!r && typeof r === "object")
+    .map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v == null ? "" : String(v)])))
+}
+
+/** The checked rows as a CSV file: what the person approved is exactly what is imported. */
+export function rowsFile(rows: ReadRow[], name: string): File {
+  const columns = Array.from(new Set(rows.flatMap((r) => Object.keys(r))))
+  const cell = (v: string) => (/[",\n\r;]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)
+  const lines = [columns.join(","), ...rows.map((r) => columns.map((c) => cell(r[c] ?? "")).join(","))]
+  return new File([lines.join("\n") + "\n"], `${name.replace(/\.[^.]+$/, "")}.csv`, { type: "text/csv" })
+}
+
 /** Asks the server to check the file without saving it (check_only). Returns
  *  the state to show when the file must not be sent as it is, or undefined
  *  when it can be sent. */
@@ -164,7 +189,17 @@ async function checkBeforeSending(
 
   const { status, body } = answer
   if (status === 200) {
-    if ((body as { outcome?: unknown } | null)?.outcome !== "refused") return undefined
+    if ((body as { outcome?: unknown } | null)?.outcome !== "refused") {
+      const read = modelRows(body)
+      if (!read) return undefined
+      return {
+        phase: "reviewing",
+        fileName: file.name,
+        readRows: read,
+        rows: read.length,
+        confirmRead: (rows) => runUpload(url, rowsFile(rows, file.name), set, refusal, networkError),
+      }
+    }
     const missing = columnsMissing(body)
     if (errorCode(body) === "upload_columns_missing" && missing) {
       return {

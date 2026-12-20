@@ -5,6 +5,7 @@ import { setUploadPanel, useUploadPanel, type UploadPanel } from "@/lib/upload-p
 import { useEnter } from "@/lib/use-presence"
 import { cn } from "@/lib/utils"
 
+import { ReadReview } from "./read-review"
 import { MatchColumns, UploadProgress } from "./upload-progress"
 
 /** The import panel over the app (see lib/upload-panel.ts). */
@@ -14,6 +15,7 @@ export function UploadPanelHost() {
   if (!open || state.phase === "idle") return null
 
   // A file that needs matching gets its own screen; the upload screen is replaced, not changed.
+  if (state.phase === "reviewing") return <ReadReview title={title} state={state} />
   if (state.phase === "matching") return <MatchingDialog title={title} state={state} />
 
   return <UploadPanelDialog title={title} state={state} busy={busy} />
