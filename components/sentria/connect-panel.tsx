@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react"
 
-import { Check, Database, Mail, RefreshCw, X } from "@/lib/icons"
+import { ArrowUpRight, Check, Database, Mail, RefreshCw, X } from "@/lib/icons"
 import {
   createConnection,
   errorText,
+  CONNECTOR_DOWNLOAD_URL,
   FEED_URL,
   listConnections,
   type Connection,
@@ -175,7 +176,22 @@ export function ConnectPanel({ site, onClose, onChanged }: { site: ConnectSite; 
             </>
           )}
           {tab === "connector" && (
-            <p>{tx("Un petit programme sur l'ordinateur de la pharmacie. Il surveille un dossier, ou télécharge la liste lui-même. Le mot de passe du logiciel reste sur cet ordinateur et n'arrive jamais à SentrIA.", "A small program on the pharmacy computer. It watches a folder, or downloads the list itself. The software's password stays on that computer and never reaches SentrIA.")}</p>
+            <>
+              <p>{tx("Un petit programme sur l'ordinateur de la pharmacie. Il télécharge la liste tout seul. Le mot de passe du logiciel reste sur cet ordinateur et n'arrive jamais à SentrIA.", "A small program on the pharmacy computer. It downloads the list by itself. The software's password stays on that computer and never reaches SentrIA.")}</p>
+              <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
+                <li>{tx("Sur l'ordinateur Windows de la pharmacie, téléchargez le programme.", "On the pharmacy's Windows computer, download the program.")}</li>
+                <li>{tx("Double-cliquez dessus. Si Windows prévient, choisissez « Informations complémentaires », puis « Exécuter quand même ».", "Double-click it. If Windows warns, choose \"More info\", then \"Run anyway\".")}</li>
+                <li>{tx("Créez un code ci-dessous et saisissez-le dans la fenêtre.", "Make a code below and type it into the window.")}</li>
+              </ol>
+              <a
+                data-testid="connector-download"
+                href={CONNECTOR_DOWNLOAD_URL}
+                className="flex w-full items-center justify-between rounded-full border border-border py-2 pl-5 pr-2 text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {tx("Télécharger pour Windows", "Download for Windows")}
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-muted"><ArrowUpRight className="h-4 w-4" aria-hidden="true" /></span>
+              </a>
+            </>
           )}
 
           <button
@@ -203,7 +219,7 @@ export function ConnectPanel({ site, onClose, onChanged }: { site: ConnectSite; 
                   {copied ? tx("Copié", "Copied") : tx("Copier", "Copy")}
                 </button>
                 {shown.kind === "key" && <span className="text-xs text-muted-foreground">{tx("Affichée une seule fois. Gardez-la en lieu sûr.", "Shown once. Keep it somewhere safe.")}</span>}
-                {shown.kind === "pair_code" && <span className="text-xs text-muted-foreground">{tx("Saisissez-le dans le Connecteur : pair CODE.", "Type it in the Connector: pair CODE.")}</span>}
+                {shown.kind === "pair_code" && <span className="text-xs text-muted-foreground">{tx("Saisissez-le dans la fenêtre du programme SentrIA.", "Type it in the SentrIA program window.")}</span>}
               </div>
             </div>
           )}

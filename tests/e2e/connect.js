@@ -132,6 +132,10 @@ const READ = {
     await p.getByTestId('connect-tab-connector').click();
     await p.getByTestId('connect-make').click(); await p.waitForTimeout(700);
     pass((await p.getByTestId('connect-secret-value').innerText()) === 'K7QM-2XPA', 'the Connector tab shows the pairing code');
+    const dl = p.getByTestId('connector-download');
+    const href = await dl.getAttribute('href');
+    pass(await dl.isVisible() && /^https:\/\/github\.com\/namidps4-star\/sentria-connector\/releases\/latest\/download\/SentriaConnector\.exe$/.test(href || ''), 'the Connector tab links the public Windows program');
+    pass(/Download for Windows|Télécharger pour Windows/.test(await dl.innerText()), 'the download button is worded in the page language');
     const rows = p.getByTestId('connection-row');
     pass(await rows.count() === 3, 'three connections listed: ' + await rows.count());
     pass(/Connector|Connecteur/.test(await rows.last().innerText()), 'the code row points at the Connector');

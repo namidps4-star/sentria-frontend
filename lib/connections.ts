@@ -243,6 +243,9 @@ export function errorText(code: string, tx: Tx): string {
 /** The address of the SentrIA door, for the API tab. Never hardcode it elsewhere. */
 export const FEED_URL = `${API_BASE}/feed`
 
+/** The Windows program for the Connector tab. A public release, so the link works for anyone and always gives the newest build. */
+export const CONNECTOR_DOWNLOAD_URL = "https://github.com/namidps4-star/sentria-connector/releases/latest/download/SentriaConnector.exe"
+
 /** "2 h ago", "3 days ago". For a connection's last file. */
 export function ago(iso: string | null, tx: Tx, now = Date.now()): string {
   const at = Date.parse(iso ?? "")
