@@ -23,7 +23,7 @@ const signIn = async (p, email, pw) => { await p.fill('#auth-email', email); awa
     const t = await text(p);
     pass(/Welcome back/.test(t) && await p.locator('#auth-email').count() === 1, 'sign-in screen shown');
     pass(await p.locator('aside nav').count() === 0 && !/Dashboard/.test(t), 'app not rendered');
-    pass(/Real-time alerts/.test(t) && /Your data stays yours/.test(t), 'feature list');
+    pass(/EXAMPLE ALERT/i.test(t) && !/Real-time alerts/.test(t), 'pitch shows the example alert, no 01 02 03 row');
     await p.screenshot({ path: 'auth-signin-1440.png' });
     await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(200); await p.screenshot({ path: 'auth-signin-390.png', fullPage: true });
     pass(await p.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth), 'phone: no sideways scroll');

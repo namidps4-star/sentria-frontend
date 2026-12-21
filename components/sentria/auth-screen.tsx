@@ -354,12 +354,6 @@ export function AuthScreen({
     reset: tx("Enregistrer le mot de passe", "Save the password"),
   }[mode]
 
-  const promises = [
-    tx("Alertes en temps réel", "Real-time alerts"),
-    tx("Vos données restent les vôtres", "Your data stays yours"),
-    tx("Des actions, pas juste des chiffres", "Actions, not just numbers"),
-  ]
-
   const logo = (
     <div className="flex items-center gap-2.5">
       <span className="flex h-[30px] w-[30px] items-center justify-center overflow-hidden rounded-[9px]">
@@ -685,7 +679,7 @@ export function AuthScreen({
         <aside className="order-2 flex flex-col px-5 pb-8 pt-2 lg:order-1 lg:w-[600px] lg:shrink-0 lg:p-0">
           <h2 className="font-heading text-[34px] font-semibold leading-[1.03] tracking-[-0.04em] sm:text-[44px] lg:text-[54px]">
             {tx("Voyez les problèmes avant ", "See problems before they ")}
-            <span className="bg-[linear-gradient(transparent_64%,var(--brand)_64%,var(--brand)_92%,transparent_92%)] px-0.5">
+            <span>
               {tx("qu'ils ne coûtent.", "cost you.")}
             </span>
           </h2>
@@ -707,17 +701,6 @@ export function AuthScreen({
             />
           </div>
 
-          <ul className="mt-3 grid grid-cols-3 gap-5 border-t border-border pt-5 lg:mt-5">
-            {promises.map((title, index) => (
-              <li key={title}>
-                <span className="relative inline-block pb-2.5 font-heading text-[30px] font-light leading-none tabular-nums" aria-hidden="true">
-                  {String(index + 1).padStart(2, "0")}
-                  <span className="absolute bottom-0 left-0.5 h-[3px] w-5 rounded-full bg-brand" />
-                </span>
-                <p className="mt-2.5 text-sm font-bold leading-snug">{title}</p>
-              </li>
-            ))}
-          </ul>
         </aside>
       </div>
 

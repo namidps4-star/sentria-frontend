@@ -1,4 +1,4 @@
-// The login page: the pitch (headline with the lime marker, the example alert, 01 02 03) beside a soft form card
+// The login page: the pitch (headline, the example alert) beside a soft form card
 // with a Sign in / Create account switch. Light, dark, French, 390 px, and a 700 px high laptop.
 const { chromium } = require('playwright');
 const { LAUNCH, APP_URL } = require('./env');
@@ -27,9 +27,9 @@ const rgb = (loc, prop) => loc.evaluate((el, prop) => { const cv = document.crea
   pass(await p.getByRole('tab', { name: 'Sign in' }).getAttribute('aria-selected') === 'true' && await p.getByRole('tab', { name: 'Create account' }).getAttribute('aria-selected') === 'false', 'the Sign in / Create account switch, Sign in selected');
   pass(await p.getByRole('button', { name: /^Sign in$/ }).count() === 1, 'one Sign in button (the tab is not a button)');
   pass(await p.locator('section[aria-roledescription]').count() === 1 && /EXAMPLE ALERT/i.test(t), 'the example-alert panel is there');
-  pass(/01/.test(t) && /Real-time alerts/.test(t) && /Your data stays yours/.test(t) && /Actions, not just numbers/.test(t), '01 02 03 and the three promises');
+  pass(!/\b01\b/.test(t) && !/Real-time alerts/.test(t) && !/Actions, not just numbers/.test(t), 'the 01 02 03 promises row is gone');
   const mark = await p.locator('h2 span').first().evaluate(el => getComputedStyle(el).backgroundImage);
-  pass(/linear-gradient/.test(mark), 'the lime marker is under "cost you."');
+  pass(!/linear-gradient/.test(mark), 'no lime marker under "cost you."');
   const btn = await rgb(p.locator('form button[type=submit]'), 'backgroundColor');
   pass(btn[1] > 200 && btn[2] < 100, 'the Sign in button is lime: rgb(' + btn.join(',') + ')');
   const input = await p.locator('#auth-email').evaluate(el => ({ r: getComputedStyle(el).borderRadius, h: el.getBoundingClientRect().height }));
