@@ -152,8 +152,7 @@ export function SectorShowcase({ tx, className }: { tx: Tx; className?: string }
       />
 
       <div className="relative flex items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/60">
-          <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/60">
           {tx("Exemple d'alerte", "Example alert")}
         </p>
         <button
