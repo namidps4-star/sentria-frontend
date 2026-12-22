@@ -1,3 +1,6 @@
+# Runs scripts/verify.sh, the same command a session must pass before reporting a task done.
+# CI and the local run cannot drift, because they are the same script.
+# The browser suites in tests/e2e run in e2e.yml, not here.
 name: ci
 on:
   push:
@@ -10,10 +13,6 @@ jobs:
   frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      # The build needs these to exist. They point at nothing real.
-      NEXT_PUBLIC_SUPABASE_URL: https://ci.invalid
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-anon-key
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -23,13 +22,7 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - name: Install with the frozen lockfile
-        run: pnpm install --frozen-lockfile
-      - name: Type check (next build does not fail on types)
-        run: npx tsc --noEmit -p .
-      - name: Lint (errors fail, warnings do not)
-        run: npx eslint . --quiet
-      - name: Unit tests
-        run: pnpm test:unit
-      - name: Production build
-        run: pnpm build
+      # The script installs, type-checks, lints, runs the unit tests, scans for
+      # secrets and builds. It sets the two fake Supabase variables the build needs.
+      - name: scripts/verify.sh (install, types, lint, unit, secret scan, build)
+        run: scripts/verify.sh

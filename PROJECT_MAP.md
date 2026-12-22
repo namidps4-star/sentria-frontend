@@ -6,7 +6,7 @@ Where things live. Checked against the repo on the date of the last commit to th
 The signed-in SentrIA app and its sign-in screen: Next.js 16 (App Router), React 19, Tailwind v4, Supabase Auth in the browser, pnpm. Deployed on Vercel from `main`. It has no server routes of its own: every data call goes to the backend (`Sentria` repo, FastAPI on Render). The public marketing site is a separate repo (`sentria-landing-page`).
 
 ## Directories
-- `app/`: Next.js entry only. `layout.tsx` (fonts, metadata, theme script), `page.tsx` (renders `AuthGate`), `t/[token]/page.tsx` (public field-task page, `noindex`), `robots.ts`, `opengraph-image.tsx`, error and loading pages, `globals.css`, `transitions.css`.
+- `app/`: Next.js entry only. `layout.tsx` (fonts, metadata, theme script), `manifest.ts` (the web app manifest: "Install SentrIA" in Chrome and Edge; icons in `public/icons/`, no service worker), `page.tsx` (renders `AuthGate`), `t/[token]/page.tsx` (public field-task page, `noindex`), `robots.ts`, `opengraph-image.tsx`, error and loading pages, `globals.css`, `transitions.css`.
 - `components/sentria/`: every screen and piece of the app, one file each (dashboard, tracking, calendar, pricing, admin, wholesalers, receiving, robo chat, dialogs). `components/ui/`: Button only.
 - `lib/`: logic with no screen: API calls (`api.ts`, `crm.ts`, `answer.ts`), plans and entitlements, locale and i18n (`lib/i18n/fr.ts`, `en.ts`), value and cost helpers, upload, analytics, error tracking, Supabase client.
 - Connecting a site's own software (F-CONNECT): `lib/connections.ts` (API calls, states, plain-words problems), `components/sentria/connect-panel.tsx` (tabs Email, API, Connector; secret shown once; the Connector tab links the Windows program, `CONNECTOR_DOWNLOAD_URL` in `lib/connections.ts`, the latest release of the public repo `namidps4-star/sentria-connector`), `connection-list.tsx` (rows, schedule, Download now, remove), `connect-columns.tsx` (Check the columns for a held connection), and `read-review.tsx` (Check what was read, for a PDF or photo). Opened from the site page in `sites-view.tsx`. Backend: `/connections*`, `/feed`.
@@ -54,4 +54,4 @@ The signed-in SentrIA app and its sign-in screen: Next.js 16 (App Router), React
 - Whether every file under `components/sentria/` is still used.
 
 ## Checks
-Run `scripts/verify.sh` before reporting any task done. It mirrors `ci.yml` plus the secret scan. It does not run `tests/e2e`, `check-i18n.mjs` or `validate-palette.mjs`.
+Run `scripts/verify.sh` before reporting any task done. `ci.yml` runs the same script, so CI and a local run cannot drift. It does not run `tests/e2e` (that is `e2e.yml`), `check-i18n.mjs` or `validate-palette.mjs`.
