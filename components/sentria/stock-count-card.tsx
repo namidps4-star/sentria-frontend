@@ -18,7 +18,7 @@ type Step =
   | { at: "list" }
   | { at: "count"; product: string }
   | { at: "ask"; product: string; counted: number; ask: CountAsk }
-  | { at: "result"; product: string; result: CountResult }
+  | { at: "result"; product: string; result: CountResult; fromList?: boolean }
   | { at: "done" }
 
 const RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
@@ -48,6 +48,9 @@ function stepsFor(r: CountResult, tx: Tx): string[] {
   if (r.reason === "name") return [tx("Trouvez l'autre produit dans votre logiciel.", "Find the other product in your software."), tx("Corrigez le chiffre des deux produits.", "Correct the number of both products.")]
   return [tx("Comptez encore une fois, en rayon et en réserve.", "Count one more time, on the shelf and in the back."), tx(`Même chiffre ? Tapez ${r.counted} dans votre logiciel.`, `Same number? Type ${r.counted} in your software.`)]
 }
+
+/** Missing, and nobody said why yet. */
+const unanswered = (r: CountResult) => r.status === "phantom" && r.reason === null
 
 const shortStep = (r: CountResult, tx: Tx) => (r.reason && r.reason !== "unknown" ? stepsFor(r, tx)[0] : tx(`Tapez ${r.counted}`, `Type ${r.counted}`))
 
@@ -172,7 +175,11 @@ export function StockCountCard() {
     )
 
   const keep = (result: CountResult) =>
-    setList({ ...list, items: items.map((i) => (i.product === result.product ? { ...i, result } : i)), to_fix: earlier.filter((r) => r.id !== result.id) })
+    setList({
+      ...list,
+      items: earlier.some((r) => r.id === result.id) ? items : items.map((i) => (i.product === result.product ? { ...i, result } : i)),
+      to_fix: earlier.flatMap((r) => (r.id !== result.id ? [r] : result.fixed ? [] : [result])),
+    })
 
   const submit = async (product: string, counted: number, software?: number) => {
     setBusy(true)
@@ -186,6 +193,7 @@ export function StockCountCard() {
   }
 
   const next = (after?: string) => {
+    if (step.at === "result" && step.fromList) return go({ at: "list" })
     const following = left.find((i) => i.product !== after)
     if (following) return go({ at: "count", product: following.product })
     go({ at: "done" })
@@ -198,7 +206,7 @@ export function StockCountCard() {
     setBusy(false)
     if (!answer.ok) return failure(answer.code)
     keep(answer.body)
-    go({ at: "result", product: result.product, result: answer.body })
+    go({ ...step, at: "result", product: result.product, result: answer.body })
   }
 
   const fixed = async (result: CountResult, then?: () => void) => {
@@ -271,11 +279,17 @@ export function StockCountCard() {
                   {toFix.map((r) => (
                     <li key={r.id} className="flex min-h-14 items-center justify-between gap-3 py-2">
                       <span className="min-w-0 break-words text-sm leading-5">
-                        <b>{r.product}</b><br />{shortStep(r, tx)}
+                        <b>{r.product}</b><br />{unanswered(r) ? tx("Pourquoi manquent-ils ?", "Why are they missing?") : shortStep(r, tx)}
                       </span>
-                      <button type="button" disabled={busy} aria-label={tx(`C'est fait : ${r.product}`, `Done: ${r.product}`)} className={cn(PLAIN, "w-auto shrink-0 border border-border")} onClick={() => void fixed(r)}>
-                        {tx("C'est fait", "Done")}
-                      </button>
+                      {unanswered(r) ? (
+                        <button type="button" data-testid="count-say-why" disabled={busy} aria-label={tx(`Dire pourquoi : ${r.product}`, `Say why: ${r.product}`)} className={cn(PLAIN, "w-auto shrink-0 border border-border")} onClick={() => go({ at: "result", product: r.product, result: r, fromList: true })}>
+                          {tx("Dire pourquoi", "Say why")}
+                        </button>
+                      ) : (
+                        <button type="button" disabled={busy} aria-label={tx(`C'est fait : ${r.product}`, `Done: ${r.product}`)} className={cn(PLAIN, "w-auto shrink-0 border border-border")} onClick={() => void fixed(r)}>
+                          {tx("C'est fait", "Done")}
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -289,13 +303,13 @@ export function StockCountCard() {
 
   const place = items.findIndex((i) => i.product === step.product)
   const negative = step.at === "ask"
-  const askWhy = step.at === "result" && step.result.status === "phantom" && step.result.reason === null
+  const askWhy = step.at === "result" && unanswered(step.result)
 
   return (
     <section data-testid="stock-count" data-step={step.at} className={shell}>
       <div className={two}>
         <div>
-          <p className="text-sm text-muted-foreground">{tx(`Produit ${place + 1} sur ${items.length}`, `Product ${place + 1} of ${items.length}`)}</p>
+          {place >= 0 && <p className="text-sm text-muted-foreground">{tx(`Produit ${place + 1} sur ${items.length}`, `Product ${place + 1} of ${items.length}`)}</p>}
           <div className="mb-5 mt-3 flex gap-1.5" aria-hidden="true">
             {items.map((i, n) => (
               <span key={i.product} className={cn("h-1.5 flex-1 rounded-full", i.result ? (i.result.status === "good" ? "bg-brand" : "bg-[var(--tag-critical-bg)]") : n === place ? "bg-foreground" : "bg-border")} />
@@ -401,11 +415,11 @@ export function StockCountCard() {
                   </button>
                 )}
                 <div className="mt-1 grid grid-cols-2 gap-1">
-                  <button type="button" data-testid="count-again" disabled={busy} className={PLAIN} onClick={() => go({ at: "count", product: step.product })}>{tx("Autre chiffre", "Another number")}</button>
+                  {place >= 0 && <button type="button" data-testid="count-again" disabled={busy} className={PLAIN} onClick={() => go({ at: "count", product: step.product })}>{tx("Autre chiffre", "Another number")}</button>}
                   <button type="button" data-testid="count-later" disabled={busy} className={PLAIN} onClick={() => next(step.product)}>{tx("Plus tard", "Later")}</button>
                 </div>
                 {step.result.reason && (
-                  <button type="button" data-testid="count-change" disabled={busy} className={PLAIN} onClick={() => go({ at: "result", product: step.product, result: { ...step.result, reason: null } })}>
+                  <button type="button" data-testid="count-change" disabled={busy} className={PLAIN} onClick={() => go({ ...step, result: { ...step.result, reason: null } })}>
                     {tx("Changer ma réponse", "Change my answer")}
                   </button>
                 )}

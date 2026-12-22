@@ -15,10 +15,10 @@ const OLD = { id: 'old1', product: 'XALATAN 0,005% COLL F/2,5ML', status: 'phant
 
 (async () => {
   const browser = await chromium.launch(LAUNCH);
-  const open = async ({ lang = 'en', theme = 'light', vw = 1440, activity = 'pharmacie', persisted = true, plan = 'pro', reasons = true } = {}) => {
+  const open = async ({ lang = 'en', theme = 'light', vw = 1440, activity = 'pharmacie', persisted = true, plan = 'pro', reasons = true, waiting = [OLD] } = {}) => {
     const ctx = await browser.newContext({ viewport: { width: vw, height: vw < 500 ? 844 : 1000 } });
     const p = await ctx.newPage(); p._errors = []; p._calls = []; p._down = 0; p._listDown = 0; p.on('pageerror', e => p._errors.push(e.message));
-    const done = {}; let toFix = [OLD];
+    const done = {}; let toFix = waiting;
     await p.route(/onrender\.com\//, r => {
       const req = r.request(), u = new URL(req.url()), m = req.method();
       if (u.pathname === '/stock-counts' && m === 'GET') {
@@ -34,7 +34,7 @@ const OLD = { id: 'old1', product: 'XALATAN 0,005% COLL F/2,5ML', status: 'phant
         return json(r, done[b.product] = { id: 'c' + b.product.length, product: b.product, status: gap > 0 ? 'phantom' : gap < 0 ? 'extra' : 'good', software, counted: b.counted, gap: Math.abs(gap), value: gap > 0 ? gap * cost : null, fixed: false, ...(reasons ? { reason: null } : {}) });
       }
       const said = u.pathname.match(/^\/stock-counts\/(.+)\/reason$/);
-      if (said) { const b = JSON.parse(req.postData()); p._calls.push({ reason: b.reason, id: said[1] }); const hit = Object.values(done).find(x => x.id === said[1]); hit.reason = b.reason; return json(r, hit); }
+      if (said) { const b = JSON.parse(req.postData()); p._calls.push({ reason: b.reason, id: said[1] }); const hit = [...toFix, ...Object.values(done)].find(x => x.id === said[1]); hit.reason = b.reason; return json(r, hit); }
       const fix = u.pathname.match(/^\/stock-counts\/(.+)\/fixed$/);
       if (fix) { p._calls.push({ fixed: fix[1] }); const hit = [OLD, ...Object.values(done)].find(x => x.id === fix[1]); toFix = toFix.filter(x => x.id !== fix[1]); return json(r, { ...hit, fixed: true }); }
       return json(r, u.pathname === '/alerts' ? [] : { recommendations: [], assignments: [], contractors: [] });
@@ -117,6 +117,20 @@ const OLD = { id: 'old1', product: 'XALATAN 0,005% COLL F/2,5ML', status: 'phant
   console.log('== where it stays away');
   { const { p, ctx, card } = await open({ persisted: false }); pass(await card.count() === 0, 'nothing before migration 036'); await ctx.close(); }
   { const { p, ctx, card } = await open({ activity: 'laboratoire' }); pass(await card.count() === 0, 'not for a laboratory'); await ctx.close(); }
+  { const { p, ctx, card } = await open({ waiting: [{ ...OLD, reason: null }] });
+    await p.getByTestId('count-start').click(); await count(p, 2); await count(p, 4); await p.getByTestId('count-later').click(); await p.waitForTimeout(200);
+    await p.getByText('Stop for now').click(); await p.waitForTimeout(300);
+    const box = p.getByTestId('count-to-fix');
+    pass(await p.getByTestId('count-say-why').count() === 2 && !/Type 1/.test(await text(box)), 'a phantom stock with no answer asks why in the list, today or earlier');
+    await shot(card, 'saywhy-light');
+    await p.getByLabel(/Say why: XALATAN/).click(); await p.waitForTimeout(300);
+    pass(!/Product 0/.test(await text(card)) && await p.getByTestId('count-again').count() === 0, 'an earlier product shows no place in the day');
+    await p.getByTestId('why-loss').click(); await p.waitForTimeout(300);
+    pass(/Type the loss of 2/.test(await text(card)), 'its steps come');
+    await p.getByTestId('count-later').click(); await p.waitForTimeout(300);
+    pass(await card.getAttribute('data-step') === 'list' && /XALATAN.*Type the loss of 2/.test((await text(box)).replace(/\s+/g, ' ')), 'back on the list, the step still waits');
+    await p.getByLabel(/Say why: DULCOLAX/).click(); await p.getByTestId('why-sold').click(); await p.waitForTimeout(300); await p.getByTestId('count-fixed').click(); await p.waitForTimeout(300);
+    pass(!/DULCOLAX/.test(await text(box)), 'today\'s one leaves once it is done'); await ctx.close(); }
   { const { p, ctx, card } = await open({ reasons: false });
     await p.getByTestId('count-start').click(); await count(p, 2); await count(p, 4);
     pass(await p.getByTestId('count-why').count() === 0 && /Type 2 in your software/.test(await text(card)), 'before migration 037 it does not ask why and still says what to do'); await ctx.close(); }
