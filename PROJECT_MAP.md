@@ -54,4 +54,4 @@ The signed-in SentrIA app and its sign-in screen: Next.js 16 (App Router), React
 - Whether every file under `components/sentria/` is still used.
 
 ## Checks
-Run `scripts/verify.sh` before reporting any task done. It mirrors `ci.yml` plus the secret scan. It does not run `tests/e2e`, `check-i18n.mjs` or `validate-palette.mjs`.
+Run `scripts/verify.sh` before reporting any task done. `ci.yml` runs the same script, so CI and a local run cannot drift. It does not run `tests/e2e` (that is `e2e.yml`), `check-i18n.mjs` or `validate-palette.mjs`.
