@@ -5,6 +5,7 @@ import { ImportOptionalColumns } from "./import-optional-columns"
 import { DemotedTag, LossTag, SeverityTag, StatusTag, ValueTag } from "./status-tag"
 import { demotion, demotionSentence } from "@/lib/demotion"
 import { DisposalLog } from "./disposal-log"
+import { StockCountCard } from "./stock-count-card"
 import { CROP_LOSS_ACTIVITIES } from "@/lib/disposals"
 import { SILENT_KEY, SilentClients } from "./silent-clients"
 import { CountNumber } from "./count-number"
@@ -3463,6 +3464,8 @@ export function DashboardView({
           opsType={filterSector === "logistics" ? opsType : null}
         />
       </div>
+
+      {viewActivity === "pharmacie" && filterSector !== "all" && <StockCountCard />}
 
       <div className="t-enter flex flex-wrap items-center gap-2" style={enterAt(2)}>
         <button
