@@ -55,7 +55,7 @@ export function valueAtRisk(params: AlertParams): ValueAtRisk | null {
  *  keeps the same list in pipeline/amount_kinds.py, and its
  *  tests/check_amount_kinds.py fails when the two differ. A key not
  *  listed here gets the plain words, never a formula it was not built from. */
-export type AmountKind = "stock" | "orders" | "cargo" | "repair" | "order" | "missing" | "batch" | "lot" | "other"
+export type AmountKind = "stock" | "orders" | "cargo" | "repair" | "order" | "missing" | "batch" | "unit" | "lot" | "other"
 
 const KINDS: Array<[AmountKind, RegExp]> = [
   ["orders", /\.wholesale\.client_(silent|declining)$/],
@@ -64,6 +64,7 @@ const KINDS: Array<[AmountKind, RegExp]> = [
   ["missing", /^supplier\.delivery\.short/],
   ["order", /^supplier\.delivery\./],
   ["batch", /^health\.receiving\./],
+  ["unit", /^health\.expiry\.(expired|warning)_some$/],
   ["lot", /^agri\.(storage|temp|pickup)\./],
   [
     "stock",
@@ -108,6 +109,13 @@ export const AMOUNT_WORDS: Record<AmountKind, { caption: Words; basis: Words }> 
   batch: {
     caption: { fr: "de marchandise de ce lot en jeu", en: "of goods in this batch at stake" },
     basis: { fr: "Quantité du lot × coût unitaire, d'après votre fichier.", en: "Batch quantity × unit cost, from your file." },
+  },
+  unit: {
+    caption: { fr: "de stock en jeu, au minimum", en: "of stock at stake, at least" },
+    basis: {
+      fr: "Coût d'une unité, d'après votre fichier : il donne la date la plus proche, pas le nombre d'unités concernées.",
+      en: "Cost of one unit, from your file: it gives the nearest date, not how many units have it.",
+    },
   },
   lot: {
     caption: { fr: "de récolte en jeu", en: "of harvest at stake" },
