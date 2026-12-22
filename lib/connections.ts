@@ -215,6 +215,8 @@ const PROBLEMS: Record<string, { fr: string; en: string }> = {
   feed_columns_held: { fr: "Des colonnes ne sont pas sûres, à confirmer.", en: "Some columns are not certain, please confirm." },
   connector_login_failed: { fr: "Le Connecteur n'a pas pu se connecter au logiciel.", en: "The Connector could not sign in to the software." },
   connector_export_failed: { fr: "Le Connecteur n'a pas pu télécharger la liste.", en: "The Connector could not download the list." },
+  connector_recipe_invalid: { fr: "Le Connecteur a perdu un de ses fichiers. Redémarrez l'ordinateur de la pharmacie, puis réessayez.", en: "The Connector lost one of its files. Restart the pharmacy computer, then try again." },
+  connector_browser_missing: { fr: "Microsoft Edge est introuvable sur l'ordinateur de la pharmacie.", en: "Microsoft Edge was not found on the pharmacy computer." },
   connector_folder_missing: { fr: "Le dossier surveillé est introuvable.", en: "The watched folder cannot be found." },
   plan_required: { fr: "Votre offre ne permet pas cet envoi.", en: "Your plan does not allow this send." },
 }
