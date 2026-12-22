@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import { SITES_CHANGED_EVENT } from "@/lib/active-site"
+import { ChevronRight } from "@/lib/icons"
 import { useTx, type Tx } from "@/lib/i18n"
 import { formatAmount } from "@/lib/locale"
-import { fetchCounts, isNumber, readTyped, sendCount, sendFixed, totals, type CountAsk, type CountList, type CountResult } from "@/lib/stock-counts"
+import { fetchCounts, isNumber, readTyped, sendCount, sendFixed, sendReason, totals, REASONS, type CountAsk, type CountList, type CountResult, type Reason } from "@/lib/stock-counts"
 import { useCanSeeAmounts } from "@/lib/use-plan"
 import { cn } from "@/lib/utils"
 import { StatusTag } from "./status-tag"
@@ -29,6 +30,51 @@ function ResultTag({ result, tx }: { result: CountResult | null; tx: Tx }) {
   if (result.status === "phantom") return <StatusTag tone="danger" icon={false}>{tx("Stock fantôme", "Phantom stock")}</StatusTag>
   if (result.status === "extra") return <StatusTag tone="info" icon={false}>{tx("En plus", "Extra")}</StatusTag>
   return <StatusTag tone="success" icon={false}>{tx("Bon", "Good")}</StatusTag>
+}
+
+const reasonName = (reason: Reason, tx: Tx) =>
+  ({
+    sold: tx("Vendus, mais la vente n'a pas été saisie", "Sold, but the sale was not typed in"),
+    loss: tx("Jetés, mais ce n'est pas saisi", "Thrown away, but not typed in"),
+    name: tx("Ils sont sous un autre nom de produit", "They are under another product name"),
+    unknown: tx("Je ne sais pas", "I don't know"),
+  })[reason]
+
+/** What to do in the pharmacy's software. A forgotten sale is entered: typing the shelf number alone would hide it. */
+function stepsFor(r: CountResult, tx: Tx): string[] {
+  const mustSay = tx(`Votre logiciel doit maintenant dire ${r.counted}.`, `Your software must now say ${r.counted}.`)
+  if (r.reason === "sold") return [tx(`Saisissez la vente oubliée de ${r.gap} dans votre logiciel.`, `Type the missing sale of ${r.gap} in your software.`), mustSay]
+  if (r.reason === "loss") return [tx(`Saisissez la perte de ${r.gap} dans votre logiciel.`, `Type the loss of ${r.gap} in your software.`), mustSay]
+  if (r.reason === "name") return [tx("Trouvez l'autre produit dans votre logiciel.", "Find the other product in your software."), tx("Corrigez le chiffre des deux produits.", "Correct the number of both products.")]
+  return [tx("Comptez encore une fois, en rayon et en réserve.", "Count one more time, on the shelf and in the back."), tx(`Même chiffre ? Tapez ${r.counted} dans votre logiciel.`, `Same number? Type ${r.counted} in your software.`)]
+}
+
+const shortStep = (r: CountResult, tx: Tx) => (r.reason && r.reason !== "unknown" ? stepsFor(r, tx)[0] : tx(`Tapez ${r.counted}`, `Type ${r.counted}`))
+
+function WhyMissing({ why, tx }: { why: { reason: Reason; count: number }[]; tx: Tx }) {
+  const top = why[0]
+  const tip = {
+    sold: tx("Le plus souvent, une vente n'a pas été saisie. Saisissez chaque vente avant que le client parte.", "Most often, a sale was not typed in. Type each sale before the customer leaves."),
+    loss: tx("Le plus souvent, un produit jeté n'a pas été saisi. Saisissez-le au moment de le jeter.", "Most often, a product thrown away was not typed in. Type it when you throw it away."),
+    name: tx("Le plus souvent, le produit est sous un autre nom. Gardez un seul nom par produit.", "Most often, the product is under another name. Keep one name for each product."),
+    unknown: tx("Le plus souvent, personne ne sait pourquoi. Demandez à l'équipe le jour même.", "Most often, nobody knows why. Ask the team the same day."),
+  }[top.reason]
+
+  return (
+    <div data-testid="count-why-summary">
+      <h4 className="text-[15px] font-bold">{tx("Pourquoi le stock disparaît", "Why stock goes missing")}</h4>
+      <p className="text-sm text-muted-foreground">{tx("30 derniers jours", "Last 30 days")}</p>
+      <ul className="mt-3 space-y-3">
+        {why.map((w, n) => (
+          <li key={w.reason} className="text-sm font-semibold">
+            <span className="flex justify-between gap-3"><span>{reasonName(w.reason, tx)}</span><span className="tabular-nums">{w.count}</span></span>
+            <span aria-hidden="true" className={cn("mt-1.5 block h-2 rounded-full", n === 0 ? "bg-brand" : "bg-foreground")} style={{ width: `${(w.count / top.count) * 100}%` }} />
+          </li>
+        ))}
+      </ul>
+      <p className="mt-4 text-[15px] leading-6">{tip}</p>
+    </div>
+  )
 }
 
 function NumberField({ label, value, onChange, mayBeNegative = false, tx }: { label: string; value: string; onChange: (v: string) => void; mayBeNegative?: boolean; tx: Tx }) {
@@ -145,6 +191,16 @@ export function StockCountCard() {
     go({ at: "done" })
   }
 
+  const explain = async (result: CountResult, reason: Reason) => {
+    setBusy(true)
+    setProblem(null)
+    const answer = await sendReason(result.id, reason)
+    setBusy(false)
+    if (!answer.ok) return failure(answer.code)
+    keep(answer.body)
+    go({ at: "result", product: result.product, result: answer.body })
+  }
+
   const fixed = async (result: CountResult, then?: () => void) => {
     setBusy(true)
     setProblem(null)
@@ -207,6 +263,7 @@ export function StockCountCard() {
           </div>
           <div className="flex flex-col gap-6">
             {items.length > 0 && rows}
+            {(list.why?.length ?? 0) > 0 && done && <WhyMissing why={list.why!} tx={tx} />}
             {toFix.length > 0 && (
               <div data-testid="count-to-fix">
                 {items.length > 0 && <h4 className="mb-2 text-[15px] font-bold">{tx("À taper dans votre logiciel", "Still to type in your software")}</h4>}
@@ -214,7 +271,7 @@ export function StockCountCard() {
                   {toFix.map((r) => (
                     <li key={r.id} className="flex min-h-14 items-center justify-between gap-3 py-2">
                       <span className="min-w-0 break-words text-sm leading-5">
-                        <b>{r.product}</b><br />{tx(`Tapez ${r.counted}`, `Type ${r.counted}`)}
+                        <b>{r.product}</b><br />{shortStep(r, tx)}
                       </span>
                       <button type="button" disabled={busy} aria-label={tx(`C'est fait : ${r.product}`, `Done: ${r.product}`)} className={cn(PLAIN, "w-auto shrink-0 border border-border")} onClick={() => void fixed(r)}>
                         {tx("C'est fait", "Done")}
@@ -232,6 +289,7 @@ export function StockCountCard() {
 
   const place = items.findIndex((i) => i.product === step.product)
   const negative = step.at === "ask"
+  const askWhy = step.at === "result" && step.result.status === "phantom" && step.result.reason === null
 
   return (
     <section data-testid="stock-count" data-step={step.at} className={shell}>
@@ -308,11 +366,27 @@ export function StockCountCard() {
                   ? tx(`Il en manque ${step.result.gap}, soit ${money(step.result.value)}.`, `Missing: ${step.result.gap}, worth ${money(step.result.value)}.`)
                   : tx(`Il en manque ${step.result.gap}.`, `Missing: ${step.result.gap}.`))}
             </p>
-            {step.result.status !== "good" && (
-              <p className="rounded-3xl bg-sidebar px-5 py-4 text-[15px] leading-6 text-sidebar-foreground">
-                <b className="block">{tx("À faire maintenant", "Do this now")}</b>
-                {tx(`Comptez encore une fois. Même chiffre ? Tapez ${step.result.counted} dans votre logiciel.`, `Count one more time. Same number? Type ${step.result.counted} in your software.`)}
-              </p>
+            {askWhy && (
+              <div data-testid="count-why">
+                <h4 className="mb-2 font-heading text-xl font-bold">{tx("Pourquoi manquent-ils ?", "Why are they missing?")}</h4>
+                <ul className="divide-y divide-border border-y border-border">
+                  {REASONS.map((reason) => (
+                    <li key={reason}>
+                      <button type="button" data-testid={`why-${reason}`} disabled={busy} onClick={() => void explain(step.result, reason)} className={cn("flex min-h-14 w-full items-center justify-between gap-3 py-2 text-left text-[15px] font-bold hover:bg-muted disabled:opacity-50", RING)}>
+                        {reasonName(reason, tx)}
+                        <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {step.result.status !== "good" && !askWhy && (
+              <div data-testid="count-do" className="rounded-3xl bg-sidebar px-5 py-4 text-[15px] leading-6 text-sidebar-foreground">
+                {step.result.reason && <p className="opacity-75">{reasonName(step.result.reason, tx)}</p>}
+                <p className="font-bold">{tx("À faire maintenant", "Do this now")}</p>
+                <ol className="list-decimal pl-5">{stepsFor(step.result, tx).map((s) => <li key={s}>{s}</li>)}</ol>
+              </div>
             )}
             {problemLine}
             {step.result.status === "good" ? (
@@ -321,13 +395,20 @@ export function StockCountCard() {
               </button>
             ) : (
               <div>
-                <button type="button" data-testid="count-fixed" disabled={busy} className={MAIN} onClick={() => void fixed(step.result, () => next(step.product))}>
-                  {tx("Je l'ai tapé dans mon logiciel", "I typed it in my software")}
-                </button>
+                {!askWhy && (
+                  <button type="button" data-testid="count-fixed" disabled={busy} className={MAIN} onClick={() => void fixed(step.result, () => next(step.product))}>
+                    {tx("C'est fait dans mon logiciel", "It is done in my software")}
+                  </button>
+                )}
                 <div className="mt-1 grid grid-cols-2 gap-1">
                   <button type="button" data-testid="count-again" disabled={busy} className={PLAIN} onClick={() => go({ at: "count", product: step.product })}>{tx("Autre chiffre", "Another number")}</button>
                   <button type="button" data-testid="count-later" disabled={busy} className={PLAIN} onClick={() => next(step.product)}>{tx("Plus tard", "Later")}</button>
                 </div>
+                {step.result.reason && (
+                  <button type="button" data-testid="count-change" disabled={busy} className={PLAIN} onClick={() => go({ at: "result", product: step.product, result: { ...step.result, reason: null } })}>
+                    {tx("Changer ma réponse", "Change my answer")}
+                  </button>
+                )}
               </div>
             )}
           </div>

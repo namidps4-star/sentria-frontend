@@ -4,6 +4,10 @@ import { API_BASE, apiFetch } from "@/lib/api"
 /* Count these 5 (F-COUNT5): the products a pharmacy counts today. The API picks them and compares; it never sends the
  * software's number before the count. `phantom` means the count is lower than what the software says at that moment. */
 
+/** Why a product was missing, as the pharmacy says. */
+export const REASONS = ["sold", "loss", "name", "unknown"] as const
+export type Reason = (typeof REASONS)[number]
+
 export type CountResult = {
   id: string
   product: string
@@ -14,13 +18,15 @@ export type CountResult = {
   /** What is missing, at buy price. null when nothing is, or the cost is unknown. */
   value: number | null
   fixed: boolean
+  /** null: not answered. Absent before the backend's migration 037: then the app does not ask. */
+  reason?: Reason | null
 }
 
 /** The count differs from the last list, or that list is old: read the software again first. */
 export type CountAsk = { status: "ask"; listed: number; same: boolean; list_date: string }
 
 export type CountItem = { product: string; result: CountResult | null }
-export type CountList = { persisted: boolean; list_date: string | null; items: CountItem[]; to_fix: CountResult[] }
+export type CountList = { persisted: boolean; list_date: string | null; items: CountItem[]; to_fix: CountResult[]; why?: { reason: Reason; count: number }[] }
 
 type Failed = { ok: false; code: string }
 
@@ -60,6 +66,8 @@ export function sendCount(product: string, counted: number, software?: number) {
 }
 
 export const sendFixed = (id: string) => send<CountResult>(at(`/stock-counts/${encodeURIComponent(id)}/fixed`), {})
+
+export const sendReason = (id: string, reason: Reason) => send<CountResult>(at(`/stock-counts/${encodeURIComponent(id)}/reason`), { reason })
 
 /** The digits of what was typed. The software may show less than zero, a count may not. */
 export function readTyped(text: string, mayBeNegative = false): string {
