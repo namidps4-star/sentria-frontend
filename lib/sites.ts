@@ -482,6 +482,11 @@ if (typeof window !== "undefined") {
   window.addEventListener(PLAN_UPDATED_EVENT, () => {
     if (started) void refreshSites()
   })
+  // The list is read before the onboarding ends: read it again then, so the
+  // answers just given become the first site (adoptSetup) without a reload.
+  window.addEventListener("sentria_onboarding_completed", () => {
+    if (started) void (inflight ?? Promise.resolve()).then(() => refreshSites())
+  })
   window.addEventListener(SITES_RESET_EVENT, () => {
     started = false
     publish(NOT_READY)

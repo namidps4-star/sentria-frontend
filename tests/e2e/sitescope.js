@@ -62,6 +62,14 @@ const mkSite = (id, name, location) => ({ id, name, location, sector: 'health', 
     pass(await p.getByTestId('upload-site').count() === 0, 'the upload does not name a site: there is only one');
     await ctx.close(); }
 
+  console.log('== onboarding ends: its answers become the first site, no reload');
+  { const { p, ctx, api } = await open({ sites: [], profile: { sentria_onboarded: '' } });
+    pass(!api.log.some(l => l.startsWith('POST /sites')), 'nothing is made before the onboarding ends');
+    await p.evaluate(() => { localStorage.setItem('sentria_onboarded', 'true'); window.dispatchEvent(new Event('sentria_onboarding_completed')); });
+    await p.waitForTimeout(1500);
+    pass(api.log.includes('POST /sites Main site') && api.sites.length === 1 && api.sites[0].sector === 'health', 'the site is made when it ends');
+    await ctx.close(); }
+
   console.log('== no site yet: the menu offers to add one');
   { const { p, ctx } = await open({ sites: [], profile: { sentria_main_site_done: '1' } });
     await p.getByTestId('account-menu-button').click(); await p.waitForTimeout(400);
