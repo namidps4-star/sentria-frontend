@@ -8,6 +8,7 @@
 import { requestAccountSave } from "@/lib/account"
 import { SITES_CHANGED_EVENT, SITES_RESET_EVENT, activeDepartment, activeSiteId, rememberActiveDepartment, rememberActiveSite } from "@/lib/active-site"
 import { API_BASE, apiFetch } from "@/lib/api"
+import { readCompanyName } from "@/lib/company"
 import { PLAN_UPDATED_EVENT } from "@/lib/plans"
 import { applySiteConfig, readAccountSetup } from "@/lib/site-config"
 import { useEffect, useSyncExternalStore } from "react"
@@ -232,7 +233,8 @@ async function adoptSetup(sites: StoredSite[]): Promise<StoredSite[]> {
     const res = await api("/sites", {
       method: "POST",
       body: JSON.stringify({
-        name: localStorage.getItem("sentria_language") === "en" ? "Main site" : "Site principal",
+        // The company's name, as typed at sign-up: it is not asked twice.
+        name: readCompanyName().trim().slice(0, 80) || (localStorage.getItem("sentria_language") === "en" ? "Main site" : "Site principal"),
         location: "",
         sector: setup.sector,
         departments: setup.departments.filter((d) => ID_OK.test(d)),
