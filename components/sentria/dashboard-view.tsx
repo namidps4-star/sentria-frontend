@@ -6,6 +6,7 @@ import { DemotedTag, LossTag, SeverityTag, StatusTag, ValueTag } from "./status-
 import { demotion, demotionSentence } from "@/lib/demotion"
 import { DisposalLog } from "./disposal-log"
 import { StockCountCard } from "./stock-count-card"
+import { StockListStrip } from "./stock-list-strip"
 import { CROP_LOSS_ACTIVITIES } from "@/lib/disposals"
 import { SILENT_KEY, SilentClients } from "./silent-clients"
 import { CountNumber } from "./count-number"
@@ -3361,6 +3362,7 @@ export function DashboardView({
     <div key="overview" className="space-y-6">
       {importPortal}
       {sourceNote}
+      {viewActivity === "pharmacie" && filterSector !== "all" && <StockListStrip />}
 
       <div
         className="t-enter flex flex-col gap-4 rounded-3xl bg-sidebar-shell p-6 text-sidebar-foreground md:flex-row md:items-center md:justify-between md:p-8"

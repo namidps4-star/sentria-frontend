@@ -28,7 +28,7 @@ export type ConnectionMatch = {
   required: string[]
 }
 
-export type Schedule = { days: number[]; time: string; run_now?: string }
+export type Schedule = { days: number[]; time: string; run_now?: string; /** The request that brought no list, and why. */ run_failed?: string; run_code?: string }
 
 export type Connection = {
   id: string
@@ -114,7 +114,7 @@ function failure(res: Response, body: Record<string, unknown> | null): Fail {
   return { ok: false, code: text(body?.error_code) || `http_${res.status}` }
 }
 
-export async function listConnections(siteId: string): Promise<{ ok: true; connections: Connection[]; mailOpen: boolean; persisted: boolean } | Fail> {
+export async function listConnections(siteId: string): Promise<{ ok: true; connections: Connection[]; mailOpen: boolean; persisted: boolean; /** The server's clock, in ms. */ now: number } | Fail> {
   try {
     const res = await apiFetch(`${API_BASE}/connections?site_id=${encodeURIComponent(siteId)}`)
     const body = await read(res)
@@ -126,6 +126,7 @@ export async function listConnections(siteId: string): Promise<{ ok: true; conne
       connections: body.connections.map(parseConnection).filter((c): c is Connection => c !== null),
       mailOpen: body.mail_open === true,
       persisted: body.persisted !== false,
+      now: Date.parse(text(body.now)) || Date.now(),
     }
   } catch {
     return { ok: false, code: "network" }
@@ -220,6 +221,9 @@ const PROBLEMS: Record<string, { fr: string; en: string }> = {
   connector_site_unreachable: { fr: "Le site du logiciel ne s'ouvre pas sur l'ordinateur de la pharmacie. Vérifiez internet là-bas.", en: "The software's website does not open on the pharmacy computer. Check the internet there." },
   connector_crashed: { fr: "Le Connecteur s'est arrêté sur une erreur. Redémarrez l'ordinateur de la pharmacie.", en: "The Connector stopped on an error. Restart the pharmacy computer." },
   connector_folder_missing: { fr: "Le dossier surveillé est introuvable.", en: "The watched folder cannot be found." },
+  connector_nothing_new: { fr: "Il n'y a pas de nouvelle liste dans le dossier. Enregistrez-en une depuis votre logiciel.", en: "There is no new list in the folder. Save one from your software." },
+  connector_wait: { fr: "Le fichier est encore en cours d'enregistrement. Il partira tout seul.", en: "The file is still being saved. It will be sent by itself." },
+  connector_server_unreachable: { fr: "La liste n'a pas pu être envoyée à SentrIA. Réessayez.", en: "The list could not be sent to SentrIA. Try again." },
   plan_required: { fr: "Votre offre ne permet pas cet envoi.", en: "Your plan does not allow this send." },
 }
 
