@@ -142,6 +142,23 @@ const READ = {
     await shot(p, `${name}-3-pair`);
     pass(await noSideways(p), 'nothing scrolls sideways');
 
+    // "Windows blocks it?": the warning stands before the step that lowers the computer's protection.
+    pass(await p.getByTestId('blocked-open-setting').count() === 0, 'the Windows setting is not offered before the person says what they see');
+    await p.getByTestId('blocked-blue').click();
+    pass(/Run anyway|Exécuter quand même/.test(await p.getByTestId('blocked-blue-steps').innerText()), 'blue screen: Run anyway');
+    pass(await p.evaluate(() => /Blue screen|Écran bleu/.test(document.activeElement.textContent)), 'the focus moves to the answer');
+    await p.getByTestId('blocked-back').click();
+    await p.getByTestId('blocked-smart').click();
+    const setting = p.getByTestId('blocked-open-setting');
+    pass(await setting.getAttribute('href') === 'windowsdefender://smartapp/', 'the button opens the Smart App Control page of Windows');
+    const [warnAt, setAt] = [await p.getByTestId('blocked-warning').boundingBox(), await setting.boundingBox()];
+    pass(warnAt && setAt && warnAt.y < setAt.y, 'the warning stands above the button');
+    pass((en ? /whole computer/ : /tout l'ordinateur/).test(await p.getByTestId('blocked-warning').innerText()), 'the warning says it is for the whole computer, in the page language');
+    await setting.scrollIntoViewIfNeeded();
+    await shot(p, `${name}-4-blocked`);
+    pass(await noSideways(p), 'the help does not scroll sideways');
+    await p.getByTestId('blocked-back').click();
+
     // Remove asks first.
     await rows.first().getByTestId('connection-remove').click();
     pass(await rows.first().getByTestId('connection-remove-yes').isVisible(), 'remove asks for a confirmation first');

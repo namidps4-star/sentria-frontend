@@ -265,3 +265,6 @@ export function ago(iso: string | null, tx: Tx, now = Date.now()): string {
 
   return tx(`il y a ${days} jours`, `${days} days ago`)
 }
+
+/** Opens the Smart App Control page of Windows Security (address from Microsoft's own help page). Windows only. */
+export const SMART_APP_CONTROL_URL = "windowsdefender://smartapp/"

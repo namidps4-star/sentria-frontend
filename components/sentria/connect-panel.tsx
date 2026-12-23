@@ -17,6 +17,7 @@ import { useTx } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
 import { ConnectionList } from "./connection-list"
+import { ConnectorBlocked } from "./connector-blocked"
 
 export type ConnectSite = { id: string; name: string; sector: string; department: string }
 
@@ -180,7 +181,7 @@ export function ConnectPanel({ site, onClose, onChanged }: { site: ConnectSite; 
               <p>{tx("Un petit programme sur l'ordinateur de la pharmacie. Il télécharge la liste tout seul. Le mot de passe du logiciel reste sur cet ordinateur et n'arrive jamais à SentrIA.", "A small program on the pharmacy computer. It downloads the list by itself. The software's password stays on that computer and never reaches SentrIA.")}</p>
               <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
                 <li>{tx("Sur l'ordinateur Windows de la pharmacie, téléchargez le programme.", "On the pharmacy's Windows computer, download the program.")}</li>
-                <li>{tx("Double-cliquez dessus. Si Windows prévient, choisissez « Informations complémentaires », puis « Exécuter quand même ».", "Double-click it. If Windows warns, choose \"More info\", then \"Run anyway\".")}</li>
+                <li>{tx("Double-cliquez dessus.", "Double-click it.")}</li>
                 <li>{tx("Créez un code ci-dessous et saisissez-le dans la fenêtre.", "Make a code below and type it into the window.")}</li>
               </ol>
               <a
@@ -191,6 +192,7 @@ export function ConnectPanel({ site, onClose, onChanged }: { site: ConnectSite; 
                 {tx("Télécharger pour Windows", "Download for Windows")}
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-muted"><ArrowUpRight className="h-4 w-4" aria-hidden="true" /></span>
               </a>
+              <ConnectorBlocked />
             </>
           )}
 
