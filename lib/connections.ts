@@ -217,6 +217,8 @@ const PROBLEMS: Record<string, { fr: string; en: string }> = {
   connector_export_failed: { fr: "Le Connecteur n'a pas pu télécharger la liste.", en: "The Connector could not download the list." },
   connector_recipe_invalid: { fr: "Le Connecteur a perdu un de ses fichiers. Redémarrez l'ordinateur de la pharmacie, puis réessayez.", en: "The Connector lost one of its files. Restart the pharmacy computer, then try again." },
   connector_browser_missing: { fr: "Microsoft Edge est introuvable sur l'ordinateur de la pharmacie.", en: "Microsoft Edge was not found on the pharmacy computer." },
+  connector_site_unreachable: { fr: "Le site du logiciel ne s'ouvre pas sur l'ordinateur de la pharmacie. Vérifiez internet là-bas.", en: "The software's website does not open on the pharmacy computer. Check the internet there." },
+  connector_crashed: { fr: "Le Connecteur s'est arrêté sur une erreur. Redémarrez l'ordinateur de la pharmacie.", en: "The Connector stopped on an error. Restart the pharmacy computer." },
   connector_folder_missing: { fr: "Le dossier surveillé est introuvable.", en: "The watched folder cannot be found." },
   plan_required: { fr: "Votre offre ne permet pas cet envoi.", en: "Your plan does not allow this send." },
 }
