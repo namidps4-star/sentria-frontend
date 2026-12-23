@@ -455,3 +455,9 @@ Project-specific facts that are easy to miss. Not a diary, not general advice.
 Problem: a new account finished onboarding and saw no site, so it typed the same answers into "Add a site".
 Reality: `adoptSetup` (lib/sites.ts) makes the first site only when the list is read, and the first read happens before onboarding ends.
 Rule: anything that changes what `adoptSetup` reads must trigger `refreshSites()` again (the `sentria_onboarding_completed` listener does).
+
+== Squircle corners exist only in Chromium
+
+Problem: in Firefox the app looked wrongly scaled: huge round corners, the sidebar logo poking out.
+Reality: `corner-shape: squircle` is ignored there and in Safari, so the large radius draws as a plain circle arc.
+Rule: keep the `@supports not (corner-shape: squircle)` fallback in app/globals.css, and check a new large radius without squircle support.

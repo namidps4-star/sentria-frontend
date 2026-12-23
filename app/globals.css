@@ -600,6 +600,15 @@
    border-radius, never use it alone. */
 .squircle { corner-shape: squircle; }
 
+/* Firefox and Safari draw a plain round corner, and a radius sized for a
+   superellipse then looks far rounder than on Chromium: the sidebar turned
+   into a pill and its logo poked out. Smaller radius there. Sheets rounded on
+   top only keep their own. */
+@supports not (corner-shape: squircle) {
+  .squircle:not([class*="rounded-t-"]) { border-radius: 24px; }
+  .squircle[class*="rounded-[64px]"] { border-radius: 32px; }
+}
+
 /* The Branch swaps ticket: a torn, zigzag bottom edge. Only the edge is cut,
    so the notches and the colours stay on tokens. */
 .swap-ticket {
