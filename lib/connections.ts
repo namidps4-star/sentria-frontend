@@ -216,6 +216,7 @@ const PROBLEMS: Record<string, { fr: string; en: string }> = {
   feed_columns_held: { fr: "Des colonnes ne sont pas sûres, à confirmer.", en: "Some columns are not certain, please confirm." },
   connector_login_failed: { fr: "Le Connecteur n'a pas pu se connecter au logiciel.", en: "The Connector could not sign in to the software." },
   connector_export_failed: { fr: "Le Connecteur n'a pas pu télécharger la liste.", en: "The Connector could not download the list." },
+  connector_show_again: { fr: "Le logiciel ou son mot de passe a changé. Ouvrez le Connecteur sur l'ordinateur de la pharmacie et cliquez sur « Montrer encore ».", en: "The software or its password changed. Open the Connector on the pharmacy computer and click “Show it again”." },
   connector_recipe_invalid: { fr: "Le Connecteur a perdu un de ses fichiers. Redémarrez l'ordinateur de la pharmacie, puis réessayez.", en: "The Connector lost one of its files. Restart the pharmacy computer, then try again." },
   connector_browser_missing: { fr: "Microsoft Edge est introuvable sur l'ordinateur de la pharmacie.", en: "Microsoft Edge was not found on the pharmacy computer." },
   connector_site_unreachable: { fr: "Le site du logiciel ne s'ouvre pas sur l'ordinateur de la pharmacie. Vérifiez internet là-bas.", en: "The software's website does not open on the pharmacy computer. Check the internet there." },
