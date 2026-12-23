@@ -62,6 +62,19 @@ const mkSite = (id, name, location) => ({ id, name, location, sector: 'health', 
     pass(await p.getByTestId('upload-site').count() === 0, 'the upload does not name a site: there is only one');
     await ctx.close(); }
 
+  console.log('== onboarding ends: its answers become the first site, no reload');
+  { const { p, ctx, api } = await open({ sites: [], profile: { sentria_onboarded: '' } });
+    pass(!api.log.some(l => l.startsWith('POST /sites')), 'nothing is made before the onboarding ends');
+    await p.evaluate(() => { localStorage.setItem('sentria_onboarded', 'true'); window.dispatchEvent(new Event('sentria_onboarding_completed')); });
+    await p.waitForTimeout(1500);
+    pass(api.log.includes('POST /sites Acme') && api.sites.length === 1 && api.sites[0].sector === 'health', 'the site is made when it ends');
+    await ctx.close(); }
+
+  console.log('== no company name: the first site has a plain one');
+  { const { p, ctx, api } = await open({ sites: [], profile: { sentria_company_name: '' } });
+    pass(api.log.includes('POST /sites Main site'), 'it is called Main site');
+    await ctx.close(); }
+
   console.log('== no site yet: the menu offers to add one');
   { const { p, ctx } = await open({ sites: [], profile: { sentria_main_site_done: '1' } });
     await p.getByTestId('account-menu-button').click(); await p.waitForTimeout(400);
@@ -258,10 +271,10 @@ const mkSite = (id, name, location) => ({ id, name, location, sector: 'health', 
 
   console.log('== the setup the account chose in its onboarding is its first site');
   { const { p, ctx, api } = await open({ sites: [], profile: { sentria_departments: JSON.stringify({ health: ['pharmacie'] }), sentria_business_type: 'pharmacie', sentria_equipment: JSON.stringify(['stock_expiry']) } });
-    pass(api.log.includes('POST /sites Main site') && api.sites.length === 1, 'an account with no site gets one from its onboarding');
+    pass(api.log.includes('POST /sites Acme') && api.sites.length === 1, 'an account with no site gets one from its onboarding');
     pass(api.body && api.body.sector === 'health' && api.body.departments[0] === 'pharmacie' && api.body.configured === true && api.body.priorities[0] === 'stock_expiry', 'with its sector, department and priorities: ' + JSON.stringify(api.body).slice(0, 120));
     await p.getByTestId('account-menu-button').click(); await p.waitForTimeout(400);
-    pass(/Main site/.test(await p.getByTestId('account-menu').innerText()) && /health/i.test(await p.getByTestId('account-menu-sector').first().innerText()), 'it is in the menu, under Health');
+    pass(/Acme/.test(await p.getByTestId('account-menu-site').first().innerText()) && /health/i.test(await p.getByTestId('account-menu-sector').first().innerText()), 'it is in the menu, under Health');
     await p.reload(); await p.waitForTimeout(3500);
     pass(api.sites.length === 1, 'and it is not made again after a reload');
     await ctx.close(); }
@@ -269,26 +282,26 @@ const mkSite = (id, name, location) => ({ id, name, location, sector: 'health', 
     const base = { sentria_sector: 'health', sentria_sectors: '["health"]', sentria_business_type: 'pharmacie', sentria_departments: JSON.stringify({ health: ['pharmacie'] }), sentria_equipment: '[]' };
     const power = { ...mkSite('s9', 'Power depot', 'Dakar'), sector: 'energy', departments: ['centrale-production'], configured: true };
     const { p, ctx, api } = await open({ sites: [power], profile: { sentria_sector: 'energy', sentria_sectors: '["energy"]', sentria_base_config: JSON.stringify(base) }, active: 's9' });
-    pass(api.log.includes('POST /sites Main site') && api.sites.length === 2, 'with a new site already made, the earlier health dashboard is added as a site');
+    pass(api.log.includes('POST /sites Acme') && api.sites.length === 2, 'with a new site already made, the earlier health dashboard is added as a site');
     await p.getByTestId('account-menu-button').click(); await p.waitForTimeout(400);
     const heads = await p.getByTestId('account-menu-sector').allInnerTexts();
     pass(heads.length === 2 && heads.some(t => /health/i.test(t)) && heads.some(t => /energy/i.test(t)), 'the menu lists both industries: ' + heads.join(' | '));
-    await p.getByTestId('account-menu-site').filter({ hasText: 'Main site' }).click(); await p.waitForTimeout(1500);
+    await p.getByTestId('account-menu-site').filter({ hasText: 'Acme' }).click(); await p.waitForTimeout(1500);
     pass(await p.evaluate(() => localStorage.getItem('sentria_sector')) === 'health', 'picking it brings the health dashboard back');
     await p.locator('aside nav button', { hasText: /^Sites$/ }).first().click(); await p.waitForTimeout(800);
-    pass(await p.locator('main').getByText('Main site').first().isVisible() && await p.locator('main').getByText('Power depot').first().isVisible(), 'and the Sites page lists both');
-    pass(await p.getByTestId('site-active-tag').count() === 1 && /Main site/.test(await p.locator('[data-active]').innerText()), 'the Sites page marks only the site on the dashboard as active');
+    pass(await p.locator('main').getByText('Acme').first().isVisible() && await p.locator('main').getByText('Power depot').first().isVisible(), 'and the Sites page lists both');
+    pass(await p.getByTestId('site-active-tag').count() === 1 && /Acme/.test(await p.locator('[data-active]').innerText()), 'the Sites page marks only the site on the dashboard as active');
     pass(await p.getByTestId('site-source-row').count() === 4, 'the sources panel lists the active site\'s own four sources');
     pass(await p.getByTestId('site-source-row').evaluateAll(rows => rows.map(r => { const t = r.querySelector('[data-source-icon]'); return t && t.getAttribute('data-source-icon') + ':' + !!t.querySelector('svg path') + ':' + /linear-gradient/.test(getComputedStyle(t).backgroundImage); }).join()) === 'csv:true:true,api:true:true,erp:true:true,iot:true:true', 'each source row carries a drawn glyph on a graphite tile');
-    pass(/Active site/i.test(await p.getByTestId('site-active-card').innerText()) && /Main site/.test(await p.getByTestId('site-active-card').innerText()), 'the lime card names the active site');
+    pass(/Active site/i.test(await p.getByTestId('site-active-card').innerText()) && /Acme/.test(await p.getByTestId('site-active-card').innerText()), 'the lime card names the active site');
     const first = await p.locator('main [data-active], main button.group').first().getAttribute('data-active');
     pass(first !== null, 'the active site card comes first');
-    pass(await p.getByTestId('sidebar-active-site').isVisible() && /Main site/.test(await p.getByTestId('sidebar-active-site').innerText()), 'the left bar names the active site');
+    pass(await p.getByTestId('sidebar-active-site').isVisible() && /Acme/.test(await p.getByTestId('sidebar-active-site').innerText()), 'the left bar names the active site');
     pass(await p.locator('[data-active]').evaluate(el => getComputedStyle(el).boxShadow.includes('34, 197, 94') || /ring-green-500/.test(el.className)), 'and it is framed green');
     await p.locator('main button.group').first().click(); await p.waitForTimeout(500);
     const txt = await p.locator('main').innerText();
     const shownAssets = await p.locator('p', { hasText: /^Assets$/ }).first().locator('xpath=following-sibling::p').first().innerText();
-    pass(Number(shownAssets) === new Set(api.alerts.filter(a => a.site_id === api.sites.find(x => x.name === 'Main site').id).map(a => a.equipment)).size && Number(shownAssets) > 0, 'the site shows its real asset count, not 0: ' + shownAssets);
+    pass(Number(shownAssets) === new Set(api.alerts.filter(a => a.site_id === api.sites.find(x => x.name === 'Acme').id).map(a => a.equipment)).size && Number(shownAssets) > 0, 'the site shows its real asset count, not 0: ' + shownAssets);
     await p.getByTestId('site-claim').click(); await p.waitForTimeout(700);
     pass(api.log.some(l => l.startsWith('CLAIM ')) && /2 alert/.test(await p.getByTestId('site-claim-note').innerText()), 'Bring my earlier data here asks the API and says how many came: ' + await p.getByTestId('site-claim-note').innerText());
     await p.getByTestId('site-open-dashboard').click(); await p.waitForTimeout(1200);
