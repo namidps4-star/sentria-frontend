@@ -87,20 +87,58 @@ export async function startCamera(video: HTMLVideoElement, onSeen: (seen: Seen[]
   return { stop, light: can.torch ? (on) => track.applyConstraints({ advanced: [{ torch: on } as MediaTrackConstraintSet] }).catch(() => {}) : null }
 }
 
-/** A photo of what the screen shows of the camera, as a JPEG: what is out of view stays out. */
-export async function takePhoto(video: HTMLVideoElement): Promise<Blob | null> {
-  const { videoWidth: w, videoHeight: h, clientWidth: cw, clientHeight: ch } = video
-  if (!w || !h || !cw || !ch) return null
+/** The print on a box is small: the API keeps this many pixels. */
+const PHOTO_SIDE = 2400
+
+type Still = { takePhoto: () => Promise<Blob> }
+
+/** The phone's real photo, far sharper than a frame of the film. Only some browsers have it (not iPhones). */
+async function still(video: HTMLVideoElement): Promise<ImageBitmap | null> {
+  const Maker = (window as unknown as { ImageCapture?: new (track: MediaStreamTrack) => Still }).ImageCapture
+  const track = (video.srcObject as MediaStream | null)?.getVideoTracks()[0]
+  if (!Maker || !track) return null
+  try {
+    const late = new Promise<null>((done) => setTimeout(() => done(null), 4000))
+    const photo = await Promise.race([new Maker(track).takePhoto(), late])
+    return photo && (await createImageBitmap(photo))
+  } catch {
+    return null
+  }
+}
+
+/** A photo from the phone's own camera app, made small enough to send. null when it is not a picture. */
+export async function shrinkPhoto(file: Blob): Promise<Blob | null> {
+  try {
+    const image = await createImageBitmap(file)
+    return await drawPhoto(image, image.width, image.height, image.width, image.height)
+  } catch {
+    return null
+  }
+}
+
+/** The middle of a picture in the shape of the screen, as a JPEG. */
+function drawPhoto(from: CanvasImageSource, w: number, h: number, cw: number, ch: number): Promise<Blob | null> {
 
   const zoom = Math.max(cw / w, ch / h)
   const wide = Math.round(cw / zoom), tall = Math.round(ch / zoom)
-  const shrink = Math.min(1, 1600 / Math.max(wide, tall))
+  const shrink = Math.min(1, PHOTO_SIDE / Math.max(wide, tall))
   const canvas = document.createElement("canvas")
   canvas.width = Math.round(wide * shrink)
   canvas.height = Math.round(tall * shrink)
-  canvas.getContext("2d")?.drawImage(video, (w - wide) / 2, (h - tall) / 2, wide, tall, 0, 0, canvas.width, canvas.height)
+  canvas.getContext("2d")?.drawImage(from, (w - wide) / 2, (h - tall) / 2, wide, tall, 0, 0, canvas.width, canvas.height)
 
   return new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.88))
+}
+
+/** One tap on the camera: the sharpest picture this browser gives, cut to about what the screen shows. */
+export async function takePhoto(video: HTMLVideoElement): Promise<Blob | null> {
+  const { clientWidth: cw, clientHeight: ch } = video
+  if (!video.videoWidth || !video.videoHeight || !cw || !ch) return null
+  // Kept from the moment of the tap, in case the real photo does not come.
+  const frame = await createImageBitmap(video).catch(() => null)
+  const best = await still(video)
+  const picture = best && frame && best.width * best.height > frame.width * frame.height ? best : (frame ?? best)
+  return picture && drawPhoto(picture, picture.width, picture.height, cw, ch)
 }
 
 /** A short sound and a buzz, so eyes can stay on the boxes. The sound needs a tap first: the camera button is that tap. */

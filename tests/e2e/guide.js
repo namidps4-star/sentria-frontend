@@ -78,7 +78,7 @@ const RECS = ALERTS.map(a => ({ ...a, recommended_action: 'ACT ' + a.equipment, 
       if (id === 'done') { pass(await tour(p).getAttribute('data-pose') === 'cheer', 'last step: cheering'); await p.screenshot({ path: 'guide-done.png' }); }
       await next(p);
     }
-    pass(seen[0] === 'hello' && seen[seen.length - 1] === 'done' && seen.length === 9, 'nine steps, hello to done: ' + seen.join(','));
+    pass(seen[0] === 'hello' && seen[seen.length - 1] === 'done' && seen.length === 10 && seen.includes('inventory'), 'ten steps, hello to done, the stock count too: ' + seen.join(','));
     pass(await tour(p).count() === 0, 'Done closes the tour');
     pass(await p.evaluate(() => localStorage.getItem('sentria_guide_done')) === '1', 'finishing is remembered');
     await startTour(p);
@@ -108,7 +108,7 @@ const RECS = ALERTS.map(a => ({ ...a, recommended_action: 'ACT ' + a.equipment, 
     await startTour(p);
     const seen = [];
     for (let i = 0; i < 12; i++) { if (!(await tour(p).count())) break; const id = await tour(p).getAttribute('data-step'); seen.push(id); await next(p); }
-    pass(!seen.includes('contractors') && seen.length === 8, 'no contractors step: ' + seen.join(','));
+    pass(!seen.includes('contractors') && seen.length === 9, 'no contractors step: ' + seen.join(','));
     await ctx.close(); }
 
   console.log('== French, dark');
@@ -130,7 +130,7 @@ const RECS = ALERTS.map(a => ({ ...a, recommended_action: 'ACT ' + a.equipment, 
       if (id === 'dashboard') await p.screenshot({ path: 'guide-390.png' });
       await next(p);
     }
-    pass(seen.length === 9 && await p.locator('[data-testid="guide-ring"]').count() === 0, 'all nine steps, no ring, every card inside the screen');
+    pass(seen.length === 10 && await p.locator('[data-testid="guide-ring"]').count() === 0, 'all ten steps, no ring, every card inside the screen');
     pass(await p.locator('aside').first().evaluate(el => el.getBoundingClientRect().right <= 1) , 'the menu drawer is closed behind the tour');
     pass(!(await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), 'no sideways scroll');
     await ctx.close(); }
@@ -147,7 +147,7 @@ const RECS = ALERTS.map(a => ({ ...a, recommended_action: 'ACT ' + a.equipment, 
     return seen;
   };
   const goDeeper = async p => {
-    for (let i = 0; i < 9; i++) { if (await p.getByTestId('guide-deeper').count()) break; await next(p); }
+    for (let i = 0; i < 12; i++) { if (await p.getByTestId('guide-deeper').count()) break; await next(p); }
     await p.getByTestId('guide-deeper').click(); await p.waitForTimeout(1500);
   };
 
@@ -174,7 +174,7 @@ const RECS = ALERTS.map(a => ({ ...a, recommended_action: 'ACT ' + a.equipment, 
       if (id === 'deep-alerts') { const card = await p.getByTestId('guide-card').boundingBox(); pass(card.y >= 0 && card.y + card.height <= 900, 'alerts table: the card stays on screen'); await p.screenshot({ path: 'guide-deep-alerts.png' }); }
       if (id === 'deep-import') {
         const chips = await p.getByTestId('guide-chips').locator('code').allInnerTexts();
-        pass(chips.join(',') === 'medicine_name,stock_qty,min_stock,sales_last_30_days,unit_cost,expiry_date', 'import: the columns of the Pharmacy file are listed: ' + chips.join(','));
+        pass(chips.join(',') === 'medicine_name,stock_qty,counted_qty,delivered_qty,min_stock,sales_last_30_days,unit_cost,expiry_date', 'import: the columns of the Pharmacy file are listed: ' + chips.join(','));
         pass(placement === 'left', 'import: Robo stands to the left of the button, arm out to it');
         const ring = await p.getByTestId('guide-ring').boundingBox(); const b = await p.locator('[data-tour="import"]').boundingBox();
         pass(Math.abs(ring.x - b.x) < 8 && Math.abs(ring.y - b.y) < 8, 'import: the ring sits on the import button');

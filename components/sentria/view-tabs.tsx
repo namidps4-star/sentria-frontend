@@ -1,5 +1,7 @@
 "use client"
 
+import { useEffect, useRef } from "react"
+
 import { useT, useTx } from "@/lib/i18n"
 import { rowOf, tabsOf } from "@/lib/nav-groups"
 import { useReceivingLeft } from "@/lib/use-receiving-left"
@@ -12,11 +14,19 @@ export function ViewTabs({ view, onNavigate }: { view: ViewKey; onNavigate: (vie
   const tx = useTx()
   const receivingLeft = useReceivingLeft()
   const tabs = tabsOf(view)
+  const row = useRef<HTMLElement>(null)
+
+  // On a phone four tabs are wider than the screen: the open one is brought into view.
+  useEffect(() => {
+    const nav = row.current, tab = nav?.querySelector<HTMLElement>("[aria-current=page]")
+    if (nav && tab) nav.scrollLeft = tab.offsetLeft - nav.offsetLeft - (nav.clientWidth - tab.clientWidth) / 2
+  }, [view])
 
   if (tabs.length < 2) return null
 
   return (
     <nav
+      ref={row}
       aria-label={t(rowOf(view) === "orders" ? "nav.orders" : "nav.settings")}
       data-testid="view-tabs"
       className="mb-5 flex max-w-full gap-1 overflow-x-auto rounded-full bg-muted p-1 [scrollbar-width:none] sm:w-fit [&::-webkit-scrollbar]:hidden"

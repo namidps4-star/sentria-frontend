@@ -1,7 +1,7 @@
 // Opens a page by its name on screen. Some pages share one sidebar row and show as tabs above the page
 // (lib/nav-groups.ts): for those the row is clicked, then the tab. `label` is a string (exact) or a RegExp.
 const GROUPS = {
-  orders: ['Orders', 'Commandes', 'What to order', 'À commander', 'Receiving check', 'Réception', 'Wholesalers', 'Grossistes'],
+  orders: ['Orders', 'Commandes', 'What to order', 'À commander', 'Receiving check', 'Réception', 'Stock count', 'Inventaire', 'Wholesalers', 'Grossistes'],
   settings: ['General', 'Général', 'Profile', 'Profil', 'Subscription', 'Abonnement'],
 };
 const ROWS = ['Orders', 'Commandes'];

@@ -14,6 +14,7 @@ const GROUPS: Group[] = [
     tabs: [
       { id: "orders", label: "tab.orders" },
       { id: "receiving", label: "nav.receiving" },
+      { id: "inventory", label: "nav.inventory" },
       { id: "wholesalers", label: "nav.wholesalers" },
     ],
   },
@@ -30,12 +31,12 @@ const GROUPS: Group[] = [
 /** The sidebar row a page belongs to: its own, when it is in no group. */
 export const rowOf = (view: ViewKey): ViewKey => GROUPS.find((g) => g.tabs.some((tab) => tab.id === view))?.id ?? view
 
-/** The tabs shown above a page; none for a page on its own. The order check reads a pharmacy's lists only. */
+/** The tabs shown above a page; none for a page on its own. The order check and the stock count read a pharmacy's lists only. */
 export function tabsOf(view: ViewKey) {
   const tabs = GROUPS.find((g) => g.id === rowOf(view))?.tabs ?? []
   const departments = wholesalerDepartments()
 
-  return departments.length && !departments.includes("pharmacie") ? tabs.filter((tab) => tab.id !== "orders") : tabs
+  return departments.length && !departments.includes("pharmacie") ? tabs.filter((tab) => tab.id !== "orders" && tab.id !== "inventory") : tabs
 }
 
 /** The page a sidebar row opens. */

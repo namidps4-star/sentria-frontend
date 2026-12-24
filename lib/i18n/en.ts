@@ -50,6 +50,7 @@ export const en: Record<keyof typeof fr, string> = {
   "tab.settings": "General",
   "nav.wholesalers": "Wholesalers",
   "nav.receiving": "Receiving check",
+  "nav.inventory": "Stock count",
   "nav.tracking": "Tracking",
   "nav.ask": "Ask SentrIA",
   "nav.report": "Report",
@@ -115,6 +116,8 @@ export const en: Record<keyof typeof fr, string> = {
   "view.wholesalers.subtitle": "Where you order, one click away",
   "view.receiving.title": "Receiving check",
   "view.receiving.subtitle": "Check only the rows that look wrong",
+  "view.inventory.title": "Stock count",
+  "view.inventory.subtitle": "Point the reader, look only at what is wrong",
 
   /* ---------------------------------------------------------------- */
   /*  Buttons and states                                               */
