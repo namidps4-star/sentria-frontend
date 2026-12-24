@@ -124,6 +124,21 @@ export function ScanDesk({ busy, onReady, onPhone: tellPhone }: { busy: boolean;
   const card = "mb-4 rounded-[28px] border border-border bg-card p-6 sm:p-8"
 
   if (id && scan && (scan.status === "scanning" || lines.length > 0)) {
+    if (lines.length === 0) {
+      return (
+        <section className={`${card} flex flex-col items-center py-12 text-center sm:py-14`} data-testid="scan-live">
+          <span className="grid h-[104px] w-[104px] place-items-center rounded-full border border-border" aria-hidden="true">
+            <span className="grid h-[76px] w-[76px] place-items-center rounded-full bg-brand text-brand-foreground"><Check className="h-8 w-8" /></span>
+          </span>
+          <h3 className="mt-6 font-heading text-[28px] font-bold leading-tight tracking-tight sm:text-4xl">{tx("Le téléphone est connecté", "The phone is connected")}</h3>
+          <p className="mt-2 text-base text-muted-foreground sm:text-lg">{tx("Scannez la première boîte.", "Scan the first box.")}</p>
+          <div className="my-6 h-px w-28 bg-border" />
+          <p data-testid="scan-live-count" className="text-sm tabular-nums text-muted-foreground"><span className="font-semibold text-foreground">0</span> {tx("boîte scannée", "box scanned")}</p>
+          {problem}
+        </section>
+      )
+    }
+
     return (
       <section className={card} data-testid="scan-live">
         <div className="flex flex-wrap items-center justify-between gap-3">

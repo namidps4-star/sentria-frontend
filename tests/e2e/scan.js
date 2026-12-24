@@ -128,6 +128,9 @@ function standIn() {
   pass(await p.getByTestId('scan-start').isVisible() && !p._errs.length, 'the phone needs no sign-in');
   pass(await overflow(p) <= 0, 'nothing sticks out at 390 px');
   await p.screenshot({ path: 'scan-phone-start.png' });
+  await c.getByTestId('scan-live').waitFor({ timeout: 10000 }).catch(() => {});
+  pass(await c.getByTestId('scan-live').isVisible() && /0\s*box scanned/.test(await c.getByTestId('scan-live-count').innerText()) && await c.getByText('Scan the first box.').isVisible(), 'before the first box the computer says the phone is connected, with 0 boxes scanned');
+  await c.screenshot({ path: 'scan-connected.png' });
   await p.getByTestId('scan-start').click();
   pass(await sheetFor(p, MED), 'the camera reads the square code of a box');
   pass(await p.getByTestId('scan-which').isVisible(), 'a box nobody named yet asks which product it is');
