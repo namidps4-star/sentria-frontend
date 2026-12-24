@@ -70,6 +70,21 @@ const now = new Date().toISOString();
   p = await open({ key: 'health.stock.critical_low', params: [['stock', 5]] });
   pass(await id(p, 'software-fix').count() === 0, 'an alert about ordering has no such button'); await p.context().close();
 
+  console.log('== the full recommendation, and Tracking');
+  for (const [name, set] of [['', {}], ['-390-dark', { vw: 390, theme: 'dark' }]]) {
+    p = await open({ software: `${SOFT}/stock?q={product}`, ...set });
+    await p.locator('[data-alert-detail]').getByRole('button', { name: 'See the recommendation' }).click();
+    const popup = p.locator('[data-popup-action]'); t = await newTab(p, () => popup.getByTestId('software-open').click()); await t.close(); await p.bringToFront();
+    pass(seen.at(-1).url.searchParams.get('q') === NAME && /and type 4\./.test(await popup.getByTestId('software-said').innerText()), `the full recommendation${name}: opens the product, says 4`);
+    await p.waitForTimeout(400); await p.screenshot({ path: `softwarefix-popup${name}.png` }); await p.keyboard.press('Escape');
+    await p.evaluate(() => document.querySelector('[data-nav="tracking"]').click());
+    await p.getByRole('button', { name: `Priority detail for ${NAME}` }).locator('visible=true').first().click(); await p.locator('#priority-detail-title').waitFor();
+    const card = p.locator('[aria-labelledby=priority-detail-title]'); t = await newTab(p, () => card.getByTestId('software-open').click()); await t.close(); await p.bringToFront();
+    pass(seen.at(-1).url.searchParams.get('q') === NAME && /software and correct the number\./.test(await card.getByTestId('software-said').innerText()), `Tracking${name}: opens the product, and makes up no figure`);
+    await p.waitForTimeout(400); await p.screenshot({ path: `softwarefix-tracking${name}.png` });
+    pass(await card.evaluate((el) => el.scrollWidth <= el.clientWidth) && !p._errors.length, 'nothing sticks out'); await p.context().close();
+  }
+
   console.log('== French, dark, a phone');
   for (const [name, set] of [['fr', { lang: 'fr' }], ['dark', { lang: 'fr', theme: 'dark' }], ['390', { lang: 'fr', vw: 390 }], ['390-dark', { lang: 'fr', vw: 390, theme: 'dark' }]]) {
     p = await open(set); const box = p.locator('[data-alert-detail]');

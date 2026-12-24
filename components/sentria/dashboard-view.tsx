@@ -4821,6 +4821,16 @@ export function DashboardView({
                         supplier={selectedRecommendation.supplier ?? supplierFromParams(popupAlertFor(selectedRecommendation)?.params)}
                         className="mt-3"
                       />
+
+                      {wrongRecord(selectedRecommendation.alert_key) && (
+                        <SoftwareFix
+                          key={selectedRecommendation.equipment}
+                          product={selectedRecommendation.equipment}
+                          counted={wrongRecord(selectedRecommendation.alert_key, popupAlertFor(selectedRecommendation)?.params)!.counted}
+                          tone="lime"
+                          className="mt-3"
+                        />
+                      )}
                     </div>
                   </div>
                 </li>

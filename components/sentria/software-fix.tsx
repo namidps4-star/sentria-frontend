@@ -4,7 +4,7 @@ import { useId, useState } from "react"
 
 import { useTx } from "@/lib/i18n"
 import { ArrowUpRight } from "@/lib/icons"
-import { NOT_ONLINE, cleanSoftware, linkFor, useSoftware, writeSoftware } from "@/lib/software-link"
+import { NOT_ONLINE, cleanSoftware, linkFor, useSoftware, writeSoftware, type Counted } from "@/lib/software-link"
 import { cn } from "@/lib/utils"
 import { RING } from "./order-row"
 
@@ -15,8 +15,7 @@ const TEXT = `min-h-11 text-sm font-semibold underline underline-offset-4 rounde
 
 export function SoftwareFix({ product, counted, tone = "light", className }: {
   product: string
-  /** The right figure, when a person counted. */
-  counted: number | null
+  counted: Counted
   /** "lime" is the "Do this now" box of an alert, "light" the page itself. */
   tone?: "light" | "lime"
   className?: string
@@ -51,6 +50,8 @@ export function SoftwareFix({ product, counted, tone = "light", className }: {
   const figure = String(counted).replace(".", tx(",", "."))
   const next = counted === null
     ? tx("Comptez les boîtes, puis tapez le bon chiffre dans votre logiciel.", "Count the boxes, then type the right number in your software.")
+    : counted === undefined
+    ? tx("Cherchez ce produit dans votre logiciel et corrigez le chiffre.", "Find this product in your software and correct the number.")
     : tx(`Cherchez ce produit dans votre logiciel et tapez ${figure}.`, `Find this product in your software and type ${figure}.`)
 
   return (

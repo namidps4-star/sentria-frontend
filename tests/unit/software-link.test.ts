@@ -40,6 +40,7 @@ describe("the alerts it answers", () => {
     expect(wrongRecord("health.stock.negative", [["stock", -2]])).toEqual({ counted: null })
     expect(wrongRecord("health.stock.count_gap", [["stock", 6], ["counted", 4]])).toEqual({ counted: 4 })
     expect(wrongRecord("health.stock.count_gap", { counted: 0 })).toEqual({ counted: 0 })
+    expect(wrongRecord("health.stock.count_gap")).toEqual({ counted: undefined })
     for (const key of ["health.stock.critical_low", "health.expiry.expired", null, undefined]) expect(wrongRecord(key, [["counted", 4]])).toBeNull()
   })
 })

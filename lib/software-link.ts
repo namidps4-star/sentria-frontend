@@ -64,9 +64,14 @@ function watch(change: () => void) {
 
 export const useSoftware = () => useSyncExternalStore(watch, readSoftware, () => null)
 
-/** The alerts that say the figure in the software is wrong, and the figure a person counted when there is one. */
-export function wrongRecord(alertKey: string | null | undefined, params: AlertParams): { counted: number | null } | null {
-  if (alertKey !== "health.stock.negative" && alertKey !== "health.stock.count_gap") return null
-  const counted = alertKey === "health.stock.count_gap" ? asRecord(params)?.counted : null
-  return { counted: typeof counted === "number" && Number.isFinite(counted) ? counted : null }
+/** The figure a person counted. Null: nobody counted yet. Undefined: somebody did, and the figure is not at hand (Tracking
+ *  gets the alert's sentence, not its numbers). */
+export type Counted = number | null | undefined
+
+/** The alerts that say the figure in the software is wrong; null for any other. */
+export function wrongRecord(alertKey: string | null | undefined, params?: AlertParams): { counted: Counted } | null {
+  if (alertKey === "health.stock.negative") return { counted: null }
+  if (alertKey !== "health.stock.count_gap") return null
+  const counted = asRecord(params)?.counted
+  return { counted: typeof counted === "number" && Number.isFinite(counted) ? counted : undefined }
 }
