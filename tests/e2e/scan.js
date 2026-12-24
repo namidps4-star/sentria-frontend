@@ -246,6 +246,13 @@ function standIn() {
     pass(await q.getByTestId('scan-photo').count() === 0, 'typing takes the camera out of the way');
     pass(!q._errs.length, 'no page errors ' + q._errs.join('|')); await q.context().close();
 
+    console.log("== Google's reader, where the browser lends it");
+    api = standIn(); api.answer('POST', '/scans', null, { lang: 'en' }, {}); api.names['8906067080257'] = 'Litacold 1 g';
+    const lent = async (mode) => { const p = await phoneAt(`${APP_URL}/scan#${api.scans[0].token}`); await p.evaluate(m => { window.__asked = 0; window.BarcodeDetector = class { static getSupportedFormats() { return Promise.resolve(['ean_13', 'data_matrix']); } detect(v) { window.__asked++; if (m === 'broken') return Promise.reject(new Error('x')); const at = m === 'aside' ? 0 : v.videoWidth / 2 - 50; return Promise.resolve([{ rawValue: '8906067080257', format: 'ean_13', boundingBox: new DOMRect(at, v.videoHeight / 2 - 20, m === 'aside' ? 10 : 100, 40) }]); } }; }, mode); await p.getByTestId('scan-start').click(); return p; };
+    q = await lent('ok'); pass(await sheetFor(q, '8906067080257') && await q.getByTestId('scan-product').innerText() === 'Litacold 1 g', 'what it reads opens the box, with the name the list taught'); await q.context().close();
+    q = await lent('aside'); pass(await sheetFor(q, MED), 'a box outside the view is left alone'); await q.context().close();
+    q = await lent('broken'); pass(await sheetFor(q, MED) && await q.evaluate(() => window.__asked) === 1, 'when it breaks, ours takes over'); await q.context().close();
+
     console.log('== on a phone, French, dark: no code to show, straight to the camera');
     api = standIn(); api.names[MED] = 'Doliprane 1000 mg';
     q = await computer({ lang: 'fr', theme: 'dark', vw: 390, touch: true, browser: mobile });

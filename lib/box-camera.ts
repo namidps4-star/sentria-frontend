@@ -1,5 +1,6 @@
-/* The phone's camera, reading box codes (PH-SCAN). One reader on every phone: iPhones have none of their own in the
- * browser. The picture is read on the phone and never leaves it. */
+/* The phone's camera, reading box codes (PH-SCAN). Chrome on Android lends Google's own barcode reader: it looks at the
+ * whole view. Ours reads the middle on every phone (iPhones lend none), and takes over when Google's finds nothing.
+ * The picture is read on the phone and never leaves it. */
 
 export type Seen = { text: string; square: boolean }
 export type CameraProblem = "denied" | "none" | "failed"
@@ -24,6 +25,32 @@ async function loadReader() {
   }
 }
 
+type Found = { rawValue: string; format: string; boundingBox: DOMRectReadOnly }
+type Detector = { detect: (from: HTMLVideoElement) => Promise<Found[]> }
+type DetectorMaker = { new (options: { formats: string[] }): Detector; getSupportedFormats: () => Promise<string[]> }
+
+/** Google's reader when this browser lends it, else null. */
+async function phoneReader(): Promise<((video: HTMLVideoElement) => Promise<Seen[]>) | null> {
+  const Maker = (window as unknown as { BarcodeDetector?: DetectorMaker }).BarcodeDetector
+  if (!Maker) return null
+  try {
+    const known = await Maker.getSupportedFormats()
+    const formats = ["data_matrix", "qr_code", "ean_13", "ean_8", "upc_a", "code_128", "itf"].filter((f) => known.includes(f))
+    if (!formats.includes("ean_13")) return null
+    const detector = new Maker({ formats })
+
+    return async (video) => {
+      const { videoWidth: w, videoHeight: h, clientWidth: cw, clientHeight: ch } = video
+      const zoom = Math.max(cw / w, ch / h)
+      // Only what the screen shows: a box beside it is not the one being scanned.
+      const shown = ({ boundingBox: b }: Found) => Math.abs(b.x + b.width / 2 - w / 2) * zoom <= cw / 2 && Math.abs(b.y + b.height / 2 - h / 2) * zoom <= ch / 2
+      return (await detector.detect(video)).filter(shown).map((r) => ({ text: r.rawValue, square: r.format === "data_matrix" || r.format === "qr_code" }))
+    }
+  } catch {
+    return null
+  }
+}
+
 export async function startCamera(video: HTMLVideoElement, onSeen: (seen: Seen[]) => void): Promise<BoxCamera | CameraProblem> {
   if (!navigator.mediaDevices?.getUserMedia) return "none"
 
@@ -45,10 +72,11 @@ export async function startCamera(video: HTMLVideoElement, onSeen: (seen: Seen[]
   }
 
   let readImage: (image: ImageData) => Promise<Seen[]>
+  let quick: Awaited<ReturnType<typeof phoneReader>>
 
   try {
     video.srcObject = stream
-    ;[readImage] = await Promise.all([loadReader(), video.play()])
+    ;[readImage, quick] = await Promise.all([loadReader(), phoneReader(), video.play()])
   } catch {
     stop()
     return "failed"
@@ -66,6 +94,15 @@ export async function startCamera(video: HTMLVideoElement, onSeen: (seen: Seen[]
     const { videoWidth: w, videoHeight: h } = video
 
     if (context && w && h && !document.hidden) {
+      const first = quick ? await quick(video).catch(() => { quick = null; return [] }) : []
+      if (!running) return
+
+      if (first.length) {
+        onSeen(first)
+        setTimeout(look, PAUSE)
+        return
+      }
+
       const side = Math.floor(Math.min(w, h) * PART)
       const size = Math.min(side, MAX_SIDE)
       if (canvas.width !== size) canvas.width = canvas.height = size
