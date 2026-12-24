@@ -50,6 +50,7 @@ function standIn() {
     if (p === '/scan/join') { scan.joined = true; return [200, { lang: scan.lang, lines: scan.lines }]; }
     if (p === '/scan/products') return [200, { products: q.get('code') ? [s.names[q.get('code')]].filter(Boolean) : s.stock.filter(n => n.toLowerCase().includes(q.get('q').toLowerCase())) }];
     if (p === '/scan/name') { s.names[body.code] = body.product; scan.lines.forEach(l => { if (l.code === body.code) l.product = body.product; }); return [200, body]; }
+    if (p === '/scan/read') { s.shots = (s.shots || 0) + 1; return s.reads?.shift() ?? [404, { detail: 'Not Found' }]; }
     if (p === '/scan/finish') { scan.closed = true; return [200, { status: 'closed' }]; }
     if (p === '/scan/lines') {
       for (const l of body.lines) { scan.lines = scan.lines.filter(x => x.line_key !== l.line_key || l.quantity); const had = scan.lines.find(x => x.line_key === l.line_key); if (had) Object.assign(had, l); else if (l.quantity) scan.lines.push({ ...l, product: s.names[l.code] ?? null }); }
@@ -206,6 +207,36 @@ function standIn() {
     pass(/from the Pro plan/.test(await c.getByTestId('scan-desk-error').innerText()), 'a plan without it says which plan has it'); await c.context().close();
     api = standIn(); api.persisted = false; c = await computer();
     pass(await c.getByTestId('scan-offer').count() === 0 && await c.getByTestId('receiving-empty').isVisible(), 'before the database is ready nothing is offered, the file still works'); await c.context().close();
+
+    console.log('== a photo reads what the bars do not hold');
+    api = standIn(); api.answer('POST', '/scans', null, { lang: 'en' }, {});
+    const seen = (more) => [200, { name: 'SIROP LAPROPHAN 125 ml', names: ['Sirop Laprophan'], batch: null, expiry: null, printed: null, ...more }];
+    api.reads = [[422, { error_code: 'photo_unread' }], seen({ batch: '0123' }), seen({ printed: '06/07/2027' }), seen({ name: null, names: [], expiry: '2028-06-15', printed: '15/06/2028' })];
+    q = await phoneAt(`${APP_URL}/scan#${api.scans[0].token}`);
+    const shoot = async () => { const n = api.shots || 0; await q.getByTestId('scan-photo').click(); for (let i = 0; i < 40 && (api.shots || 0) === n; i++) await q.waitForTimeout(100); await q.waitForTimeout(400); };
+    await q.getByTestId('scan-start').click(); pass(await sheetFor(q, MED) && await q.getByTestId('scan-photo').count() === 0, 'the square code gives both: no photo is asked');
+    await q.getByTestId('scan-cancel').click(); pass(await sheetFor(q, SYRUP) && await q.getByTestId('scan-photo').isVisible() && /name, the lot and the date/.test(await q.getByTestId('scan-photo-state').innerText()), 'the long barcode does not: the camera stays open with one button');
+    await q.screenshot({ path: 'scan-photo-aim.png' });
+    await shoot(); pass(/Nothing could be read/.test(await q.getByTestId('scan-photo-state').innerText()), 'a bad photo says what to do');
+    await shoot(); pass(await q.getByTestId('scan-read-name').innerText() === 'Sirop Laprophan', "a photo offers the stock list's own name, nothing to type");
+    await q.screenshot({ path: 'scan-photo-name.png' });
+    await q.getByTestId('scan-read-name').click();
+    pass(await q.getByTestId('scan-lot-typed').inputValue() === '0123', 'the lot is filled in as printed');
+    await shoot(); pass(/06\/07\/2027/.test(await q.getByTestId('scan-read-unsure').innerText()) && await q.getByTestId('scan-expiry-typed').inputValue() === '', 'a date that reads two ways is shown, never guessed');
+    await shoot(); pass(await q.getByTestId('scan-expiry-typed').inputValue() === '06/2028' && await q.getByTestId('scan-lot-typed').inputValue() === '0123' && await q.getByTestId('scan-photo').count() === 0, 'the next photo adds the date and keeps the lot, then the button goes');
+    pass(await q.getByTestId('scan-read-photo').isVisible() && /Compare it with the box/.test(await q.getByTestId('scan-sheet').innerText()) && await overflow(q) <= 0, 'the photo stays beside what was read, to compare');
+    await q.screenshot({ path: 'scan-photo-read.png', fullPage: true });
+    const shot = api.calls.find(x => x.path === '/scan/read');
+    pass(/multipart/.test(shot.headers['content-type']) && !!shot.headers['x-scan-token'] && !shot.headers.authorization, 'the photo goes with the key of the scan, in a header');
+    await q.getByTestId('scan-count').fill('5'); await q.getByTestId('scan-save').click(); await q.waitForTimeout(800);
+    const kept = api.scans[0].lines[0];
+    pass(kept?.batch === '0123' && kept.expiry === '2028-06-15' && kept.quantity === 5, 'the day printed on the box is kept: ' + JSON.stringify(kept));
+    if (await sheetFor(q, MED)) await q.getByTestId('scan-cancel').click();
+    pass(await sheetFor(q, SYRUP), 'the same box again'); await shoot();
+    pass(/not available/.test(await q.getByTestId('scan-photo-state').innerText()), 'a server without the reader says so, typing still works');
+    await q.getByTestId('scan-lot-typed').focus(); await q.waitForTimeout(300);
+    pass(await q.getByTestId('scan-photo').count() === 0, 'typing takes the camera out of the way');
+    pass(!q._errs.length, 'no page errors ' + q._errs.join('|')); await q.context().close();
 
     console.log('== on a phone, French, dark: no code to show, straight to the camera');
     api = standIn(); api.names[MED] = 'Doliprane 1000 mg';

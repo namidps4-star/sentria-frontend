@@ -87,6 +87,22 @@ export async function startCamera(video: HTMLVideoElement, onSeen: (seen: Seen[]
   return { stop, light: can.torch ? (on) => track.applyConstraints({ advanced: [{ torch: on } as MediaTrackConstraintSet] }).catch(() => {}) : null }
 }
 
+/** A photo of what the screen shows of the camera, as a JPEG: what is out of view stays out. */
+export async function takePhoto(video: HTMLVideoElement): Promise<Blob | null> {
+  const { videoWidth: w, videoHeight: h, clientWidth: cw, clientHeight: ch } = video
+  if (!w || !h || !cw || !ch) return null
+
+  const zoom = Math.max(cw / w, ch / h)
+  const wide = Math.round(cw / zoom), tall = Math.round(ch / zoom)
+  const shrink = Math.min(1, 1600 / Math.max(wide, tall))
+  const canvas = document.createElement("canvas")
+  canvas.width = Math.round(wide * shrink)
+  canvas.height = Math.round(tall * shrink)
+  canvas.getContext("2d")?.drawImage(video, (w - wide) / 2, (h - tall) / 2, wide, tall, 0, 0, canvas.width, canvas.height)
+
+  return new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.88))
+}
+
 /** A short sound and a buzz, so eyes can stay on the boxes. The sound needs a tap first: the camera button is that tap. */
 export function makeBeep(): () => void {
   let audio: AudioContext | null = null

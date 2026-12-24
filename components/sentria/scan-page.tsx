@@ -3,13 +3,14 @@
 import Link from "next/link"
 import { useCallback, useEffect, useRef, useState } from "react"
 
-import { makeBeep, startCamera, type BoxCamera, type CameraProblem, type Seen } from "@/lib/box-camera"
+import { makeBeep, startCamera, takePhoto, type BoxCamera, type CameraProblem, type Seen } from "@/lib/box-camera"
 import { makeWatch } from "@/lib/box-watch"
 import { cleanCode, shortDate, type Box } from "@/lib/gs1"
 import { AlertTriangle, Check, Flashlight, Loader2, Smartphone, Trash2 } from "@/lib/icons"
-import { finishScan, joinScan, mergeLines, nameOf, newKey, productOf, readPhone, sendLines, writePhone, type PhoneLine } from "@/lib/scan"
+import { finishScan, joinScan, mergeLines, nameOf, newKey, productOf, readBoxPhoto, readPhone, sendLines, writePhone, type PhoneLine } from "@/lib/scan"
 import { cn } from "@/lib/utils"
 import { BoxSheet, type Saved, type Sheet } from "./scan-box-sheet"
+import { PhotoButton, type PhotoState } from "./scan-photo"
 
 /* The phone's page for a delivery (PH-SCAN). Point at a box, say how many, next box. The computer shows the same list as
  * it grows. No account here: the key in the address opens this one scan. The list is kept on the phone too, so a refresh
@@ -35,6 +36,9 @@ export function ScanPage() {
   const [finishing, setFinishing] = useState(false)
   const [light, setLight] = useState<boolean | null>(null)
   const [typed, setTyped] = useState<string | null>(null)
+  const [photo, setPhoto] = useState<PhotoState>("idle")
+  // The person started typing: the camera gives its room to the keyboard.
+  const [byHand, setByHand] = useState(false)
 
   const video = useRef<HTMLVideoElement>(null)
   const camera = useRef<BoxCamera | null>(null)
@@ -199,7 +203,37 @@ export function ScanPage() {
     }
   }, [stage, start])
 
+  /** One tap: what the camera shows is read, and fills the open box. */
+  const shoot = async () => {
+    const box = now.current.sheet
+    if (!box || !video.current) return
+    setPhoto("reading")
+    const picture = await takePhoto(video.current)
+    const answer = picture ? await readBoxPhoto(now.current.token, picture) : ({ ok: false, code: "photo_invalid" } as const)
+    const current = now.current.sheet
+
+    // The person left this box while it was read.
+    if (!current || current.code !== box.code) return setPhoto("idle")
+    if (!answer.ok || !picture) return setPhoto({ problem: answer.ok ? "photo_invalid" : answer.code })
+
+    const before = current.read, seen = answer.body
+    if (before) URL.revokeObjectURL(before.photo)
+    beep.current()
+    setPhoto("idle")
+    show({
+      ...current,
+      read: {
+        name: seen.name ?? before?.name ?? null, names: seen.names.length ? seen.names : (before?.names ?? []), batch: seen.batch ?? before?.batch ?? null,
+        ...(seen.printed ? { expiry: seen.expiry, printed: seen.printed } : { expiry: before?.expiry ?? null, printed: before?.printed ?? null }),
+        shots: (before?.shots ?? 0) + 1, photo: URL.createObjectURL(picture),
+      },
+    })
+  }
+
   const leave = (code: string) => {
+    if (now.current.sheet?.read) URL.revokeObjectURL(now.current.sheet.read.photo)
+    setPhoto("idle")
+    setByHand(false)
     watch.current.handled(code, Date.now())
     show(null)
   }
@@ -239,6 +273,8 @@ export function ScanPage() {
     else setOffline(true)
   }
 
+  // The big view stays while the lot or the date is still to be read.
+  const aiming = !!sheet && !byHand && !((sheet.batch || sheet.read?.batch) && (sheet.expiry || sheet.read?.expiry))
   const shown = lines.filter((l) => l.quantity > 0)
   const boxes = shown.reduce((sum, l) => sum + l.quantity, 0)
   const today = localDay()
@@ -295,7 +331,7 @@ export function ScanPage() {
 
       {/* In the page from the start: the camera needs somewhere to go when the button is tapped. */}
       <div className={cn("sticky top-0 z-10 bg-background px-4 pb-3 pt-4", stage !== "scanning" && "hidden")}>
-        <div className={cn("relative overflow-hidden rounded-[28px] bg-black transition-[height] duration-200", sheet || typed !== null ? "h-36" : "h-[44dvh]")}>
+        <div className={cn("relative overflow-hidden rounded-[28px] bg-black transition-[height] duration-200", (sheet && !aiming) || typed !== null ? "h-36" : "h-[44dvh]")}>
           <video ref={video} muted playsInline aria-label={tx("Vue de la caméra", "Camera view")} className="h-full w-full object-cover" />
           {!sheet && <span className="pointer-events-none absolute inset-0 m-auto aspect-square h-[70%] rounded-3xl border-[3px] border-white/90" aria-hidden="true" />}
           {!sheet && typed === null && (
@@ -303,6 +339,7 @@ export function ScanPage() {
               {hint ? tx("Ce n'est pas un code de produit. Essayez un autre côté.", "Not a product code. Try another side.") : tx("Mettez le code dans le cadre", "Put the code in the frame")}
             </p>
           )}
+          {aiming && <PhotoButton state={photo} named={sheet.product !== "" || !!sheet.read?.name} onShoot={() => void shoot()} tx={tx} />}
           {light !== null && (
             <button type="button" data-testid="scan-light" aria-pressed={light} aria-label={tx("Lampe", "Light")} onClick={() => { void camera.current?.light?.(!light); setLight(!light) }} className={cn("absolute right-3 top-3 flex h-12 w-12 items-center justify-center rounded-full", light ? "bg-brand text-brand-foreground" : "bg-black/60 text-white")}>
               <Flashlight className="h-5 w-5" aria-hidden="true" />
@@ -316,7 +353,7 @@ export function ScanPage() {
           {offline && <p role="status" data-testid="scan-offline" className="mb-3 rounded-2xl bg-[var(--tag-warning-bg)] px-4 py-3 text-sm font-medium text-[var(--tag-warning-fg)]">{tx("Pas de réseau. Continuez : tout est gardé et partira ensuite.", "No network. Carry on: everything is kept and will be sent later.")}</p>}
 
           {sheet ? (
-            <BoxSheet key={sheet.code} token={token} sheet={sheet} today={today} tx={tx} onSave={save} onClose={() => leave(sheet.code)} />
+            <BoxSheet key={sheet.code} token={token} sheet={sheet} today={today} tx={tx} onHand={setByHand} onSave={save} onClose={() => leave(sheet.code)} />
           ) : typed !== null ? (
             <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); const code = cleanCode(typed); if (code) { setTyped(null); open({ code, batch: null, expiry: null }, false) } }}>
               <label className="grid gap-1.5 text-sm font-medium">

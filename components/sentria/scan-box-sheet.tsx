@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 
 import { monthEnd, shortDate, typeMonth } from "@/lib/gs1"
 import { AlertTriangle, Check, Minus, Plus, Search } from "@/lib/icons"
-import { findProducts } from "@/lib/scan"
+import { findProducts, type Read } from "@/lib/scan"
 import { cn } from "@/lib/utils"
 
 /* One box, just read (PH-SCAN): which product, its lot and date, how many like it. One scan does a whole pile. */
@@ -19,6 +19,8 @@ export type Sheet = {
   square: boolean
   /** Boxes of this product, lot and date already in the list. */
   already: number
+  /** What the photos of this box said so far: one can show the name, the next the lot. */
+  read?: Read & { shots: number; photo: string }
 }
 export type Saved = { product: string; batch: string | null; expiry: string | null; quantity: number; named: boolean }
 
@@ -28,7 +30,7 @@ const field = "h-12 w-full rounded-2xl border border-border bg-background px-3 t
 const main = "inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-brand px-6 text-base font-extrabold text-brand-foreground disabled:opacity-50"
 
 /** The first time only: SentrIA keeps the answer. */
-function WhichProduct({ token, code, tx, onPick, onSkip }: { token: string; code: string; tx: Tx; onPick: (name: string) => void; onSkip: () => void }) {
+function WhichProduct({ token, code, read, tx, onHand, onPick, onSkip }: { onHand: (on: boolean) => void; token: string; code: string; read?: Read; tx: Tx; onPick: (name: string) => void; onSkip: () => void }) {
   const [typed, setTyped] = useState("")
   const [found, setFound] = useState<string[]>([])
   const words = typed.trim()
@@ -52,9 +54,16 @@ function WhichProduct({ token, code, tx, onPick, onSkip }: { token: string; code
         <h2 className="font-heading text-2xl font-bold">{tx("C'est quel produit ?", "Which product is this?")}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{tx("Une seule fois. SentrIA s'en souvient.", "Only once. SentrIA will remember it.")} <span className="tabular-nums">{code}</span></p>
       </div>
+      {!words && read?.name && (
+        <ul className="grid gap-2" data-testid="scan-read-names">
+          {[...read.names, ...(read.names.length ? [] : [read.name])].map((name) => (
+            <li key={name}><button type="button" data-testid="scan-read-name" onClick={() => onPick(name)} className="min-h-12 w-full rounded-2xl bg-muted px-4 py-3 text-left text-base font-semibold">{name}</button></li>
+          ))}
+        </ul>
+      )}
       <label className="relative block">
         <Search className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-muted-foreground" aria-hidden="true" />
-        <input data-testid="scan-search" value={typed} maxLength={80} autoComplete="off" onChange={(e) => setTyped(e.target.value)} placeholder={tx("Les premières lettres du nom", "The first letters of the name")} aria-label={tx("Nom du produit", "Product name")} className={cn(field, "pl-11")} />
+        <input data-testid="scan-search" onFocus={() => onHand(true)} value={typed} maxLength={80} autoComplete="off" onChange={(e) => setTyped(e.target.value)} placeholder={tx("Les premières lettres du nom", "The first letters of the name")} aria-label={tx("Nom du produit", "Product name")} className={cn(field, "pl-11")} />
       </label>
       <ul className="grid">
         {found.map((name) => (
@@ -77,7 +86,7 @@ function WhichProduct({ token, code, tx, onPick, onSkip }: { token: string; code
   )
 }
 
-export function BoxSheet({ token, sheet, today, tx, onSave, onClose }: { token: string; sheet: Sheet; today: string; tx: Tx; onSave: (box: Saved) => void; onClose: () => void }) {
+export function BoxSheet({ token, sheet, today, tx, onHand, onSave, onClose }: { onHand: (on: boolean) => void; token: string; sheet: Sheet; today: string; tx: Tx; onSave: (box: Saved) => void; onClose: () => void }) {
   const [named, setNamed] = useState<string | null>(null)
   const [skipped, setSkipped] = useState(false)
   // What the person typed. It gives way to the square code when the camera finds it.
@@ -85,19 +94,29 @@ export function BoxSheet({ token, sheet, today, tx, onSave, onClose }: { token: 
   const [month, setMonth] = useState("")
   const [count, setCount] = useState("1")
 
+  // Each new photo writes what it read into the two fields; what it did not read stays as it was.
+  const [seen, setSeen] = useState(0)
+  if (sheet.read && sheet.read.shots !== seen) {
+    setSeen(sheet.read.shots)
+    if (sheet.read.batch) setBatch(sheet.read.batch)
+    if (sheet.read.expiry) setMonth(shortDate(sheet.read.expiry))
+  }
+
   const product = named ?? sheet.product ?? ""
 
   if (sheet.product === "" && !named && !skipped) {
     return (
       <>
-        <WhichProduct token={token} code={sheet.code} tx={tx} onPick={setNamed} onSkip={() => setSkipped(true)} />
+        <WhichProduct token={token} code={sheet.code} read={sheet.read} tx={tx} onHand={onHand} onPick={(name) => { setNamed(name); onHand(false) }} onSkip={() => { setSkipped(true); onHand(false) }} />
         <button type="button" data-testid="scan-cancel" onClick={onClose} className="mt-1 min-h-12 w-full text-sm font-semibold">{tx("Laisser cette boîte", "Leave this box")}</button>
       </>
     )
   }
 
   const lot = sheet.batch || batch.trim()
-  const expiry = sheet.expiry || monthEnd(month)
+  // A box can print the day too: it is kept while the month is the one that was read.
+  const readDay = sheet.read?.expiry && shortDate(sheet.read.expiry) === month ? sheet.read.expiry : null
+  const expiry = sheet.expiry || readDay || monthEnd(month)
   const halfTyped = !sheet.expiry && month !== "" && !monthEnd(month)
   const expired = !!expiry && expiry < today
   const quantity = /^\d{1,4}$/.test(count) ? Number(count) : 0
@@ -110,22 +129,38 @@ export function BoxSheet({ token, sheet, today, tx, onSave, onClose }: { token: 
         <p className="mt-1 text-sm text-muted-foreground">
           {sheet.square
             ? tx("Lu sur le code carré.", "Read from the square code.")
-            : tx("Un petit code carré sur la boîte ? Visez-le. Sinon, recopiez.", "A small square code on the box? Point at it. If not, copy these.")}
+            : sheet.read ? tx("Lu sur la photo. Comparez avec la boîte.", "Read from the photo. Compare it with the box.")
+              : tx("Montrez le lot et la date à la caméra, ou recopiez-les.", "Show the camera the lot and the date, or copy them.")}
         </p>
       </div>
+
+      {sheet.read && (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element -- a photo held in memory, not a file of the site */}
+          <img data-testid="scan-read-photo" src={sheet.read.photo} alt={tx("La photo de la boîte", "The photo of the box")} className="max-h-56 w-full rounded-2xl object-contain" />
+          {!sheet.read.batch && !lot && <p role="status" className="text-sm font-medium">{tx("Lot non lu. Reprenez une photo ou recopiez-le.", "Lot not read. Take another photo or copy it.")}</p>}
+          {!sheet.read.expiry && !expiry && (
+            <p role="status" data-testid="scan-read-unsure" className="text-sm font-medium">
+              {sheet.read.printed
+                ? tx(`Date imprimée : ${sheet.read.printed}. SentrIA n'est pas sûr. Tapez le mois et l'année.`, `Printed date: ${sheet.read.printed}. SentrIA is not sure. Type the month and the year.`)
+                : tx("Date non lue. Reprenez une photo ou recopiez-la.", "Date not read. Take another photo or copy it.")}
+            </p>
+          )}
+        </>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <label className="grid gap-1.5 text-sm font-medium">
           {tx("Lot", "Lot")}
           {sheet.batch
             ? <strong data-testid="scan-lot" className="flex h-12 items-center break-all text-lg">{sheet.batch}</strong>
-            : <input data-testid="scan-lot-typed" value={batch} maxLength={40} autoComplete="off" autoCapitalize="characters" onChange={(e) => setBatch(e.target.value)} className={field} />}
+            : <input data-testid="scan-lot-typed" onFocus={() => onHand(true)} value={batch} maxLength={40} autoComplete="off" autoCapitalize="characters" onChange={(e) => setBatch(e.target.value)} className={field} />}
         </label>
         <label className="grid gap-1.5 text-sm font-medium">
           {tx("Péremption", "Expiry")}
           {sheet.expiry
             ? <strong data-testid="scan-expiry" className="flex h-12 items-center text-lg tabular-nums">{shortDate(sheet.expiry)}</strong>
-            : <input data-testid="scan-expiry-typed" value={month} inputMode="numeric" autoComplete="off" placeholder={tx("MM/AAAA", "MM/YYYY")} aria-invalid={halfTyped} onChange={(e) => setMonth(typeMonth(e.target.value))} className={cn(field, "tabular-nums")} />}
+            : <input data-testid="scan-expiry-typed" onFocus={() => onHand(true)} value={month} inputMode="numeric" autoComplete="off" placeholder={tx("MM/AAAA", "MM/YYYY")} aria-invalid={halfTyped} onChange={(e) => setMonth(typeMonth(e.target.value))} className={cn(field, "tabular-nums")} />}
         </label>
       </div>
 

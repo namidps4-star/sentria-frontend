@@ -77,6 +77,26 @@ export async function findProducts(token: string, typed: string): Promise<string
   return answer.ok ? answer.body.products : []
 }
 
+/** What a photo of a box says: a proposal, the person checks it. `printed` is the date as it stands on the box, `names`
+ * the products of the stock list closest to the printed name. */
+export type Read = { name: string | null; batch: string | null; expiry: string | null; printed: string | null; names: string[] }
+
+export async function readBoxPhoto(token: string, photo: Blob): Promise<Answer<Read>> {
+  const form = new FormData()
+  form.append("file", photo, "box.jpg")
+
+  const answer = await phone<Partial<Read>>(token, "/scan/read", { method: "POST", body: form, signal: AbortSignal.timeout(30_000) })
+  if (!answer.ok) return answer
+
+  const text = (v: unknown) => (typeof v === "string" && v ? v : null)
+  const { name, batch, expiry, printed, names } = answer.body
+  const read: Read = {
+    name: text(name), batch: text(batch), printed: text(printed), expiry: /^\d{4}-\d{2}-\d{2}$/.test(text(expiry) ?? "") ? text(expiry) : null,
+    names: Array.isArray(names) ? names.filter((n): n is string => typeof n === "string") : [],
+  }
+  return read.name || read.batch || read.printed ? { ok: true, body: read } : { ok: false, code: "photo_unread" }
+}
+
 /** A line on the phone. `sent` false until the server has it as it is now; `naming` true until the name is kept there.
  * `mine` false for a line another phone added: shown, never changed from here. quantity 0 is a line to take away. */
 export type PhoneLine = Line & { sent: boolean; naming?: boolean; mine: boolean }

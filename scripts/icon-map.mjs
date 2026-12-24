@@ -124,6 +124,7 @@ export const ICONS = {
   Wifi: "tabler:wifi",
   Wrench: "tabler:tool",
   Flashlight: "solar:flashlight-linear",
+  Camera: "solar:camera-linear",
   QrCode: "solar:qr-code-linear",
   Smartphone: "solar:smartphone-linear",
   X: "solar:close-linear",
