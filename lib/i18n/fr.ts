@@ -69,6 +69,7 @@ export const fr = {
   "tab.settings": "Général",
   "nav.wholesalers": "Grossistes",
   "nav.receiving": "Réception",
+  "nav.inventory": "Inventaire",
   "nav.tracking": "Suivi",
   "nav.ask": "Ask SentrIA",
   "nav.report": "Rapport",
@@ -137,6 +138,8 @@ export const fr = {
   "view.wholesalers.subtitle": "Où vous commandez, en un clic",
   "view.receiving.title": "Contrôle de réception",
   "view.receiving.subtitle": "Ne vérifiez que les lignes qui semblent fausses",
+  "view.inventory.title": "Inventaire",
+  "view.inventory.subtitle": "Visez avec le lecteur, ne regardez que ce qui ne va pas",
 
   /* ---------------------------------------------------------------- */
   /*  Buttons and states that repeat across views                      */

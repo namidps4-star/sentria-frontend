@@ -1,5 +1,6 @@
 import type { Tx } from "@/lib/i18n"
 import type { ViewKey } from "@/components/sentria/types"
+import { tabsOf } from "@/lib/nav-groups"
 import { priorityDescription, priorityLabel, prioritiesFor } from "@/lib/priorities"
 
 /* The first-use tour (ONB-GUIDE). Scripted: no AI, no per-use cost. A step's
@@ -172,6 +173,25 @@ export function guideSteps(tx: Tx): GuideStep[] {
         "Example: send a task by text and follow the answer.",
       ),
     },
+    ...(tabsOf("orders").some((tab) => tab.id === "inventory")
+      ? [
+          {
+            id: "inventory",
+            pose: "point" as const,
+            nav: "orders",
+            needsRow: true,
+            title: tx("Commandes et inventaire", "Orders and stock count"),
+            body: tx(
+              "L'onglet Inventaire sert à compter avec un lecteur RFID. Vous étiquetez chaque boîte une fois, puis vous visez les rayons.",
+              "The Stock count tab is for counting with an RFID reader. You label each box once, then you point at the shelves.",
+            ),
+            example: tx(
+              "Exemple : votre logiciel dit 6 boîtes, le lecteur en voit 4. SentrIA dit quel produit et à quel rayon regarder.",
+              "Example: your software says 6 boxes, the reader sees 4. SentrIA says which product and which shelf to look at.",
+            ),
+          },
+        ]
+      : []),
     {
       id: "ask",
       pose: "point",

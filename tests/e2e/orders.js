@@ -49,7 +49,7 @@ const READY = {
     pass(rows === 'dashboard tracking calendar sites contractors orders ask report settings', `nine rows for a pharmacy: ${rows}`);
     await p.locator('aside nav [data-nav=orders]').click(); await p.waitForTimeout(500);
     const tabs = () => p.getByTestId('view-tabs').getByRole('button').allInnerTexts();
-    pass((await tabs()).join('|') === 'What to order|Receiving check|Wholesalers', `Orders: ${(await tabs()).join(', ')}`);
+    pass((await tabs()).join('|') === 'What to order|Receiving check|Stock count|Wholesalers', `Orders: ${(await tabs()).join(', ')}`);
     for (const [name, id] of [['Receiving check', 'receiving-empty'], ['Wholesalers', 'wholesalers-card'], ['What to order', 'orders']]) {
       await tab(p, name).click(); await p.waitForTimeout(500);
       pass(await p.getByTestId(id).isVisible() && await tab(p, name).getAttribute('aria-current') === 'page' && await p.locator('aside nav [data-nav=orders]').getAttribute('aria-current') === 'page', `${name} opens, and the Orders row stays lit`);
