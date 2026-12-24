@@ -45,18 +45,22 @@ const now = new Date().toISOString();
   console.log('== every other time');
   pass(/Correct it in Meditect/.test(await id(p, 'software-open').innerText()), 'the button now names Meditect');
   t = await newTab(p, () => id(p, 'software-open').click());
-  pass(seen.length === 2 && onProduct() && !seen[1].referer && await t.evaluate(() => window.opener === null), 'one click, a new tab, on the product; Meditect learns nothing about SentrIA');
+  pass(seen.length === 2 && onProduct() && !seen[1].referer, 'one click, on the product; Meditect is not told where the click came from');
+  await t.evaluate(() => { sessionStorage.signedIn = 'yes'; }); await p.bringToFront(); await id(p, 'software-open').click(); await p.waitForTimeout(500);
+  pass(seen.length === 3 && onProduct() && p.context().pages().length === 2 && await t.evaluate(() => sessionStorage.signedIn) === 'yes', 'the next click uses the same tab, and a sign-in kept in that tab only is still there');
+  await p.reload(); await p.locator('tbody tr').first().click(); await id(p, 'software-open').click(); await p.waitForTimeout(500);
+  pass(seen.length === 4 && p.context().pages().length === 2, 'the same tab again after SentrIA was reloaded');
   await p.bringToFront();
   pass(await clip(p) === NAME && /^Type 4\. The product does not show\? Paste its name/.test(await id(p, 'software-said').innerText()), 'the figure to type is said, and the name is copied in case a sign-in loses the page');
 
-  pass(/asks you to sign in\? Turn on "Garder ma session ouverte"/.test(await id(p, 'software-stay').innerText()), 'and how to stay signed in');
+  pass(/asks you to sign in\? Sign in, keep that tab open/.test(await id(p, 'software-stay').innerText()), 'and how to stay signed in');
 
   console.log('== another software');
   await p.evaluate(() => navigator.clipboard.writeText('old')); await id(p, 'software-change').click();
   const pages = p.context().pages().length; await id(p, 'software-other').click(); await p.waitForTimeout(300);
   pass(await kept(p) === 'other' && await clip(p) === NAME && /Name copied\. Paste it in your software's search\. Type 4\./.test(await id(p, 'software-said').innerText()), 'the name is copied, and it says what to do');
   await id(p, 'software-copy').click(); await p.waitForTimeout(300);
-  pass(p.context().pages().length === pages && seen.length === 2 && !/Meditect|session/.test(await id(p, 'software-fix').innerText()) && !p._errors.length, 'Meditect is never opened nor named ' + p._errors.join('|'));
+  pass(p.context().pages().length === pages && seen.length === 4 && !/Meditect|sign in/.test(await id(p, 'software-fix').innerText()) && !p._errors.length, 'Meditect is never opened nor named ' + p._errors.join('|'));
   await p.context().close();
 
   console.log('== the other cases');

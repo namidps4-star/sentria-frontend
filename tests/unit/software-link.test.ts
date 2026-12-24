@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { OTHER, SOFTWARES, readSoftware, wrongRecord } from "@/lib/software-link"
+import { OTHER, SOFTWARES, readSoftware, tabOf, wrongRecord } from "@/lib/software-link"
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -13,6 +13,10 @@ describe("the pharmacy's software", () => {
   it("every address is https, and a product's name never changes where it goes", () => {
     for (const s of SOFTWARES) expect(new URL(s.link("https://x.example/?a=1#b")).origin).toBe(new URL(s.link("a")).origin)
     for (const s of SOFTWARES) expect(s.link("a")).toMatch(/^https:\/\//)
+  })
+  it("each software has a tab of its own", () => {
+    expect(new Set(SOFTWARES.map(tabOf)).size).toBe(SOFTWARES.length)
+    for (const s of SOFTWARES) expect(tabOf(s)).not.toMatch(/^_/)
   })
   it("only a software known here is read from the store", () => {
     const store = (value: string | null) => vi.stubGlobal("window", { localStorage: { getItem: () => value } })

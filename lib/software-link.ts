@@ -10,12 +10,15 @@ export const SOFTWARE_KEY = "sentria_software"
 /** A software SentrIA has no address for: the product's name is copied, nothing opens. */
 export const OTHER = "other"
 
-export type Software = { id: string; name: string; /** Its stock list, searched for one product. */ link: (product: string) => string; /** The box on its sign-in page that keeps a person signed in, in its own words. */ stay?: string }
+export type Software = { id: string; name: string; /** Its stock list, searched for one product. */ link: (product: string) => string }
 
 /** One line per software whose address is known. Meditect's is read from its public web files (gotcha.md, PH-FIX). */
 export const SOFTWARES: readonly Software[] = [
-  { id: "meditect", name: "Meditect", link: (product) => `https://pharmacie.meditect.com/stocks/produits/liste?query=${encodeURIComponent(product)}`, stay: "Garder ma session ouverte" },
+  { id: "meditect", name: "Meditect", link: (product) => `https://pharmacie.meditect.com/stocks/produits/liste?query=${encodeURIComponent(product)}` },
 ]
+
+/** The tab a software opens in: always the same one, because a sign-in can live in one tab only. */
+export const tabOf = (software: Software) => `sentria-${software.id}`
 
 const CHANGED = "sentria-software"
 

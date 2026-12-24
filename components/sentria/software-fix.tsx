@@ -4,12 +4,13 @@ import { useState } from "react"
 
 import { useTx } from "@/lib/i18n"
 import { ArrowUpRight } from "@/lib/icons"
-import { OTHER, SOFTWARES, useSoftware, writeSoftware, type Counted, type Software } from "@/lib/software-link"
+import { OTHER, SOFTWARES, tabOf, useSoftware, writeSoftware, type Counted, type Software } from "@/lib/software-link"
 import { cn } from "@/lib/utils"
 import { RING } from "./order-row"
 
-/* One button from a wrong figure to that product in the pharmacy's own software (PH-FIX), in a new tab. The first time, one
- * tap says which software it is. The product's name is copied too: a sign-in on the way can lose the page. */
+/* One button from a wrong figure to that product in the pharmacy's own software (PH-FIX). The first time, one tap says
+ * which software it is. It opens in the same tab each time, so one sign-in is enough; `rel="noopener"` would make a new tab
+ * every time. The product's name is copied too: a sign-in on the way loses the page. */
 
 export function SoftwareFix({ product, counted, tone = "light", className }: {
   product: string
@@ -36,7 +37,7 @@ export function SoftwareFix({ product, counted, tone = "light", className }: {
     }
   }
   const link = (s: Software, words: string) => (
-    <a key={s.id} href={s.link(product)} target="_blank" rel="noopener noreferrer" data-testid="software-open" onClick={() => void go(s.id)} className={main}>{words}<ArrowUpRight className="h-4 w-4" aria-hidden="true" /></a>
+    <a key={s.id} href={s.link(product)} target={tabOf(s)} referrerPolicy="no-referrer" data-testid="software-open" onClick={() => void go(s.id)} className={main}>{words}<ArrowUpRight className="h-4 w-4" aria-hidden="true" /></a>
   )
 
   const figure = String(counted).replace(".", tx(",", "."))
@@ -71,7 +72,7 @@ export function SoftwareFix({ product, counted, tone = "light", className }: {
       {copied !== null && (
         <div className="mt-2">
           <p role="status" data-testid="software-said" className="text-sm font-medium leading-6">{software ? <><strong>{type}</strong> {find}</> : <>{find} <strong>{type}</strong></>}</p>
-          {software?.stay && <p data-testid="software-stay" className="mt-1.5 text-sm leading-6">{tx(`${software.name} vous demande de vous connecter ? Cochez «\u00a0${software.stay}\u00a0», connectez-vous, puis cliquez encore ici.`, `${software.name} asks you to sign in? Turn on "${software.stay}", sign in, then click here again.`)}</p>}
+          {software && <p data-testid="software-stay" className="mt-1.5 text-sm leading-6">{tx(`${software.name} vous demande de vous connecter ? Connectez-vous, gardez cet onglet ouvert, puis cliquez encore ici.`, `${software.name} asks you to sign in? Sign in, keep that tab open, then click here again.`)}</p>}
           <button type="button" data-testid="software-change" onClick={() => setAsking(true)} className={`min-h-11 rounded-md text-sm font-semibold underline underline-offset-4 ${RING}`}>{tx("Changer de logiciel", "Change software")}</button>
         </div>
       )}
