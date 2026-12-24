@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils"
 import { MAIN } from "./inventory-view"
 import { RING } from "./order-row"
 import { ProductSearch } from "./product-search"
+import { SoftwareFix } from "./software-fix"
 import { LINK } from "./tag-reader-box"
 
 /* What a count found (PH-RFID): only what a person has to do something about. The figures are the API's; SentrIA changes
@@ -58,6 +59,7 @@ function Row({ line, open, onHand }: { line: ResultLine; open: boolean; onHand: 
           </span>
           {line.shelves.length > 0 && <span className="text-muted-foreground">{line.shelves.join(", ")}</span>}
         </span>
+        {line.hand !== null && line.state !== "good" && <SoftwareFix product={line.product} counted={line.hand} className="mt-3" />}
       </span>
       <span className={num}><span className={cap}>{tx("Logiciel", "Software")}</span>{String(line.listed).replace(".", tx(",", "."))}</span>
       <span className={num}><span className={cap}>{tx("Lecteur", "Reader")}</span>{line.found}</span>

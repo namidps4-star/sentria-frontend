@@ -229,6 +229,9 @@ function standIn() {
   await row(VIT).getByTestId('hand').fill('1'); await row(VIT).getByTestId('hand').press('Enter');
   await p.locator('[data-testid=result-line][data-state=less]').filter({ hasText: VIT }).waitFor();
   pass(/−1 · Correct your software/.test(await row(VIT).innerText()), 'one by hand: the software is the one to correct');
+  pass(await row(AMOX).getByTestId('software-open').count() === 0 && await row(D500).getByTestId('software-open').count() === 0, 'no way to the software before someone looked, nor on a right line');
+  await p.evaluate(() => { localStorage.setItem('sentria_software', 'https://soft.example/stock?q={product}'); window.dispatchEvent(new Event('sentria-software')); });
+  pass(await row(VIT).getByTestId('software-open').getAttribute('href') === `https://soft.example/stock?q=${encodeURIComponent(VIT)}`, 'the wrong line opens the software on its product');
   await id(p, 'other-search').fill('siro'); await id(p, 'other-pick').first().click(); await id(p, 'other-quantity').fill('4'); await id(p, 'other-save').click();
   await row(SIROP).waitFor(); pass(await row(SIROP).getAttribute('data-state') === 'good', 'a syrup with no label is counted by hand too');
   const [file] = await Promise.all([p.waitForEvent('download'), id(p, 'result-file').click()]);

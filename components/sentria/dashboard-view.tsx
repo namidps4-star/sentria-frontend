@@ -143,6 +143,8 @@ import { rankForDispatch } from "@/lib/dispatch"
 import { CostTap } from "./cost-tap"
 import { DispatchPanel } from "./dispatch-panel"
 import { SupplierActions } from "./supplier-actions"
+import { SoftwareFix } from "./software-fix"
+import { wrongRecord } from "@/lib/software-link"
 import { supplierFromParams, type Supplier } from "@/lib/supplier"
 import { SectorTag } from "./sector-tag"
 import { alertKey, countAlerts, countAlertDays, latestAlerts, recurrenceDays } from "@/lib/alert-count"
@@ -4554,6 +4556,15 @@ export function DashboardView({
                             "Analysis in progress, a recommendation is coming."
                           )}
                       </p>
+                      {wrongRecord(expandedAlert.alert_key, expandedAlert.params) && (
+                        <SoftwareFix
+                          key={expandedAlert.equipment}
+                          product={expandedAlert.equipment}
+                          counted={wrongRecord(expandedAlert.alert_key, expandedAlert.params)!.counted}
+                          tone="lime"
+                          className="mt-3"
+                        />
+                      )}
                     </div>
                   </div>
                 </li>
