@@ -15,6 +15,7 @@ const path = require('path');
 const ts = require(path.join(__dirname, '..', '..', 'node_modules', 'typescript'));
 const { chromium } = require('playwright');
 const { LAUNCH, APP_URL } = require('./env');
+const { openPage } = require('./open-page');
 const { signedIn } = require('./auth-mock');
 let fails = 0;
 const pass = (ok, l) => { fails += !ok; console.log(`   ${ok ? 'PASS' : 'FAIL'} ${l}`); };
@@ -140,7 +141,7 @@ const reply = (status, body, json) => ({ ok: status >= 200 && status < 300, stat
   }
   async function go(p, label, phone) {
     if (phone) { await p.getByRole('button', { name: /open.*(menu|navigation)/i }).first().click(); await p.waitForTimeout(400); }
-    await p.locator('aside nav button').filter({ hasText: new RegExp('^' + label + '$') }).locator('visible=true').first().click();
+    await openPage(p, label);
     await p.waitForTimeout(1900);
   }
   const text = p => p.locator('main').innerText().then(t => t.replace(/\s+/g, ' '));

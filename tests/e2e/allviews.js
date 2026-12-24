@@ -1,5 +1,6 @@
 // Every page: the page itself never scrolls; the box next to the sidebar never moves.
 const { LAUNCH, APP_URL } = require('./env');
+const { everyPage, openOne } = require('./open-page');
 const { chromium } = require('playwright');
 const now = new Date().toISOString();
 const A = (id, eq, key, sev='CRITICAL') => ({ id, equipment: eq, sector: 'health', business_type: 'pharmacie', severity: sev, date: now, alert_key: key, message: `MSG ${eq}`, risk_score: 70 });
@@ -29,11 +30,11 @@ const A = (id, eq, key, sev='CRITICAL') => ({ id, equipment: eq, sector: 'health
     // every page in the sidebar
     const openMenu = async () => { if (vw < 1024 && !(await p.evaluate(() => document.querySelector('aside').getBoundingClientRect().left >= 0))) { const m = p.getByRole('button', { name: /menu/i }).first(); if (await m.count()) { await m.click({ timeout: 5000 }); await p.waitForTimeout(300); } } };
     await openMenu();
-    const names = await p.evaluate(() => [...document.querySelectorAll('aside nav button')].map(b => b.innerText.trim()).filter(Boolean));
-    for (const n of names) {
+    const names = await everyPage(p, openMenu);
+    for (const page of names) {
+      const n = page.name;
       await openMenu();
-      const b = p.locator('aside nav button', { hasText: n }).first();
-      await b.click({ force: true }).catch(() => {}); await p.waitForTimeout(700);
+      await openOne(p, page); await p.waitForTimeout(700);
       await check(n); await scrollAll(n);
     }
     // Tab through the page with the keyboard

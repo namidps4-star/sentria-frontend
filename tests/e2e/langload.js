@@ -5,6 +5,7 @@
 // report and the profile, a slow French answer after a switch to English is dropped; French stays French.
 const { chromium } = require('playwright');
 const { LAUNCH, APP_URL } = require('./env');
+const { openPage } = require('./open-page');
 const { signedIn } = require('./auth-mock');
 let fails = 0;
 const pass = (ok, l) => { fails += !ok; console.log(`   ${ok ? 'PASS' : 'FAIL'} ${l}`); };
@@ -35,7 +36,7 @@ const PROFILE = { sentria_onboarded: 'true', sentria_company_name: 'Acme', sentr
     await p.goto(APP_URL); await p.waitForTimeout(2500);
     return { p, ctx };
   };
-  const go = async (p, label) => { await p.locator('aside nav button', { hasText: new RegExp(`^${label}$`) }).first().click(); await p.waitForTimeout(1500); };
+  const go = async (p, label) => { await openPage(p, label); await p.waitForTimeout(1500); };
   const toEnglish = p => p.evaluate(() => { localStorage.setItem('sentria_language', 'en'); window.dispatchEvent(new Event('sentria_locale_updated')); });
   const text = p => p.locator('body').innerText();
 

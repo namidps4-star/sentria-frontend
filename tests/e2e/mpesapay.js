@@ -4,6 +4,7 @@
 // says why and lets the person try again. Yearly is card only. The API is faked; Safaricom is never called.
 const { chromium } = require('playwright');
 const { LAUNCH, APP_URL } = require('./env');
+const { openPage } = require('./open-page');
 const { signedIn } = require('./auth-mock');
 const { PLANS_ANSWER } = require('./plans-fixture');
 const fs = require('fs');
@@ -39,7 +40,7 @@ const UNTIL = '2026-11-28T10:00:00+00:00';
     await signedIn(p, 'u', 'boss@duka.ke', { plan: 'decouverte' });
     await p.goto(APP_URL); await p.waitForTimeout(1800);
     if (vw < 768) { await p.getByRole('button', { name: /(open|ouvrir).*(menu|navigation)/i }).first().click().catch(() => {}); await p.waitForTimeout(300); }
-    await p.locator('aside nav button').filter({ hasText: /^(Subscription|Abonnement)$/ }).locator('visible=true').first().click(); await p.waitForTimeout(1000);
+    await openPage(p, /^(Subscription|Abonnement)$/); await p.waitForTimeout(1000);
     return { p, ctx };
   };
   const dialog = p => p.getByTestId('pay-dialog');

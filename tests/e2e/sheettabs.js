@@ -1,5 +1,6 @@
 // Department tabs as sheet tabs at the bottom: pinned, counts, overflow arrows, the all-departments menu, keyboard.
 const { LAUNCH, APP_URL } = require('./env');
+const { tab: viewTab } = require('./open-page');
 const { chromium } = require('playwright'); const { signedIn } = require('./auth-mock');
 let fails = 0; const pass = (ok, l) => { fails += !ok; console.log(`   ${ok ? 'PASS' : 'FAIL'} ${l}`); };
 const now = new Date().toISOString();
@@ -102,7 +103,7 @@ const LS = { sentria_language: 'en', sentria_onboarded: 'true', sentria_sector: 
   pass(await dlg.isVisible() && /Business plan/.test(await dlg.innerText()) && await tablist(q).getByRole('tab').count() === 1, 'clicking explains the plan and adds nothing');
   await q.screenshot({ path: 'sheet-tabs-locked.png' });
   await dlg.getByRole('button', { name: 'See the plans' }).click(); await q.waitForTimeout(800);
-  pass(await q.locator('aside nav [aria-current=page]', { hasText: 'Subscription' }).count() === 1, '"See the plans" opens the Subscription page');
+  pass(await viewTab(q, 'Subscription').getAttribute('aria-current') === 'page' && await q.locator('aside nav [aria-current=page]', { hasText: 'Settings' }).count() === 1, '"See the plans" opens the Subscription page');
   pass(q._errs.length === 0, 'no page errors ' + q._errs.join('|'));
   await q.close();
 

@@ -1,5 +1,6 @@
 // S-3 step 1: sign-in, sign-up, account load/save, sign-out, recovery.
 const { LAUNCH, APP_URL } = require('./env');
+const { openPage } = require('./open-page');
 const { chromium } = require('playwright');
 const { mockSupabase, session, STORAGE_KEY, jwt } = require('./auth-mock');
 const APP = APP_URL;
@@ -168,7 +169,7 @@ const signIn = async (p, email, pw) => { await p.fill('#auth-email', email); awa
     await signIn(p, 'ama@pharma.bj', 'goodpass1'); await p.waitForTimeout(2500);
     await p.setInputFiles('input[type=file]', { name: 'x.csv', mimeType: 'text/csv', buffer: Buffer.from('medicine_name,stock_qty\nA,1\n') }); await p.waitForTimeout(3000);
     await p.locator('[role=dialog][aria-label="Data import"] button').click(); await p.waitForTimeout(200);
-    for (const label of ['Tracking', 'Calendar', 'Report', 'Profile', 'Contractors']) { const b = p.locator('aside nav button', { hasText: label }).first(); if (await b.count()) { await b.click(); await p.waitForTimeout(900); } }
+    for (const label of ['Tracking', 'Calendar', 'Report', 'Profile', 'Contractors']) { if (label === 'Profile') { await openPage(p, label); await p.waitForTimeout(900); continue; } const b = p.locator('aside nav button', { hasText: label }).first(); if (await b.count()) { await b.click(); await p.waitForTimeout(900); } }
     await p.locator('aside nav button', { hasText: 'Calendar' }).first().click(); await p.waitForTimeout(1500);
     const before = seen.length; await p.waitForTimeout(5000);
     pass(seen.length === before, `Calendar left open 5 s: ${seen.length - before} new API calls (was an endless loop)`);

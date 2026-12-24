@@ -1,5 +1,6 @@
 // Usernames: chosen at sign-up, checked live, shown as @username.
 const { LAUNCH, APP_URL } = require('./env');
+const { openPage } = require('./open-page');
 const { chromium } = require('playwright');
 const { mockSupabase, signedIn } = require('./auth-mock');
 const APP = APP_URL;
@@ -96,7 +97,7 @@ const api = p => p.route(/onrender\.com\//, r => r.fulfill({ status: 200, conten
 
   console.log('== choose one later, on the Profile page');
   const profile = async (opts) => { const r = await shown(opts, { full_name: 'Ama Mensah' });
-    await r.p.locator('aside nav button', { hasText: 'Profile' }).click(); await r.p.waitForTimeout(800); return r.p; };
+    await openPage(r.p, 'Profile'); await r.p.waitForTimeout(800); return r.p; };
   { const p = await profile({ username: null });
     const card = p.locator('[data-testid=username-card]');
     pass(await card.count() === 1 && await p.locator('#profile-username').isVisible(), 'no username yet: Profile offers to choose one');

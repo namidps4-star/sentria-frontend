@@ -1,5 +1,6 @@
 // Severity tags (solid red / amber in every theme), onboarding step 1, and the restyled Calendar, Sites, Report, Settings.
 const { LAUNCH, APP_URL } = require('./env');
+const { openPage } = require('./open-page');
 const { chromium } = require('playwright'); const { signedIn } = require('./auth-mock');
 let fails = 0; const pass = (ok, l) => { fails += !ok; console.log(`   ${ok ? 'PASS' : 'FAIL'} ${l}`); };
 const deps = ['pharmacie', 'clinique-hopital', 'laboratoire'];
@@ -16,7 +17,7 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     await p.route(/onrender\.com\//, r => { const u = r.request().url(); r.fulfill({ status: 200, contentType: 'application/json', body: /\/alerts/.test(u) ? JSON.stringify(data) : /\/recommendations/.test(u) ? JSON.stringify({ recommendations: recs }) : '{"recommendations":[],"assignments":[],"contractors":[]}' }); });
     await p.addInitScript(({ ls }) => { if (!sessionStorage.x) { sessionStorage.x = 1; localStorage.clear(); Object.entries(ls).forEach(([k, v]) => localStorage.setItem(k, v)); } }, { ls: { ...LS, sentria_theme: theme, ...ls } });
     await signedIn(p, 'u', 'ama@pharma.bj', { plan: 'business', meta: { full_name: name } }); await p.goto(APP_URL); await p.waitForTimeout(1800); return p; };
-  const go = async (p, label) => { if ((p.viewportSize() || {}).width < 1024) { await p.getByRole('button', { name: /menu/i }).first().click(); await p.waitForTimeout(300); } await p.locator('aside nav button', { hasText: label }).click(); await p.waitForTimeout(1300); };
+  const go = async (p, label) => { if ((p.viewportSize() || {}).width < 1024) { await p.getByRole('button', { name: /menu/i }).first().click(); await p.waitForTimeout(300); } await openPage(p, label); await p.waitForTimeout(1300); };
   const style = (loc) => loc.evaluate(e => { const s = getComputedStyle(e); return { bg: s.backgroundColor, fg: s.color }; });
 
   console.log('== severity tags');

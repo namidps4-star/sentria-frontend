@@ -11,6 +11,7 @@
 // 390 px; light and dark both render. Screenshots go to tests/e2e/shots.
 const { chromium } = require('playwright');
 const { LAUNCH, APP_URL } = require('./env');
+const { openPage } = require('./open-page');
 const { signedIn } = require('./auth-mock');
 let fails = 0;
 const pass = (ok, l) => { fails += !ok; console.log(`   ${ok ? 'PASS' : 'FAIL'} ${l}`); };
@@ -65,7 +66,7 @@ function leftovers() {
   };
   const go = async (p, label, phone) => {
     if (phone) { await p.getByRole('button', { name: /open.*(menu|navigation)/i }).first().click(); await p.waitForTimeout(400); }
-    await p.locator('aside nav button').filter({ hasText: new RegExp('^' + label + '$') }).locator('visible=true').first().click();
+    await openPage(p, label);
   };
 
   console.log('== every page rises: marked, in order, once, and clean afterwards');

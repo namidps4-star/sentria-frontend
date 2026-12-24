@@ -262,7 +262,7 @@ export function PricingView() {
   return (
     // Negative margins: the page fills the whole content box, padding
     // included, instead of leaving a strip of the box around it.
-    <div className="-m-4 min-h-[calc(100%+2rem)] bg-canvas px-4 py-10 text-foreground lg:-m-8 lg:min-h-[calc(100%+4rem)] lg:px-10 lg:py-14">
+    <div className="-mx-4 -mb-4 min-h-full bg-canvas px-4 pb-10 pt-5 text-foreground lg:-mx-8 lg:-mb-8 lg:px-10 lg:pb-14 lg:pt-6">
       <div className="mx-auto flex max-w-7xl flex-col gap-10">
         {/* Header */}
         <header className="t-enter flex flex-col items-center text-center" style={enterAt(0)}>

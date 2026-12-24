@@ -9,6 +9,7 @@ const path = require('path');
 const ts = require(path.join(__dirname, '..', '..', 'node_modules', 'typescript'));
 const { chromium } = require('playwright');
 const { LAUNCH, APP_URL } = require('./env');
+const { openPage } = require('./open-page');
 const { signedIn } = require('./auth-mock');
 const { PLANS_ANSWER } = require('./plans-fixture');
 let fails = 0;
@@ -72,7 +73,7 @@ async function open(browser, { answer = PLANS_ANSWER, down = false, theme = 'lig
   await signedIn(p, 'u', 'a@b.c', { plan });
   await p.goto(APP_URL); await p.waitForTimeout(1800);
   if (width < 768) { await p.getByRole('button', { name: /open.*(menu|navigation)/i }).first().click().catch(() => {}); await p.waitForTimeout(300); }
-  await p.locator('aside nav button').filter({ hasText: /^(Subscription|Abonnement)$/ }).locator('visible=true').first().click(); await p.waitForTimeout(900);
+  await openPage(p, /^(Subscription|Abonnement)$/); await p.waitForTimeout(900);
   return { ctx, p, errs };
 }
 const section = p => p.locator('[data-capabilities]');

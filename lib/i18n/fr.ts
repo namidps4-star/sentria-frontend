@@ -64,6 +64,9 @@ export const fr = {
   "nav.calendar": "Calendrier",
   "nav.sites": "Sites",
   "nav.contractors": "Intervenants",
+  "nav.orders": "Commandes",
+  "tab.orders": "À commander",
+  "tab.settings": "Général",
   "nav.wholesalers": "Grossistes",
   "nav.receiving": "Réception",
   "nav.tracking": "Suivi",
@@ -128,8 +131,10 @@ export const fr = {
 
   "view.contractors.title": "Intervenants",
   "view.contractors.subtitle": "Qui est disponible, et qui fait quoi",
+  "view.orders.title": "À commander",
+  "view.orders.subtitle": "Combien de boîtes, et pourquoi",
   "view.wholesalers.title": "Grossistes",
-  "view.wholesalers.subtitle": "Qui vous livre, et en combien de temps",
+  "view.wholesalers.subtitle": "Où vous commandez, en un clic",
   "view.receiving.title": "Contrôle de réception",
   "view.receiving.subtitle": "Ne vérifiez que les lignes qui semblent fausses",
 

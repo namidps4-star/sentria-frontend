@@ -1,6 +1,7 @@
 // The goods-receiving check (PH-RECEIVE): upload, the board, ticking, a typed date, the grid and
 // one-by-one views, the CSV, what is kept after a refresh, the refusals, French, dark and 390 px.
 const { LAUNCH, APP_URL } = require('./env');
+const { openPage } = require('./open-page');
 const { chromium } = require('playwright');
 const { signedIn } = require('./auth-mock');
 let fails = 0;
@@ -50,7 +51,7 @@ const LS = { sentria_language: 'en', sentria_onboarded: 'true', sentria_company_
     await p.addInitScript(ls => { if (!sessionStorage.x) { sessionStorage.x = 1; localStorage.clear(); Object.entries(ls).forEach(([k, v]) => localStorage.setItem(k, v)); } }, { ...LS, sentria_theme: theme, sentria_language: lang });
     await signedIn(p, 'u', 'a@b.c', { plan }); await p.goto(APP_URL); await p.waitForTimeout(1800);
     if (vw < 1024) { await p.getByRole('button', { name: /menu/i }).first().click(); await p.waitForTimeout(300); }
-    await p.locator('aside nav button', { hasText: lang === 'fr' ? 'Réception' : 'Receiving check' }).click(); await p.waitForTimeout(900);
+    await openPage(p, lang === 'fr' ? 'Réception' : 'Receiving check'); await p.waitForTimeout(900);
     if (upload) { await p.getByTestId('receiving-file').setInputFiles(FILE); await p.waitForTimeout(900); }
     return p;
   };
@@ -81,7 +82,7 @@ const LS = { sentria_language: 'en', sentria_onboarded: 'true', sentria_company_
 
   console.log('== the sidebar count');
   const count = () => p.getByTestId('receiving-count').innerText().then(t => t.trim()).catch(() => null);
-  pass(await count() === '10', 'the Receiving check row counts the ten rows still to look at');
+  pass(await count() === '10', 'the Orders row counts the ten rows of the Receiving check still to look at');
 
   console.log('== turning the list into alerts');
   pass(await p.getByTestId('receiving-raise').isVisible(), 'the offer shows right after the file is checked, and says expired rows may text');
@@ -111,7 +112,7 @@ const LS = { sentria_language: 'en', sentria_onboarded: 'true', sentria_company_
 
   console.log('== what is kept');
   await p.reload(); await p.waitForTimeout(1800);
-  await p.locator('aside nav button', { hasText: 'Receiving check' }).click(); await p.waitForTimeout(900);
+  await openPage(p, 'Receiving check'); await p.waitForTimeout(900);
   pass(await p.getByTestId('receiving-card').count() === 10 && /2 of 10 checked/.test(await progress(p)), 'after a refresh the list and the ticks are still there');
   pass(p._calls.filter(c => c.startsWith('POST /receiving/check')).length === 1, 'and nothing is sent again');
   pass(await count() === '8' && (await p.getByTestId('receiving-raised').innerText()).includes('3 alerts created') && await p.getByTestId('receiving-raise').count() === 0, 'the sidebar count, and that the alerts were created, are remembered; the offer does not come back');
@@ -174,7 +175,7 @@ const LS = { sentria_language: 'en', sentria_onboarded: 'true', sentria_company_
   p = await open({ upload: false });
   await p.evaluate(({ items }) => { localStorage.setItem('sentria_receiving', JSON.stringify({ name: 'old.csv', at: 1, ticks: {}, list: { rows: 100, flagged: items.length, clean: 90, items } })); }, { items: ITEMS.map(i => ({ id: i.id, row: i.row, flag: i.flag, product: i.product, batch: i.batch, expiry: i.expiry, dates: i.dates, daysExpired: i.days_expired, value: i.value, currency: i.currency, message: i.message, action: i.action })) });
   await p.reload(); await p.waitForTimeout(1500);
-  await p.locator('aside nav button', { hasText: 'Receiving check' }).click(); await p.waitForTimeout(700);
+  await openPage(p, 'Receiving check'); await p.waitForTimeout(700);
   await p.getByTestId('receiving-mode-grid').click(); await p.waitForTimeout(300);
   pass(await p.getByTestId('receiving-row').count() === 10 && await p.getByTestId('receiving-grid-all').count() === 0, 'without a table the grid shows the flagged rows and no All switch');
   await p.context().close();

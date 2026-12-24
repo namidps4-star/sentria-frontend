@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
 const { LAUNCH, APP_URL } = require('./env');
+const { openPage } = require('./open-page');
 const { signedIn, mockSupabase } = require('./auth-mock');
 let fails = 0;
 const pass = (ok, l) => { fails += !ok; console.log(`   ${ok ? 'PASS' : 'FAIL'} ${l}`); };
@@ -36,7 +37,7 @@ const GREEN = 'rgb(15, 46, 31)'; // --brand-deep
       { sentria_onboarded: 'true', sentria_company_name: 'Acme', sentria_sector: 'industry', sentria_sectors: '["industry"]', sentria_language: 'en', sentria_theme: theme });
     await signedIn(p, 'u-1', 'a@b.c', { plan: 'business' });
     await p.goto(APP_URL); await p.waitForTimeout(2000);
-    await p.locator('aside nav button').filter({ hasText: /^Subscription$/ }).locator('visible=true').first().click(); await p.waitForTimeout(900);
+    await openPage(p, 'Subscription'); await p.waitForTimeout(900);
     return { p, ctx };
   };
   const colours = p => p.evaluate(() => {

@@ -1,5 +1,6 @@
 // Plans: pricing page (currency, trial, full background), onboarding rules, upload rules.
 const { LAUNCH, APP_URL } = require('./env');
+const { openPage } = require('./open-page');
 const { chromium } = require('playwright');
 const { signedIn } = require('./auth-mock');
 const APP = APP_URL;
@@ -25,7 +26,7 @@ const text = p => p.evaluate(() => document.body.innerText);
     await p.goto(APP); await p.waitForTimeout(1800); return p;
   };
   const ONB = { sentria_onboarded: 'true', sentria_company_name: 'Pharmacie A' };
-  const goPricing = async p => { await p.locator('aside nav button', { hasText: /Pricing|Plans|Subscription|Tarifs|Abonnement/ }).first().click(); await p.waitForTimeout(800); };
+  const goPricing = async p => { await openPage(p, /^(Subscription|Abonnement)$/); await p.waitForTimeout(800); };
 
   console.log('== pricing page');
   { const p = await open({ ls: { ...ONB, sentria_country: 'BJ', sentria_sector: 'health', sentria_sectors: '["health"]', sentria_business_type: 'pharmacie' }, trialEndsAt: soon });
@@ -38,8 +39,8 @@ const text = p => p.evaluate(() => document.body.innerText);
     const soonOn = async key => /\bsoon\b/i.test(await p.getByTestId('ml-feature-' + key).innerText());
     pass(!(await soonOn('ml')) && !(await soonOn('anomaly_detection')), 'built features (lead times, anomaly detection) carry no "Soon"');
     pass(await soonOn('seasonal_advice') && await soonOn('demand_forecast'), 'only seasonal advice and the demand forecast are "Soon", as the API says');
-    const cover = await p.evaluate(() => { const m = document.querySelector('main').getBoundingClientRect(); const v = document.querySelector('main > div').getBoundingClientRect(); const mh = document.querySelector('main').clientHeight; return { dl: Math.round(v.left - m.left), dr: Math.round(m.right - v.right), dt: Math.round(v.top - m.top), tall: v.height >= mh - 1 }; });
-    pass(cover.dl === 0 && cover.dr === 0 && cover.dt === 0 && cover.tall, 'background covers the whole box, no strip around: ' + JSON.stringify(cover));
+    const cover = await p.evaluate(() => { const m = document.querySelector('main').getBoundingClientRect(); const v = document.querySelector('main > div').getBoundingClientRect(); const mh = document.querySelector('main').clientHeight; const bg = (e) => { while (e && /^(transparent|rgba\(0, 0, 0, 0\))$/.test(getComputedStyle(e).backgroundColor)) e = e.parentElement; return getComputedStyle(e).backgroundColor; }; return { strip: bg(document.querySelector('main')) === bg(document.querySelector('main > div')) /* the tabs stand on the same ground */, dl: Math.round(v.left - m.left), dr: Math.round(m.right - v.right), dt: Math.round(v.top - m.top), tall: v.height >= mh - 1 }; });
+    pass(cover.dl === 0 && cover.dr === 0 && cover.strip && cover.tall, 'background covers the whole box, no strip around: ' + JSON.stringify(cover));
     await p.screenshot({ path: 'pricing-1440.png' });
     await p.evaluate(() => document.querySelector('main').scrollTo(0, 99999)); await p.waitForTimeout(200);
     const bottom = await p.evaluate(() => { const m = document.querySelector('main').getBoundingClientRect(); const v = document.querySelector('main > div').getBoundingClientRect(); return Math.round(m.bottom - v.bottom); });

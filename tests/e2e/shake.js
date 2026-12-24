@@ -27,7 +27,7 @@ const ONB = { sentria_onboarded: 'true', sentria_company_name: 'Acme', sentria_s
     await p.locator('aside nav button').locator('visible=true').nth(page).click(); await p.waitForTimeout(900);
     return { p, ctx };
   };
-  const SITES = 3, SETTINGS = 9;
+  const SITES = 3, SETTINGS = 7;
   const openAddSite = async p => { await p.getByRole('button', { name: /Create my first site|Créer mon premier site/ }).first().click(); await p.waitForTimeout(500); };
   const createBtn = p => p.getByRole('button', { name: /^(Create the site|Créer le site)$/ });
   const nameBox = p => p.locator('input[placeholder="e.g. Lyon plant"], input[placeholder="Ex. Usine Lyon"]');

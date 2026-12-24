@@ -142,7 +142,6 @@ import {
 import { rankForDispatch } from "@/lib/dispatch"
 import { CostTap } from "./cost-tap"
 import { DispatchPanel } from "./dispatch-panel"
-import { WholesalerAdvice } from "./wholesaler-advice"
 import { SupplierActions } from "./supplier-actions"
 import { supplierFromParams, type Supplier } from "@/lib/supplier"
 import { SectorTag } from "./sector-tag"
@@ -4562,14 +4561,6 @@ export function DashboardView({
 
               <SupplierActions supplier={supplierFromParams(expandedAlert.params)} tone="dark" className="mt-3" />
 
-              <WholesalerAdvice
-                alertKey={expandedAlert.alert_key}
-                params={expandedAlert.params}
-                department={expandedAlert.business_type}
-                onSetup={onNavigate ? () => onNavigate("wholesalers") : undefined}
-                className="mt-3"
-              />
-
               <p className="mt-3 px-1 text-xs leading-5 text-sidebar-foreground/55">
                 {expandedRecommendation
                   ? getRecommendationContext(expandedRecommendation, tx)
@@ -4823,21 +4814,6 @@ export function DashboardView({
                   </div>
                 </li>
               </ol>
-
-              <WholesalerAdvice
-                alertKey={selectedRecommendation.alert_key}
-                params={popupAlertFor(selectedRecommendation)?.params}
-                department={selectedRecommendation.business_type}
-                onSetup={
-                  onNavigate
-                    ? () => {
-                        closePopup()
-                        onNavigate("wholesalers")
-                      }
-                    : undefined
-                }
-                tone="light"
-              />
 
               <div className="rounded-2xl border border-border bg-sidebar p-5 text-sidebar-foreground">
                 <div className="flex items-start gap-3">

@@ -10,7 +10,7 @@ const pass = (ok, l) => { fails += !ok; console.log(`   ${ok ? 'PASS' : 'FAIL'} 
 
 const OTHERS = ['Togo', 'Ghana', 'Nigeria', 'Cameroon', 'DR Congo', 'Tanzania', 'Morocco', 'France', 'United Kingdom', 'United States', 'Brazil', 'Another country',
   'Cameroun', 'RD Congo', 'Maroc', 'Royaume-Uni', 'États-Unis', 'Brésil', 'Autre pays'];
-const SETTINGS = 9;
+const SETTINGS = 7; // after Report: Subscription and Profile are tabs of Settings
 const ONB = { sentria_onboarded: 'true', sentria_company_name: 'Acme', sentria_sector: 'industry', sentria_sectors: '["industry"]' };
 
 (async () => {

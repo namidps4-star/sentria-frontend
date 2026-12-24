@@ -30,6 +30,8 @@ export type Wholesaler = {
   days: DayFlags
   /** Distance from the pharmacy in km, as the pharmacy typed it, or null. */
   km: number | null
+  /** Its website (https), or null. SentrIA only opens it: no login is asked or kept. */
+  site: string | null
 }
 
 export const MAX_WHOLESALERS = 10
@@ -51,8 +53,26 @@ export function newWholesaler(): Wholesaler {
     after: 1,
     days: [...DEFAULT_DAYS] as DayFlags,
     km: null,
+    site: null,
   }
 }
+
+/** A typed or pasted address as a safe https link, or null. A login inside the address is dropped, and so is what follows
+ *  the path: it can hold a session. */
+export function cleanSite(typed: unknown): string | null {
+  if (typeof typed !== "string" || !typed.trim() || typed.length > 300) return null
+  const text = typed.trim()
+  try {
+    const url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `https://${text}`)
+    if (!/^https?:$/.test(url.protocol) || !/^[^.]+(\.[^.]+)+$/.test(url.hostname)) return null
+    return `https://${url.host}${url.pathname === "/" ? "" : url.pathname}`
+  } catch {
+    return null
+  }
+}
+
+/** The link as a person reads it. */
+export const siteName = (site: string) => site.replace(/^https:\/\/(www\.)?/, "")
 
 function clampDays(n: unknown, fallback: number): number {
   const v = typeof n === "number" && Number.isFinite(n) ? Math.round(n) : fallback
@@ -82,6 +102,7 @@ function parseOne(raw: unknown): Wholesaler | null {
     after: cutoff === null ? before : Math.max(clampDays(r.after, before + 1), before),
     days,
     km: typeof r.km === "number" && Number.isFinite(r.km) && r.km >= 0 && r.km <= MAX_KM ? Math.round(r.km * 10) / 10 : null,
+    site: cleanSite(r.site),
   }
 }
 

@@ -4,6 +4,7 @@
 //   E2E_API=http://localhost:8000 sends the calls to a running backend instead of the stand-in below.
 const fs = require('fs'), os = require('os'), path = require('path');
 const { LAUNCH, APP_URL } = require('./env');
+const { openPage } = require('./open-page');
 const { chromium } = require('playwright');
 const { signedIn } = require('./auth-mock');
 const W = require('zxing-wasm/writer'), R = require('zxing-wasm/reader');
@@ -94,7 +95,7 @@ function standIn() {
     await p.addInitScript(ls => { if (location.pathname === '/' && !sessionStorage.x) { sessionStorage.x = 1; Object.entries(ls).forEach(([k, v]) => localStorage.setItem(k, v)); } }, { sentria_language: lang, sentria_theme: theme, sentria_onboarded: 'true', sentria_company_name: 'Atlantis', sentria_sector: 'health', sentria_sectors: '["health"]', sentria_business_type: 'pharmacie' });
     await signedIn(p, 'u', 'a@b.c', { plan: 'pro' }); await p.goto(APP_URL); await p.waitForTimeout(1500);
     if (vw < 1024) { await p.getByRole('button', { name: /menu/i }).first().click(); await p.waitForTimeout(300); }
-    await p.locator('aside nav button', { hasText: lang === 'fr' ? 'Réception' : 'Receiving check' }).click(); await p.waitForTimeout(700);
+    await openPage(p, lang === 'fr' ? 'Réception' : 'Receiving check'); await p.waitForTimeout(700);
     return p;
   };
   const phoneAt = async (url, { browser = mobile, theme = 'light', locale = 'en-US' } = {}) => {

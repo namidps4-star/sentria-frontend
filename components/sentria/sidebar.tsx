@@ -11,6 +11,7 @@ import { SentriaStatus } from "./sentria-status"
 import { SupportDialog } from "./support-dialog"
 import { useT, useTx, type MessageKey } from "@/lib/i18n"
 import { readSectors } from "@/lib/activities"
+import { firstOf, labelOf, rowOf } from "@/lib/nav-groups"
 import { PLAN_NAMES, PLAN_UPDATED_EVENT, readAccountPlan, type PlanId } from "@/lib/plans"
 import { useReceivingLeft } from "@/lib/use-receiving-left"
 import { useSites } from "@/lib/sites"
@@ -24,14 +25,11 @@ import {
   Factory,
   Sparkles,
   FileBarChart,
-  CreditCard,
-  User,
   Settings,
   ChevronLeft,
   ChevronRight,
   Bot,
-  Truck,
-  ClipboardCheck,
+  ShoppingCart,
   UsersRound,
   LogOut,
   MessageSquare,
@@ -119,15 +117,9 @@ const sections: {
         icon: UsersRound,
       },
       {
-        id: "wholesalers",
-        label: "nav.wholesalers",
-        icon: Truck,
-        sector: "health",
-      },
-      {
-        id: "receiving",
-        label: "nav.receiving",
-        icon: ClipboardCheck,
+        id: "orders",
+        label: "nav.orders",
+        icon: ShoppingCart,
         sector: "health",
       },
     ],
@@ -151,16 +143,6 @@ const sections: {
   {
     title: "sidebar.section.studio",
     items: [
-      {
-        id: "pricing",
-        label: "nav.pricing",
-        icon: CreditCard,
-      },
-      {
-        id: "profile",
-        label: "nav.profile",
-        icon: User,
-      },
       {
         id: "settings",
         label: "nav.settings",
@@ -237,8 +219,9 @@ export function Sidebar({
     setSupportOpen(false)
     supportButton.current?.focus()
   }, [])
+  const inTab = labelOf(active)
   const here = [...sections.flatMap((section) => section.items), { id: "admin", label: "nav.admin" } satisfies Pick<SidebarItem, "id" | "label">].find(
-    (item) => item.id === active
+    (item) => item.id === rowOf(active)
   )
 
   /* The sectors the account selected (read after mount: they live in
@@ -259,7 +242,7 @@ export function Sidebar({
   const shown: typeof sections = sections.map((section) => ({
     ...section,
     // An employee works on the one site the boss gave them: no Sites page.
-    items: section.items.filter((item) => !(employee && item.id === "sites") && (!item.sector || sectors.includes(item.sector) || item.id === active)),
+    items: section.items.filter((item) => !(employee && item.id === "sites") && (!item.sector || sectors.includes(item.sector) || item.id === rowOf(active))),
   }))
 
   const visibleSections: typeof sections = isAdmin
@@ -395,7 +378,7 @@ export function Sidebar({
 
                 <div className="flex min-h-0 shrink flex-col gap-1 [@media(min-height:701px)_and_(max-height:820px)]:gap-0.5 [@media(max-height:700px)]:gap-px">
                   {section.items.map((item) => {
-                    const isActive = active === item.id
+                    const isActive = rowOf(active) === item.id
                     const Icon = item.icon
 
                     return (
@@ -404,7 +387,7 @@ export function Sidebar({
                         type="button"
                         data-nav={item.id}
                         onClick={() => {
-                          onNavigate(item.id)
+                          onNavigate(firstOf(item.id))
                           onClose()
                         }}
                         aria-current={isActive ? "page" : undefined}
@@ -462,8 +445,8 @@ export function Sidebar({
                           </span>
                         )}
 
-                        {/* RECEIVING CHECK: rows still to look at */}
-                        {item.id === "receiving" && receivingLeft > 0 && (
+                        {/* ORDERS: rows of the receiving check still to look at */}
+                        {item.id === "orders" && receivingLeft > 0 && (
                           <span
                             data-testid="receiving-count"
                             aria-label={tx(`${receivingLeft} à vérifier`, `${receivingLeft} to check`)}
@@ -627,7 +610,7 @@ export function Sidebar({
       <SupportDialog
         open={supportOpen}
         page={active}
-        pageLabel={here ? t(here.label) : active}
+        pageLabel={inTab ? t(inTab) : here ? t(here.label) : active}
         onClose={closeSupport}
         onStartTour={onStartTour ? () => { closeSupport(); onClose(); onStartTour() } : undefined}
         onAskRobo={onAskRobo ? () => { closeSupport(); onClose(); onAskRobo() } : undefined}

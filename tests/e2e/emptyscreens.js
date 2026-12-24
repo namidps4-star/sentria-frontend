@@ -5,6 +5,7 @@
 //  - The CSP header is report-only, names the hosts the app uses, and a full pass over the screens raises no
 //    violation, so it can be made enforcing later without breaking a screen.
 const { LAUNCH, APP_URL } = require('./env');
+const { everyPage, openOne } = require('./open-page');
 const { chromium } = require('playwright');
 const { signedIn } = require('./auth-mock');
 let fails = 0;
@@ -50,15 +51,16 @@ async function open(browser, { lang = 'en', freshness = [], width = 1440 } = {})
   for (const lang of ['en', 'fr']) {
     console.log(`== a new account, ${lang}`);
     const { p, errs } = await open(b, { lang });
-    const names = await p.evaluate(() => [...document.querySelectorAll('aside nav button')].map((x) => x.innerText.trim()).filter(Boolean));
-    pass(names.length >= 10, `${names.length} screens in the sidebar`);
+    const names = await everyPage(p);
+    pass(names.length >= 10, `${names.length} screens, from the sidebar and its tabs`);
     const thin = [];
-    for (const n of names) {
-      await p.locator('aside nav button', { hasText: n }).first().click({ force: true }).catch(() => {});
+    for (const page of names) {
+      const n = page.name;
+      await openOne(p, page);
       await p.waitForTimeout(700);
       const t = await p.evaluate(() => (document.querySelector('main')?.innerText || '').replace(/\s+/g, ' ').trim());
       if (t.length < 60) thin.push(`${n} (${t.length})`);
-      if (/^(Suivi|Tracking)$/.test(n)) {
+      if (n === 'tracking') {
         const no = /Pas encore de donn|No data yet/.test(t);
         const lie = /sous contr|under control/i.test(t);
         pass(no && !lie, `Tracking: ${no ? 'says no data yet' : 'does not say no data yet'}${lie ? ', and claims all is under control' : ''}`);

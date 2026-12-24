@@ -9,8 +9,8 @@ let fails = 0;
 const pass = (ok, l) => { fails += !ok; console.log(`   ${ok ? 'PASS' : 'FAIL'} ${l}`); };
 
 // Sidebar position, so the French labels do not matter.
-// A health account has one more row in the sidebar, Wholesalers, after Field team.
-const PAGES = [['Dashboard', 0], ['Tracking', 1], ['Calendar', 2], ['Field team', 4], ['Ask SentrIA', 5], ['Profile', 8]];
+// A health account has one more row in the sidebar, Orders, after Field team. Profile is a tab of Settings.
+const PAGES = [['Dashboard', 0], ['Tracking', 1], ['Calendar', 2], ['Field team', 4], ['Ask SentrIA', 5], ['Profile', 7]];
 const REC = { equipment: 'Doliprane', sector: 'health', business_type: 'pharmacie', severity: 'CRITICAL', date: new Date().toISOString(), message: 'MSG Doliprane', alert_key: 'health.stock.low', recommended_action: 'ACT Doliprane', action_category: 'stock', confidence: 0.8, risk_score: null };
 const tag = p => p.locator('[data-testid="sector-tag"]').locator('visible=true');
 const oldBadges = p => p.evaluate(() => [...document.querySelectorAll('span.rounded-full')]
@@ -37,9 +37,10 @@ const oldBadges = p => p.evaluate(() => [...document.querySelectorAll('span.roun
   };
   const go = async (p, name, vw = 1440) => {
     const base = PAGES.find(x => x[0] === name)[1];
-    const index = base + (base > 4 && (p._sectors || []).includes('health') ? 2 : 0); // health has two more rows: Wholesalers and Receiving check
+    const index = base + (base > 4 && (p._sectors || []).includes('health') ? 1 : 0); // health has one more row: Orders
     if (vw < 768) { await p.getByRole('button', { name: /open.*(menu|navigation)|ouvrir.*(menu|navigation)/i }).first().click().catch(() => {}); await p.waitForTimeout(300); }
     await p.locator('aside nav button').locator('visible=true').nth(index).click();
+    if (name === 'Profile') { await p.waitForTimeout(200); await p.locator('[data-testid=view-tabs] [data-tab=profile]').click(); }
     await p.waitForTimeout(900);
   };
   const accent = p => p.evaluate(() => { const e = document.createElement('i'); e.style.background = 'var(--accent)'; document.body.appendChild(e); const c = getComputedStyle(e).backgroundColor; e.remove(); return c; });

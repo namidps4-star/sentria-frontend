@@ -4,6 +4,7 @@
 // (API down) the bundled defaults apply.
 const { chromium } = require('playwright');
 const { LAUNCH, APP_URL } = require('./env');
+const { openPage } = require('./open-page');
 const { signedIn } = require('./auth-mock');
 let fails = 0;
 const pass = (ok, l) => { fails += !ok; console.log(`   ${ok ? 'PASS' : 'FAIL'} ${l}`); };
@@ -42,12 +43,12 @@ const TABLE = {
     if (vw < 768) { await p.getByRole('button', { name: /open.*(menu|navigation)/i }).first().click(); await p.waitForTimeout(400); }
     return { p, ctx };
   };
-  const go = async (p, re) => { await p.locator('aside nav button, nav button').filter({ hasText: re }).locator('visible=true').first().click(); await p.waitForTimeout(800); };
+  const go = async (p, re) => { await openPage(p, re); await p.waitForTimeout(800); };
 
   console.log('== the API answers with changed numbers');
   { const { p, ctx } = await open({ plans: TABLE });
     pass(p._asked >= 1, 'the app asked GET /plans after sign-in');
-    await go(p, /Pricing|Plans|Subscription/); const t = await text(p);
+    await go(p, /^Subscription$/); const t = await text(p);
     pass(/7 questions\/month/.test(t), 'pricing: Découverte shows 7 questions/month (was 20)');
     pass(/14-day history/.test(t), 'pricing: 14-day history (was 30)');
     pass(/6 sites · 12 users/.test(t), 'pricing: Business shows 6 sites · 12 users (was 3 · 10)');
@@ -72,7 +73,7 @@ const TABLE = {
 
   console.log('== API unreachable: the defaults');
   { const { p, ctx } = await open({ plans: null });
-    await go(p, /Pricing|Plans|Subscription/); const t = await text(p);
+    await go(p, /^Subscription$/); const t = await text(p);
     pass(/20 questions\/month/.test(t) && /3 sites · 10 users/.test(t), 'pricing shows the bundled numbers (20 questions, 3 sites · 10 users)');
     pass(p._errors.length === 0, 'no page errors');
     await ctx.close(); }
@@ -80,16 +81,16 @@ const TABLE = {
   console.log('== a malformed answer is ignored');
   { const bad = { ...TABLE, entitlements: { ...TABLE.entitlements, pro: { sectors: 'many' } } };
     const { p, ctx } = await open({ plans: bad });
-    await go(p, /Pricing|Plans|Subscription/); const t = await text(p);
+    await go(p, /^Subscription$/); const t = await text(p);
     pass(/20 questions\/month/.test(t) && !/7 questions\/month/.test(t), 'nothing applied; the defaults stay');
     await ctx.close(); }
 
   console.log('== dark and phone');
   { const { p, ctx } = await open({ plans: TABLE, theme: 'dark' });
-    await go(p, /Pricing|Plans|Subscription/);
+    await go(p, /^Subscription$/);
     pass(/7 questions\/month/.test(await text(p)), 'dark: changed numbers shown'); await p.screenshot({ path: 'ptier-dark.png' }); await ctx.close(); }
   { const { p, ctx } = await open({ plans: TABLE, vw: 390 });
-    await go(p, /Pricing|Plans|Subscription/);
+    await go(p, /^Subscription$/);
     pass(/7 questions\/month/.test(await text(p)), '390 px: changed numbers shown');
     pass(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no sideways page scroll');
     await p.screenshot({ path: 'ptier-390.png' }); await ctx.close(); }

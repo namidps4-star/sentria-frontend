@@ -1,7 +1,6 @@
 "use client"
 
 import { SeverityTag } from "./status-tag"
-import { WholesalerAdvice } from "./wholesaler-advice"
 import type { AlertParams } from "@/lib/value-at-risk"
 import { useState } from "react"
 import {
@@ -556,12 +555,6 @@ export function RecommendationsPanel({
               {px(IMPACT_HINT[top.action_category] ?? IMPACT_HINT.other)}
             </p>
 
-            <WholesalerAdvice
-              alertKey={top.alert_key}
-              params={paramsOf(top)}
-              department={top.business_type}
-              className="mt-3"
-            />
           </div>
 
           <div className="mt-4">
@@ -638,13 +631,6 @@ export function RecommendationsPanel({
                       <span>{rec.recommended_action}</span>
                     </p>
 
-                    <WholesalerAdvice
-                      tone="light"
-                      alertKey={rec.alert_key}
-                      params={paramsOf(rec)}
-                      department={rec.business_type}
-                      className="mt-2"
-                    />
                   </div>
 
                   <div className="col-span-2 flex shrink-0 items-center gap-1.5 sm:col-span-1">

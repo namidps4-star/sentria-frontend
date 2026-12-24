@@ -4,6 +4,7 @@
 // Profile must still show the same count.
 const { chromium } = require('playwright');
 const { LAUNCH, APP_URL } = require('./env');
+const { openPage } = require('./open-page');
 const { signedIn } = require('./auth-mock');
 
 let fails = 0;
@@ -68,7 +69,7 @@ async function upload(name, before, after, checks) {
   await p.locator('aside nav button', { hasText: 'Report' }).click();
   await p.waitForTimeout(1500);
   const report = (await p.getByTestId('briefing').innerText()).replace(/\s+/g, ' ');
-  await p.locator('aside nav button', { hasText: 'Profile' }).click();
+  await openPage(p, 'Profile');
   await p.waitForTimeout(1200);
   const profile = (await p.locator('body').innerText()).replace(/\s+/g, ' ');
 

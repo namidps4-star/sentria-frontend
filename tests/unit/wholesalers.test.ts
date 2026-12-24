@@ -9,6 +9,7 @@ import {
   stockDaysFromAlert,
   type DayFlags,
   type Wholesaler,
+  cleanSite,
 } from "@/lib/wholesalers"
 
 const MON_TO_SAT: DayFlags = [true, true, true, true, true, true, false]
@@ -20,7 +21,7 @@ const make = (over: Partial<Wholesaler> = {}): Wholesaler => ({
   before: 0,
   after: 1,
   days: MON_TO_SAT,
-  km: null,
+  km: null, site: null,
   ...over,
 })
 
@@ -134,5 +135,15 @@ describe("stockDaysFromAlert", () => {
     expect(stockDaysFromAlert("health.stock.low", {})).toBeNull()
     expect(stockDaysFromAlert("health.stock.low", { stock_days_left: -1 })).toBeNull()
     expect(stockDaysFromAlert("health.stock.low", { stock_days_left: "3" })).toBeNull()
+  })
+})
+
+describe("cleanSite", () => {
+  it("keeps a plain https link, without a login or a session", () => {
+    expect(cleanSite(" www.example.com ")).toBe("https://www.example.com")
+    expect(cleanSite("http://ama:secret@example.com/shop?session=1#x")).toBe("https://example.com/shop")
+  })
+  it("refuses what is not a website", () => {
+    for (const bad of ["", "javascript:alert(1)", "javascript://example.com/%0aalert(1)", "data:text/html,x", "wholesaler", "two words.com x", null, 7]) expect(cleanSite(bad)).toBeNull()
   })
 })

@@ -3,6 +3,7 @@
 // account still wins, so a change made on another device shows up.
 const { chromium } = require('playwright');
 const { LAUNCH, APP_URL } = require('./env');
+const { openPage } = require('./open-page');
 const { mockSupabase, session, STORAGE_KEY } = require('./auth-mock');
 let fails = 0;
 const pass = (ok, l) => { fails += !ok; console.log(`   ${ok ? 'PASS' : 'FAIL'} ${l}`); };
@@ -23,7 +24,7 @@ const OTHER = [{ id: 'z', name: 'From another device', cutoff: null, before: 1, 
     await p.goto(APP_URL); await p.waitForTimeout(3500);
     return { p, ctx, db };
   };
-  const goPage = async p => { await p.locator('aside nav button', { hasText: /^Wholesalers$/ }).click(); await p.waitForTimeout(800); };
+  const goPage = async p => { await openPage(p, 'Wholesalers'); await p.waitForTimeout(800); };
   // One list per department; an account with no department saved keeps it under the pharmacy.
   const server = db => { const v = JSON.parse(db.accounts[UID].profile.sentria_wholesalers || '[]'); return Array.isArray(v) ? v : (v.pharmacie || []); };
 

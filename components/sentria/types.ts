@@ -9,6 +9,7 @@ export type ViewKey =
   | "settings"
   | "report"
   | "contractors"
+  | "orders"
   | "wholesalers"
   | "receiving"
   | "admin"

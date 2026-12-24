@@ -1,6 +1,7 @@
 // F-REPORT: the Report page shows this week in the numbers the Monday email sends (GET /reports/weekly),
 // and one saved switch (Report card or Settings) turns the email on for the account.
 const { LAUNCH, APP_URL } = require('./env');
+const { openPage } = require('./open-page');
 const { chromium } = require('playwright');
 const { signedIn } = require('./auth-mock');
 let fails = 0;
@@ -12,7 +13,7 @@ const LS = { sentria_language: 'en', sentria_onboarded: 'true', sentria_company_
 
 (async () => {
   const b = await chromium.launch(LAUNCH);
-  const go = async (p, label) => { if ((p.viewportSize() || {}).width < 1024) { await p.getByRole('button', { name: /menu/i }).first().click(); await p.waitForTimeout(300); } await p.locator('aside nav button', { hasText: label }).click(); await p.waitForTimeout(1300); };
+  const go = async (p, label) => { if ((p.viewportSize() || {}).width < 1024) { await p.getByRole('button', { name: /menu/i }).first().click(); await p.waitForTimeout(300); } await openPage(p, label); await p.waitForTimeout(1300); };
   const open = async ({ week, vw = 1440, ls = {}, role } = {}) => {
     const p = await b.newPage({ viewport: { width: vw, height: 900 }, locale: 'en-US' }); p._errs = []; p.on('pageerror', e => p._errs.push(e.message));
     p._weekCalls = 0;

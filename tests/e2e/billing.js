@@ -3,6 +3,7 @@
 // payment switched off, keeps "Soon". Only a Stripe page is followed. Back from Stripe the page says what happened.
 const { chromium } = require('playwright');
 const { LAUNCH, APP_URL } = require('./env');
+const { openPage } = require('./open-page');
 const { signedIn } = require('./auth-mock');
 const { PLANS_ANSWER } = require('./plans-fixture');
 let fails = 0;
@@ -33,7 +34,7 @@ const LS = { sentria_language: 'en', sentria_onboarded: 'true', sentria_company_
     await p.goto(APP_URL + path); await p.waitForTimeout(1800);
     if (nav) {
       if (vw < 768) { await p.getByRole('button', { name: /open.*(menu|navigation)/i }).first().click().catch(() => {}); await p.waitForTimeout(300); }
-      await p.locator('aside nav button').filter({ hasText: /^(Subscription|Abonnement)$/ }).locator('visible=true').first().click(); await p.waitForTimeout(1000);
+      await openPage(p, /^(Subscription|Abonnement)$/); await p.waitForTimeout(1000);
     }
     return { p, ctx };
   };

@@ -30,7 +30,9 @@ import { SettingsView } from "./settings-view"
 import { OnboardingView } from "./onboarding-modal"
 import { ReportView } from "./report-view"
 import { ContractorsView } from "./contractors-view"
-import { WholesalersView } from "./wholesalers-view"
+import { OrdersView } from "./orders-view"
+import { ViewTabs } from "./view-tabs"
+import { WholesalerLinksView } from "./wholesaler-links-view"
 import { ReceivingView } from "./receiving-view"
 import { TrackingView } from "./tracking-view"
 import { AdminView } from "./admin-view"
@@ -98,6 +100,10 @@ const META: Record<ViewKey, { title: MessageKey; subtitle: MessageKey }> = {
   contractors: {
     title: "view.contractors.title",
     subtitle: "view.contractors.subtitle",
+  },
+  orders: {
+    title: "view.orders.title",
+    subtitle: "view.orders.subtitle",
   },
   wholesalers: {
     title: "view.wholesalers.title",
@@ -454,6 +460,7 @@ export function AppShell({
           </div>
 
           <main key={shownSite ?? "no-site"} className="flex-1 overflow-y-auto p-4 lg:p-8">
+            <ViewTabs view={view} onNavigate={setView} />
             {view === "dashboard" && (
               <DashboardView
                 search={search}
@@ -475,7 +482,8 @@ export function AppShell({
             {view === "contractors" && (
               <ContractorsView onNavigate={setView} />
             )}
-            {view === "wholesalers" && <WholesalersView />}
+            {view === "orders" && <OrdersView onNavigate={setView} />}
+            {view === "wholesalers" && <WholesalerLinksView />}
             {view === "receiving" && <ReceivingView />}
             {view === "admin" && isAdmin && <AdminView />}
           </main>

@@ -6,6 +6,7 @@
 // Stripe's own page is used. Stripe.js is faked here; the real one is never loaded.
 const { chromium } = require('playwright');
 const { LAUNCH, APP_URL } = require('./env');
+const { openPage } = require('./open-page');
 const { signedIn } = require('./auth-mock');
 const { PLANS_ANSWER } = require('./plans-fixture');
 const fs = require('fs');
@@ -82,7 +83,7 @@ window.Stripe = function (key, options) {
     await signedIn(p, 'u', 'boss@atlantis.bj', { plan: 'decouverte' });
     await p.goto(APP_URL); await p.waitForTimeout(1800);
     if (vw < 768) { await p.getByRole('button', { name: /open.*(menu|navigation)/i }).first().click().catch(() => {}); await p.waitForTimeout(300); }
-    await p.locator('aside nav button').filter({ hasText: /^(Subscription|Abonnement)$/ }).locator('visible=true').first().click(); await p.waitForTimeout(1000);
+    await openPage(p, /^(Subscription|Abonnement)$/); await p.waitForTimeout(1000);
     return { p, ctx };
   };
   const fillCard = async (p, number = '4242424242424242') => {

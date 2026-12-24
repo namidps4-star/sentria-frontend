@@ -2,6 +2,7 @@
 const { LAUNCH, APP_URL } = require('./env');
 const { chromium } = require('playwright');
 const { signedIn } = require('./auth-mock');
+const { everyPage, openOne } = require('./open-page');
 let fails = 0;
 const pass = (ok, l) => { fails += !ok; console.log(`   ${ok ? 'PASS' : 'FAIL'} ${l}`); };
 
@@ -31,9 +32,9 @@ const faults = () => {
     });
     await p.addInitScript(ls => { if (!sessionStorage.x) { sessionStorage.x = 1; Object.entries(ls).forEach(([k, v]) => localStorage.setItem(k, v)); } }, { sentria_language: lang, sentria_theme: theme, sentria_onboarded: 'true', sentria_company_name: 'Atlantis', sentria_sector: 'health', sentria_sectors: '["health"]', sentria_business_type: 'pharmacie' });
     await signedIn(p, 'u', 'a@b.c', { plan: 'pro' }); await p.goto(APP_URL); await p.waitForTimeout(1200);
-    const nav = p.locator('aside nav button'), n = await nav.count(), wrong = [], seen = new Set();
-    for (let i = 0; i < n; i++) {
-      await p.setViewportSize({ width: 1440, height: 900 }); await nav.nth(i).click(); await p.waitForTimeout(250);
+    const pages = await everyPage(p), wrong = [], seen = new Set();
+    for (const page of pages) {
+      await p.setViewportSize({ width: 1440, height: 900 }); await p.waitForTimeout(400); await openOne(p, page); await p.waitForTimeout(250);
       const title = await p.locator('header h1').innerText(); seen.add(title);
       for (const width of [1440, 1280, 1088, 1024, 768, 390]) {
         await p.setViewportSize({ width, height: 900 }); await p.waitForTimeout(260);
