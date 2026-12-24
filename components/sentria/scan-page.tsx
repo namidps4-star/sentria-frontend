@@ -9,7 +9,7 @@ import { cleanCode, shortDate, type Box } from "@/lib/gs1"
 import { AlertTriangle, Check, Flashlight, Loader2, Smartphone, Trash2 } from "@/lib/icons"
 import { finishScan, joinScan, mergeLines, nameOf, newKey, productOf, readBoxPhoto, readPhone, sendLines, writePhone, type PhoneLine } from "@/lib/scan"
 import { cn } from "@/lib/utils"
-import { BoxSheet, type Saved, type Sheet } from "./scan-box-sheet"
+import { BoxSheet, naming, type Saved, type Sheet } from "./scan-box-sheet"
 import { PhotoButton, type PhotoState } from "./scan-photo"
 
 /* The phone's page for a delivery (PH-SCAN). Point at a box, say how many, next box. The computer shows the same list as
@@ -136,10 +136,11 @@ export function ScanPage() {
 
   /** Opens the sheet for a box: at once, the product's name follows. */
   const open = useCallback((box: Box, square: boolean) => {
-    const before = now.current.sheet?.code === box.code ? now.current.sheet.product : null
+    const same = now.current.sheet?.code === box.code ? now.current.sheet : null
+    const before = same?.product ?? null
     const known = before ?? now.current.lines.find((l) => l.code === box.code && l.product)?.product
     const already = square ? now.current.lines.find((l) => l.mine && l.quantity > 0 && l.code === box.code && l.batch === box.batch && l.expiry === box.expiry)?.quantity ?? 0 : 0
-    const next: Sheet = { code: box.code, product: known ?? null, batch: box.batch ?? "", expiry: box.expiry ?? "", square: square && !!(box.batch || box.expiry), already }
+    const next: Sheet = { code: box.code, product: known ?? null, batch: box.batch ?? "", expiry: box.expiry ?? "", square: square && !!(box.batch || box.expiry), already, picked: same?.picked, read: same?.read }
 
     beep.current()
     show(next)
@@ -234,6 +235,22 @@ export function ScanPage() {
     })
   }
 
+  const name = (picked: string | null) => {
+    const current = now.current.sheet
+    if (!current) return
+    setPhoto("idle")
+    setByHand(false)
+    show({ ...current, picked })
+  }
+
+  /** The name on the photo was wrong: the camera again. The lot and the date it read stay. */
+  const retake = () => {
+    const current = now.current.sheet
+    if (current?.read) show({ ...current, read: { ...current.read, name: null, names: [] } })
+    setPhoto("idle")
+    setByHand(false)
+  }
+
   const leave = (code: string) => {
     if (now.current.sheet?.read) URL.revokeObjectURL(now.current.sheet.read.photo)
     setPhoto("idle")
@@ -277,8 +294,9 @@ export function ScanPage() {
     else setOffline(true)
   }
 
-  // The big view stays while the lot or the date is still to be read.
-  const aiming = !!sheet && !byHand && !((sheet.batch || sheet.read?.batch) && (sheet.expiry || sheet.read?.expiry))
+  // The big view stays while there is something to show it: the front of a new box, then its lot and its date.
+  const unnamed = !!sheet && naming(sheet)
+  const aiming = !!sheet && !byHand && (unnamed ? !sheet.read?.name : !((sheet.batch || sheet.read?.batch) && (sheet.expiry || sheet.read?.expiry)))
   const shown = lines.filter((l) => l.quantity > 0)
   const boxes = shown.reduce((sum, l) => sum + l.quantity, 0)
   const today = localDay()
@@ -343,7 +361,7 @@ export function ScanPage() {
               {hint ? tx("Ce n'est pas un code de produit. Essayez un autre côté.", "Not a product code. Try another side.") : tx("Mettez le code dans le cadre", "Put the code in the frame")}
             </p>
           )}
-          {aiming && <PhotoButton state={photo} named={sheet.product !== "" || !!sheet.read?.name} onShoot={() => void shoot()} onFile={(file) => void shoot(file)} tx={tx} />}
+          {aiming && <PhotoButton state={photo} naming={unnamed} onShoot={() => void shoot()} onFile={(file) => void shoot(file)} tx={tx} />}
           {light !== null && (
             <button type="button" data-testid="scan-light" aria-pressed={light} aria-label={tx("Lampe", "Light")} onClick={() => { void camera.current?.light?.(!light); setLight(!light) }} className={cn("absolute right-3 top-3 flex h-12 w-12 items-center justify-center rounded-full", light ? "bg-brand text-brand-foreground" : "bg-black/60 text-white")}>
               <Flashlight className="h-5 w-5" aria-hidden="true" />
@@ -357,7 +375,7 @@ export function ScanPage() {
           {offline && <p role="status" data-testid="scan-offline" className="mb-3 rounded-2xl bg-[var(--tag-warning-bg)] px-4 py-3 text-sm font-medium text-[var(--tag-warning-fg)]">{tx("Pas de réseau. Continuez : tout est gardé et partira ensuite.", "No network. Carry on: everything is kept and will be sent later.")}</p>}
 
           {sheet ? (
-            <BoxSheet key={sheet.code} token={token} sheet={sheet} today={today} tx={tx} onHand={setByHand} onSave={save} onClose={() => leave(sheet.code)} />
+            <BoxSheet key={sheet.code} token={token} sheet={sheet} today={today} photo={photo} byHand={byHand} tx={tx} onShoot={() => void shoot()} onRetake={retake} onName={name} onHand={setByHand} onSave={save} onClose={() => leave(sheet.code)} />
           ) : typed !== null ? (
             <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); const code = cleanCode(typed); if (code) { setTyped(null); open({ code, batch: null, expiry: null }, false) } }}>
               <label className="grid gap-1.5 text-sm font-medium">

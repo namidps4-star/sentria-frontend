@@ -478,6 +478,12 @@ Rule: keep the `@supports not (corner-shape: squircle)` fallback in app/globals.
 **Reality:** `scan-photo.tsx` puts one button on the camera while the lot or the date is missing. `takePhoto` takes the phone's real photo where the browser has `ImageCapture`, else the frame of the film, cut to about what the screen shows; "Sharper" opens the phone's own camera app (the only sharp way on an iPhone). What was read shows at once, even before the product is named. `POST /scan/read` answers `name`, `names` (the stock list's closest), `batch`, `expiry` and `printed`. The two fields are filled and stay editable, the photo stays beside them, and nothing is saved before the person's tap. A date that reads two ways (06/07/2027) comes with `expiry: null` and is shown as printed. Google ML Kit has no browser version, so the photo goes to the API's model.
 **Rule:** Never save what was read without that tap, never turn `printed` into a date in the app. A server without the route answers 404: the page says so and typing still works.
 
+## A new barcode is named with one photo of the front (PH-SCAN)
+**Problem:** Many products have no code in the pharmacy's software ("Aucun code" on 4 of the 5 Meditect products seen in screenshots), so the stock list cannot name them. The photo was a separate button, and it was missing when the square code had already given the lot and the date.
+**Reality:** `scan-name.tsx` opens by itself when nobody has named the code: photo of the front, "Is it this one?", Yes. Typing the name is one tap away. `Sheet.picked` holds the answer (null: went on without a name) and survives when the square code of the same box comes into view.
+**Risk:** The first name offered can be another strength of the same product. The name printed on the box stands under it for that reason.
+**Rule:** Never name a code without the tap on Yes, and keep the printed name on that screen.
+
 ## The top bar gives way in a set order
 **Problem:** The title was `shrink-0` in a block that could shrink to nothing, next to a search of fixed width. On a narrow window, or in French on a phone, the search or the bell covered the end of the title.
 **Reality:** In `components/sentria/topbar.tsx` the sector chip (`workspace-context.tsx`, a container query) goes first, then the search narrows to 112 px, then the title gets its dots. Everything else in the bar is `shrink-0`.
