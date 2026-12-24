@@ -789,7 +789,9 @@ export function ReceivingView() {
       {list.flagged > 0 && saved.raised !== undefined && (
         <p data-testid="receiving-raised" className="flex items-center gap-2 rounded-2xl bg-[var(--tag-success-bg)] px-4 py-2.5 text-sm font-medium text-[var(--tag-success-fg)]">
           <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {tx(`${saved.raised} alertes créées dans votre liste d'alertes.`, `${saved.raised} alerts created in your alert list.`)}
+          {saved.raised === 1
+            ? tx("1 alerte créée dans votre liste d'alertes.", "1 alert created in your alert list.")
+            : tx(`${saved.raised} alertes créées dans votre liste d'alertes.`, `${saved.raised} alerts created in your alert list.`)}
         </p>
       )}
 
@@ -808,7 +810,7 @@ export function ReceivingView() {
             disabled={raising}
             className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-foreground px-5 text-sm font-bold text-background transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
           >
-            {raising ? tx("Création…", "Creating…") : tx(`Créer ${list.flagged} alertes`, `Create ${list.flagged} alerts`)}
+            {raising ? tx("Création…", "Creating…") : list.flagged === 1 ? tx("Créer 1 alerte", "Create 1 alert") : tx(`Créer ${list.flagged} alertes`, `Create ${list.flagged} alerts`)}
           </button>
         </div>
       )}

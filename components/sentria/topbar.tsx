@@ -134,26 +134,28 @@ export function Topbar({
   const shown = bellSector ? notifications.filter((n) => n.sector === bellSector) : notifications
 
   return (
-    <header className="sticky top-0 z-30 flex items-center gap-4 border-b border-border bg-canvas/80 px-4 py-3.5 backdrop-blur-md lg:px-8">
+    <header className="sticky top-0 z-30 flex items-center gap-1.5 border-b border-border bg-canvas/80 px-4 py-3.5 backdrop-blur-md sm:gap-4 lg:px-8">
       <button
         onClick={onMenu}
         type="button"
-        className={"flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card lg:hidden" + FOCUS_RING}
+        className={"flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card lg:hidden" + FOCUS_RING}
         aria-label={t("topbar.menu.open")}
       >
         <Menu className="h-5 w-5" aria-hidden="true" />
       </button>
 
-      <div className="min-w-0 flex-1">
+      {/* The title takes the width it needs: the chip goes first, then the search narrows, then the title gets its
+          dots. The subtitle asks for no width of its own. */}
+      <div className="min-w-0 flex-auto">
         <div className="flex min-w-0 items-center gap-3">
-          <h1 className="shrink-0 truncate font-heading text-lg font-bold tracking-tight md:text-xl">{title}</h1>
+          <h1 className="min-w-0 truncate font-heading text-base font-bold tracking-tight sm:text-lg md:text-xl">{title}</h1>
           <WorkspaceContext />
         </div>
-        <p className="truncate text-sm text-muted-foreground">{subtitle}</p>
+        <p className="w-0 min-w-full truncate text-sm text-muted-foreground">{subtitle}</p>
       </div>
 
-      {/* Search */}
-      <div className="relative hidden md:block">
+      {/* Search. A huge shrink: with 999 the title still lost a tenth of a pixel, enough for its dots to show. */}
+      <div className="relative hidden w-64 min-w-28 shrink-[999999] md:block lg:w-72">
         <Search
           className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
           aria-hidden="true"
@@ -164,7 +166,7 @@ export function Topbar({
           onChange={(e) => onSearch(e.target.value)}
           placeholder={t("topbar.search.placeholder")}
           aria-label={t("topbar.search.label")}
-          className="h-10 w-64 rounded-xl border border-border bg-card pl-9 pr-8 text-sm outline-none [&::-webkit-search-cancel-button]:hidden transition-colors placeholder:text-muted-foreground focus:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 lg:w-72"
+          className="h-10 w-full rounded-xl border border-border bg-card pl-9 pr-8 text-sm outline-none [&::-webkit-search-cancel-button]:hidden transition-colors placeholder:text-muted-foreground focus:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
         />
         {search && (
           <button
@@ -188,7 +190,7 @@ export function Topbar({
           aria-label={tx("Demander à Robo", "Ask Robo")}
           title={tx("Demander à Robo", "Ask Robo")}
           className={cn(
-            "mr-2 hidden h-10 w-10 items-center justify-center rounded-full border border-border bg-card transition-colors hover:bg-muted sm:flex",
+            "mr-2 hidden h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-card transition-colors hover:bg-muted sm:flex",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
           )}
         >
@@ -196,9 +198,9 @@ export function Topbar({
         </button>
       )}
 
-      <div id="topbar-actions" className="flex items-center empty:hidden" />
+      <div id="topbar-actions" className="flex shrink-0 items-center empty:hidden" />
 
-      <div ref={bellRef} className="relative">
+      <div ref={bellRef} className="relative shrink-0">
       <button
         type="button"
         onClick={toggleBell}
@@ -342,7 +344,9 @@ export function Topbar({
       )}
       </div>
 
-      <AccountMenu onOpenSites={onOpenSites} />
+      <div className="shrink-0">
+        <AccountMenu onOpenSites={onOpenSites} />
+      </div>
     </header>
   )
 }  

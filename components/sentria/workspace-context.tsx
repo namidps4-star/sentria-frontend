@@ -67,20 +67,23 @@ export function WorkspaceContext() {
   const full = [sectorText, departments.join(", ")].filter(Boolean).join(" · ")
 
   return (
-    <div
-      className="hidden min-w-0 max-w-[320px] items-center gap-1.5 rounded-full border border-border bg-card py-0.5 pl-0.5 pr-3 text-[11px] leading-none shadow-sm md:flex"
-      title={full}
-      aria-label={tx(`Vous surveillez : ${full}`, `You're monitoring: ${full}`)}
-      role="note"
-      data-testid="workspace-context"
-    >
-      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#141414] text-brand">
-        <Icon className="h-3 w-3" aria-hidden="true" />
-      </span>
-      <span className="min-w-0 truncate">
-        <span className="font-semibold">{sectorText}</span>
-        {departmentText && <span className="text-muted-foreground"> · {departmentText}</span>}
-      </span>
+    // Takes only the room the title leaves, and is not drawn in a sliver too small to read.
+    <div className="@container hidden w-0 grow md:block">
+      <div
+        className="hidden w-fit max-w-[min(100%,320px)] items-center gap-1.5 rounded-full border border-border bg-card py-0.5 pl-0.5 pr-3 text-[11px] leading-none shadow-sm @min-[7rem]:flex"
+        title={full}
+        aria-label={tx(`Vous surveillez : ${full}`, `You're monitoring: ${full}`)}
+        role="note"
+        data-testid="workspace-context"
+      >
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#141414] text-brand">
+          <Icon className="h-3 w-3" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 truncate">
+          <span className="font-semibold">{sectorText}</span>
+          {departmentText && <span className="text-muted-foreground"> · {departmentText}</span>}
+        </span>
+      </div>
     </div>
   )
 }
