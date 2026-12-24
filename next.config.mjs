@@ -33,6 +33,9 @@ const nextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      /* PH-SCAN: the camera, on the scan page only (founder approved, 2026-12-24). It is the page the browser LOADS that
+         counts, so go to /scan with a full page load, never with the router. */
+      { source: "/scan", headers: [{ key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" }] },
       /* Pictures in public/ are not fingerprinted: a day in the browser, a week
          served stale while it refreshes. Nothing here is per company. */
       ...["png", "avif", "svg", "ico"].map((ext) => ({
