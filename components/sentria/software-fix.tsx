@@ -71,6 +71,7 @@ export function SoftwareFix({ product, counted, tone = "light", className }: {
       {copied !== null && (
         <div className="mt-2">
           <p role="status" data-testid="software-said" className="text-sm font-medium leading-6">{software ? <><strong>{type}</strong> {find}</> : <>{find} <strong>{type}</strong></>}</p>
+          {software?.stay && <p data-testid="software-stay" className="mt-1.5 text-sm leading-6">{tx(`${software.name} vous demande de vous connecter ? Cochez «\u00a0${software.stay}\u00a0», connectez-vous, puis cliquez encore ici.`, `${software.name} asks you to sign in? Turn on "${software.stay}", sign in, then click here again.`)}</p>}
           <button type="button" data-testid="software-change" onClick={() => setAsking(true)} className={`min-h-11 rounded-md text-sm font-semibold underline underline-offset-4 ${RING}`}>{tx("Changer de logiciel", "Change software")}</button>
         </div>
       )}

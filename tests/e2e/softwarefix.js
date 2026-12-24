@@ -49,12 +49,14 @@ const now = new Date().toISOString();
   await p.bringToFront();
   pass(await clip(p) === NAME && /^Type 4\. The product does not show\? Paste its name/.test(await id(p, 'software-said').innerText()), 'the figure to type is said, and the name is copied in case a sign-in loses the page');
 
+  pass(/asks you to sign in\? Turn on "Garder ma session ouverte"/.test(await id(p, 'software-stay').innerText()), 'and how to stay signed in');
+
   console.log('== another software');
   await p.evaluate(() => navigator.clipboard.writeText('old')); await id(p, 'software-change').click();
   const pages = p.context().pages().length; await id(p, 'software-other').click(); await p.waitForTimeout(300);
   pass(await kept(p) === 'other' && await clip(p) === NAME && /Name copied\. Paste it in your software's search\. Type 4\./.test(await id(p, 'software-said').innerText()), 'the name is copied, and it says what to do');
   await id(p, 'software-copy').click(); await p.waitForTimeout(300);
-  pass(p.context().pages().length === pages && seen.length === 2 && !/Meditect/.test(await id(p, 'software-fix').innerText()) && !p._errors.length, 'Meditect is never opened nor named ' + p._errors.join('|'));
+  pass(p.context().pages().length === pages && seen.length === 2 && !/Meditect|session/.test(await id(p, 'software-fix').innerText()) && !p._errors.length, 'Meditect is never opened nor named ' + p._errors.join('|'));
   await p.context().close();
 
   console.log('== the other cases');
