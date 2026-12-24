@@ -25,6 +25,7 @@ import {
 } from "@/lib/receiving"
 import { useCanSeeAmounts } from "@/lib/use-plan"
 import { cn } from "@/lib/utils"
+import { ScanDesk } from "./scan-desk"
 import { StatusTag, type TagTone } from "./status-tag"
 
 /* The goods-receiving check (PH-RECEIVE). The pharmacy sends the file from its
@@ -555,6 +556,8 @@ export function ReceivingView() {
   // The file itself, only until the page is left: raising alerts sends it again.
   const [file, setFile] = useState<File | null>(null)
   const [raising, setRaising] = useState(false)
+  // A phone is scanning: the file is not offered meanwhile.
+  const [phoneOn, setPhoneOn] = useState(false)
 
   useEffect(() => {
     setSaved(readSaved())
@@ -673,7 +676,8 @@ export function ReceivingView() {
     return (
       <div className="mx-auto max-w-2xl" data-testid="receiving-empty">
         {upload}
-        <div className="rounded-[28px] border border-dashed border-border bg-card p-8 text-center">
+        <ScanDesk busy={busy} onReady={(scanned) => void onFile(scanned)} onPhone={setPhoneOn} />
+        <div className={cn(phoneOn && "hidden", "rounded-[28px] border border-dashed border-border bg-card p-8 text-center")}>
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-muted">
             <ClipboardCheck className="h-6 w-6" aria-hidden="true" />
           </span>
@@ -721,10 +725,14 @@ export function ReceivingView() {
           <p className="truncate text-sm text-muted-foreground">
             <span className="font-medium text-foreground">{saved.name}</span>
             {" · "}
-            {tx(`${list.rows} lignes lues, ${list.clean} sans problème`, `${list.rows} rows read, ${list.clean} clean`)}
+            {tx(`${list.rows} ${list.rows > 1 ? "lignes lues" : "ligne lue"}, ${list.clean} sans problème`, `${list.rows} ${list.rows === 1 ? "row" : "rows"} read, ${list.clean} clean`)}
             {" · "}
             <button type="button" onClick={() => input.current?.click()} disabled={busy} className="underline underline-offset-4 hover:text-foreground">
               {busy ? tx("Lecture…", "Reading…") : tx("Remplacer le fichier", "Replace the file")}
+            </button>
+            {" · "}
+            <button type="button" data-testid="receiving-new" onClick={() => update(null)} disabled={busy} className="underline underline-offset-4 hover:text-foreground">
+              {tx("Nouvelle livraison", "New delivery")}
             </button>
           </p>
           <div className="mt-2 flex items-center gap-3">
@@ -781,7 +789,9 @@ export function ReceivingView() {
       {list.flagged > 0 && saved.raised !== undefined && (
         <p data-testid="receiving-raised" className="flex items-center gap-2 rounded-2xl bg-[var(--tag-success-bg)] px-4 py-2.5 text-sm font-medium text-[var(--tag-success-fg)]">
           <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {tx(`${saved.raised} alertes créées dans votre liste d'alertes.`, `${saved.raised} alerts created in your alert list.`)}
+          {saved.raised === 1
+            ? tx("1 alerte créée dans votre liste d'alertes.", "1 alert created in your alert list.")
+            : tx(`${saved.raised} alertes créées dans votre liste d'alertes.`, `${saved.raised} alerts created in your alert list.`)}
         </p>
       )}
 
@@ -800,7 +810,7 @@ export function ReceivingView() {
             disabled={raising}
             className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-foreground px-5 text-sm font-bold text-background transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
           >
-            {raising ? tx("Création…", "Creating…") : tx(`Créer ${list.flagged} alertes`, `Create ${list.flagged} alerts`)}
+            {raising ? tx("Création…", "Creating…") : list.flagged === 1 ? tx("Créer 1 alerte", "Create 1 alert") : tx(`Créer ${list.flagged} alertes`, `Create ${list.flagged} alerts`)}
           </button>
         </div>
       )}
@@ -808,7 +818,7 @@ export function ReceivingView() {
       {list.flagged === 0 ? (
         <div data-testid="receiving-clean" className="rounded-3xl border border-border bg-card p-8 text-center">
           <h3 className="font-heading text-xl font-bold">{tx("Aucune ligne à vérifier", "No row to check")}</h3>
-          <p className="mt-1 text-sm text-muted-foreground">{tx(`Les ${list.rows} lignes ont un lot et une date lisibles.`, `All ${list.rows} rows have a lot and a readable date.`)}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{list.rows === 1 ? tx("Le lot et la date sont lisibles.", "The lot and the date can be read.") : tx(`Les ${list.rows} lignes ont un lot et une date lisibles.`, `All ${list.rows} rows have a lot and a readable date.`)}</p>
         </div>
       ) : mode === "board" ? (
         <Board items={list.items} ticks={ticks} onTick={tick} onUntick={untick} />

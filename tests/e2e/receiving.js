@@ -193,6 +193,16 @@ const LS = { sentria_language: 'en', sentria_onboarded: 'true', sentria_company_
   pass((await p.getByTestId('receiving-error').innerText()).includes('did not go through'), 'an answer that is not a worklist shows a plain failure');
   await p.context().close();
 
+  console.log('== one row only');
+  const ONE = { status: 200, body: { ...GOOD, flagged: 1, clean: 99, items: ITEMS.slice(0, 1) } }, ONCE = { status: 200, body: { success: true, alerts_fired: 1, rows_processed: 100, saves_failed: 0 } };
+  for (const [lang, ask, told] of [['en', 'Create 1 alert', '1 alert created in'], ['fr', 'Créer 1 alerte', '1 alerte créée dans']]) {
+    p = await open({ answer: ONE, raise: ONCE, lang });
+    const label = (await p.getByTestId('receiving-raise-button').innerText()).trim();
+    await p.getByTestId('receiving-raise-button').click(); await p.waitForTimeout(500);
+    pass(label === ask && (await p.getByTestId('receiving-raised').innerText()).includes(told), `${lang}: one alert is written as one`);
+    await p.context().close();
+  }
+
   console.log('== a refused or failed raise');
   p = await open({ raise: { status: 403, body: { success: false, error_code: 'plan_required', message: 'The receiving check is included from the Pro plan.' } } });
   await p.getByTestId('receiving-raise-button').click(); await p.waitForTimeout(500);

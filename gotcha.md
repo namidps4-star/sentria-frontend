@@ -461,3 +461,13 @@ Rule: anything that changes what `adoptSetup` reads must trigger `refreshSites()
 Problem: in Firefox the app looked wrongly scaled: huge round corners, the sidebar logo poking out.
 Reality: `corner-shape: squircle` is ignored there and in Safari, so the large radius draws as a plain circle arc.
 Rule: keep the `@supports not (corner-shape: squircle)` fallback in app/globals.css, and check a new large radius without squircle support.
+
+## The camera works on /scan only, and only after a full page load (PH-SCAN)
+**Problem:** The scan page looks like any other page: link to it with the router, or put the camera in another screen.
+**Reality:** `next.config.mjs` sends `camera=()` everywhere and `camera=(self)` on `/scan`. The browser applies the header of the page it LOADED, so a router move from `/` to `/scan` keeps the camera blocked: `scan-desk.tsx` uses `window.location.assign`. The scan's key is after the `#` of the address and in the `X-Scan-Token` header, never in a path. The computer polls `/scans/{id}`; when the phone finishes, the list becomes a CSV and goes through the usual receiving check, whose list and ticks still live in the browser. The barcode reader (`zxing-wasm`, about 1 MB, fetched once) is bundled by `new URL(..., import.meta.url)`; its default is a CDN. The CSP is report-only and does not list `'wasm-unsafe-eval'`: add it for `/scan` before the CSP is enforced, or the reader stops.
+**Rule:** Never put the key in a path, a query or a log. Lines another phone added are shown, never changed (`mine`). `tests/e2e/scan.js` plays real codes to a fake camera; `E2E_API` points it at a running backend.
+
+## The top bar gives way in a set order
+**Problem:** The title was `shrink-0` in a block that could shrink to nothing, next to a search of fixed width. On a narrow window, or in French on a phone, the search or the bell covered the end of the title.
+**Reality:** In `components/sentria/topbar.tsx` the sector chip (`workspace-context.tsx`, a container query) goes first, then the search narrows to 112 px, then the title gets its dots. Everything else in the bar is `shrink-0`.
+**Rule:** A new control in the bar is `shrink-0`. `tests/e2e/topbar.js` opens every page at six widths, in both languages, and fails when two things touch or a title is cut.
