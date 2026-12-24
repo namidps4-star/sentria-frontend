@@ -156,6 +156,24 @@ const READY = {
     pass(await p.getByTestId('order-line').count() === 3, 'Try again loads it');
     await ctx.close(); }
 
+  console.log('== the example, on a test link');
+  { const { p, ctx } = await open({ status: 404 });
+    const asked = []; p.on('request', (r) => { if (/\/orders\//.test(r.url())) asked.push(r.url()); });
+    pass(await p.getByTestId('order-failed').isVisible(), 'the API does not have the order check: my pharmacy cannot load');
+    await p.getByRole('button', { name: 'Example: day 1' }).click(); await p.waitForTimeout(1700);
+    pass(/1\s+of 14 days/.test(await p.getByTestId('order-learning').innerText()) && /Made-up medicines/.test(await main(p)), 'the dial at day 1, named as an example');
+    await p.screenshot({ path: 'orders-example-dial.png' });
+    await p.getByRole('button', { name: 'Example: order list' }).click(); await p.waitForTimeout(400);
+    const n = await p.getByTestId('order-line').count();
+    pass(n === 5 && /52 boxes/.test(await basket(p).innerText()) && /Sells slower: about 5 this week, 10 the week before/.test(await main(p)), 'the order list, with its reasons');
+    await p.screenshot({ path: 'orders-example-list.png' });
+    await p.getByTestId('order-done').click(); await p.waitForTimeout(400);
+    pass(/Nothing to order/.test(await main(p)) && /15 boxes/.test(await p.getByTestId('order-onway').innerText()) && !asked.length && !p._marks.length, 'I ordered it works, and nothing is sent');
+    await p.getByRole('button', { name: 'My pharmacy' }).click(); await p.waitForTimeout(600);
+    pass(await p.getByTestId('order-failed').isVisible() && !/Made-up/.test(await main(p)), 'back to my pharmacy: no example left');
+    pass(p._errors.length === 0, 'no page errors ' + p._errors.join('|'));
+    await ctx.close(); }
+
   console.log('== French, dark, and a phone');
   { const { p, ctx } = await open({ lang: 'fr', theme: 'dark' });
     await p.getByTestId('order-why-open').nth(1).click(); await p.waitForTimeout(250);
@@ -173,6 +191,7 @@ const READY = {
     await p.getByTestId('order-why-open').nth(1).click(); await p.waitForTimeout(300);
     const wide = await p.evaluate(() => { const m = document.querySelector('main'); return m.scrollWidth - m.clientWidth; });
     pass(await p.getByTestId('order-why').count() === 1 && wide <= 0, `${lang} phone: the sum opens under the row, nothing is wider than the screen (${wide})`);
+    pass(/^(My pharmacy|Ma pharmacie)/.test(await p.getByTestId('example-bar').innerText()), `${lang} phone: the test bar starts on the real pharmacy`);
     await p.screenshot({ path: `orders-phone-${lang}.png` });
     await basket(p).scrollIntoViewIfNeeded(); await p.waitForTimeout(200); await p.screenshot({ path: `orders-phone-basket-${lang}.png` });
     await ctx.close();

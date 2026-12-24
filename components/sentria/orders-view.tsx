@@ -5,8 +5,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { SITES_CHANGED_EVENT } from "@/lib/active-site"
 import { useTx } from "@/lib/i18n"
 import { type Basket, boxes, dayName, fetchOrders, markOrdered, moveLine, readyOn, type OrderCheck, type OrderLine, type OrderReady } from "@/lib/order-check"
+import { exampleCheck, exampleMark, isTestLink, type Example } from "@/lib/order-example"
 import { useIsEmployee } from "@/lib/role"
 import { cn } from "@/lib/utils"
+import { ExampleBar } from "./example-bar"
 import { LearningDial, LearningGround } from "./learning-dial"
 import { OrderBasket } from "./order-basket"
 import { Cells, GRID, OrderRow, RING } from "./order-row"
@@ -27,7 +29,7 @@ function Head() {
   )
 }
 
-function Ready({ check, onChange, onAddSite }: { onAddSite: () => void; check: OrderReady; onChange: (next: OrderReady) => void }) {
+function Ready({ check, onChange, onAddSite, mark }: { mark: typeof markOrdered; onAddSite: () => void; check: OrderReady; onChange: (next: OrderReady) => void }) {
   const tx = useTx()
   const [out, setOut] = useState<string[]>([])
   const [typed, setTyped] = useState<Record<string, string>>({})
@@ -41,14 +43,14 @@ function Ready({ check, onChange, onAddSite }: { onAddSite: () => void; check: O
   const save = async (items: Basket) => {
     setBusy(true)
     setProblem(false)
-    const saved = await markOrdered(items)
+    const saved = await mark(items)
     setBusy(false)
     if (!saved) return setProblem(true)
     const all = [...check.order, ...check.on_way]
     onChange(
-      saved.reduce((now, mark) => {
-        const line = all.find((l) => l.product === mark.product)
-        return line ? moveLine(now, line, mark.ordered > 0 ? mark : null) : now
+      saved.reduce((now, one) => {
+        const line = all.find((l) => l.product === one.product)
+        return line ? moveLine(now, line, one.ordered > 0 ? one : null) : now
       }, check)
     )
   }
@@ -162,10 +164,27 @@ function Ready({ check, onChange, onAddSite }: { onAddSite: () => void; check: O
   )
 }
 
-export function OrdersView({ onNavigate }: { onNavigate: (view: ViewKey) => void }) {
+type Props = { onNavigate: (view: ViewKey) => void }
+
+export function OrdersView({ onNavigate }: Props) {
+  const tx = useTx()
+  const [example, setExample] = useState<Example | null>(null)
+  const [test, setTest] = useState(false)
+  // Read after the first render: the server does not know the address.
+  useEffect(() => setTest(isTestLink(window.location.hostname)), [])
+  if (!test) return <OrderPage onNavigate={onNavigate} />
+  return (
+    <>
+      <ExampleBar shown={example} onPick={setExample} />
+      <OrderPage key={`${example}-${tx("fr", "en")}`} example={example} onNavigate={onNavigate} />
+    </>
+  )
+}
+
+function OrderPage({ onNavigate, example = null }: Props & { example?: Example | null }) {
   const tx = useTx()
   const employee = useIsEmployee()
-  const [check, setCheck] = useState<OrderCheck | "failed" | null>(null)
+  const [check, setCheck] = useState<OrderCheck | "failed" | null>(() => (example ? exampleCheck(example, tx) : null))
   const latest = useRef(0)
 
   const load = useCallback(async () => {
@@ -177,11 +196,12 @@ export function OrdersView({ onNavigate }: { onNavigate: (view: ViewKey) => void
   }, [])
 
   useEffect(() => {
+    if (example) return
     void load()
     const reread = () => void load()
     window.addEventListener(SITES_CHANGED_EVENT, reread)
     return () => window.removeEventListener(SITES_CHANGED_EVENT, reread)
-  }, [load])
+  }, [load, example])
 
   const say = (title: string, text: string, action?: React.ReactNode, id?: string) => (
     <div data-testid={id} className="max-w-[62ch]">
@@ -242,7 +262,7 @@ export function OrdersView({ onNavigate }: { onNavigate: (view: ViewKey) => void
           )}{" "}
           <span className="text-muted-foreground">{tx(`Liste du ${dayName(check.list_date ?? "", tx)}.`, `List from ${dayName(check.list_date ?? "", tx)}.`)}</span>
         </p>
-        <Ready check={check} onChange={setCheck} onAddSite={() => onNavigate("wholesalers")} />
+        <Ready mark={example ? exampleMark : markOrdered} check={check} onChange={setCheck} onAddSite={() => onNavigate("wholesalers")} />
       </>
     )
   }
