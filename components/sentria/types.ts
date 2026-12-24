@@ -12,4 +12,5 @@ export type ViewKey =
   | "orders"
   | "wholesalers"
   | "receiving"
+  | "inventory"
   | "admin"

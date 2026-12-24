@@ -33,6 +33,7 @@ import { ContractorsView } from "./contractors-view"
 import { OrdersView } from "./orders-view"
 import { ViewTabs } from "./view-tabs"
 import { WholesalerLinksView } from "./wholesaler-links-view"
+import { InventoryView } from "./inventory-view"
 import { ReceivingView } from "./receiving-view"
 import { TrackingView } from "./tracking-view"
 import { AdminView } from "./admin-view"
@@ -112,6 +113,10 @@ const META: Record<ViewKey, { title: MessageKey; subtitle: MessageKey }> = {
   receiving: {
     title: "view.receiving.title",
     subtitle: "view.receiving.subtitle",
+  },
+  inventory: {
+    title: "view.inventory.title",
+    subtitle: "view.inventory.subtitle",
   },
   admin: {
     title: "view.admin.title",
@@ -485,6 +490,7 @@ export function AppShell({
             {view === "orders" && <OrdersView onNavigate={setView} />}
             {view === "wholesalers" && <WholesalerLinksView />}
             {view === "receiving" && <ReceivingView />}
+            {view === "inventory" && <InventoryView onNavigate={setView} />}
             {view === "admin" && isAdmin && <AdminView />}
           </main>
         </div>

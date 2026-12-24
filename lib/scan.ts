@@ -10,13 +10,13 @@ export type Status = "waiting" | "scanning" | "closed" | "expired"
 export type Scan = { id: string; status: Status; created_at: string; lines: Line[] }
 export type Recent = { id: string; status: Status; created_at: string; lines: number; boxes: number }
 
-type Answer<T> = { ok: true; body: T } | { ok: false; code: string }
+export type Answer<T> = { ok: true; body: T } | { ok: false; code: string; body?: Record<string, unknown> }
 
-async function read<T>(call: Promise<Response>): Promise<Answer<T>> {
+export async function read<T>(call: Promise<Response>): Promise<Answer<T>> {
   try {
     const res = await call
     const body = await res.json().catch(() => null)
-    return res.ok && body ? { ok: true, body: body as T } : { ok: false, code: String(body?.error_code ?? "failed") }
+    return res.ok && body ? { ok: true, body: body as T } : { ok: false, code: String(body?.error_code ?? "failed"), body: body ?? undefined }
   } catch {
     return { ok: false, code: "network" }
   }
@@ -24,11 +24,11 @@ async function read<T>(call: Promise<Response>): Promise<Answer<T>> {
 
 /* ---- the computer: signed in ---- */
 
-const at = (path: string) => {
+export const at = (path: string) => {
   const site = activeSiteId()
   return `${API_BASE}${path}${site ? `?site_id=${encodeURIComponent(site)}` : ""}`
 }
-const post = (body: object): RequestInit => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+export const post = (body: object): RequestInit => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
 
 export function openScan(lang: "fr" | "en") {
   const site = activeSiteId()
