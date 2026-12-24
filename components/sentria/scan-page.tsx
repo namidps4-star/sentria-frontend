@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useCallback, useEffect, useRef, useState } from "react"
 
-import { makeBeep, startCamera, takePhoto, type BoxCamera, type CameraProblem, type Seen } from "@/lib/box-camera"
+import { makeBeep, startCamera, shrinkPhoto, takePhoto, type BoxCamera, type CameraProblem, type Seen } from "@/lib/box-camera"
 import { makeWatch } from "@/lib/box-watch"
 import { cleanCode, shortDate, type Box } from "@/lib/gs1"
 import { AlertTriangle, Check, Flashlight, Loader2, Smartphone, Trash2 } from "@/lib/icons"
@@ -44,6 +44,7 @@ export function ScanPage() {
   const camera = useRef<BoxCamera | null>(null)
   const watch = useRef(makeWatch())
   const beep = useRef<() => void>(() => {})
+  const resume = useRef<() => void>(() => {})
   // The list, the open sheet and the key as they are this instant: the camera and the sender run between two renders.
   // Written only by keep, show and join.
   const now = useRef<{ lines: PhoneLine[]; sheet: Sheet | null; token: string }>({ lines: [], sheet: null, token: "" })
@@ -195,6 +196,7 @@ export function ScanPage() {
       if (!track || track.readyState === "ended") void start()
       else void video.current?.play().catch(() => {})
     }
+    resume.current = back
     void stayOn()
     document.addEventListener("visibilitychange", back)
     return () => {
@@ -204,11 +206,13 @@ export function ScanPage() {
   }, [stage, start])
 
   /** One tap: what the camera shows is read, and fills the open box. */
-  const shoot = async () => {
+  const shoot = async (file?: File) => {
     const box = now.current.sheet
     if (!box || !video.current) return
     setPhoto("reading")
-    const picture = await takePhoto(video.current)
+    const picture = file ? await shrinkPhoto(file) : await takePhoto(video.current)
+    // The camera app can leave ours stopped.
+    if (file) resume.current()
     const answer = picture ? await readBoxPhoto(now.current.token, picture) : ({ ok: false, code: "photo_invalid" } as const)
     const current = now.current.sheet
 
@@ -339,7 +343,7 @@ export function ScanPage() {
               {hint ? tx("Ce n'est pas un code de produit. Essayez un autre côté.", "Not a product code. Try another side.") : tx("Mettez le code dans le cadre", "Put the code in the frame")}
             </p>
           )}
-          {aiming && <PhotoButton state={photo} named={sheet.product !== "" || !!sheet.read?.name} onShoot={() => void shoot()} tx={tx} />}
+          {aiming && <PhotoButton state={photo} named={sheet.product !== "" || !!sheet.read?.name} onShoot={() => void shoot()} onFile={(file) => void shoot(file)} tx={tx} />}
           {light !== null && (
             <button type="button" data-testid="scan-light" aria-pressed={light} aria-label={tx("Lampe", "Light")} onClick={() => { void camera.current?.light?.(!light); setLight(!light) }} className={cn("absolute right-3 top-3 flex h-12 w-12 items-center justify-center rounded-full", light ? "bg-brand text-brand-foreground" : "bg-black/60 text-white")}>
               <Flashlight className="h-5 w-5" aria-hidden="true" />

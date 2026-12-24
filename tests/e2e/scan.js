@@ -219,11 +219,16 @@ function standIn() {
     await q.screenshot({ path: 'scan-photo-aim.png' });
     await shoot(); pass(/Nothing could be read/.test(await q.getByTestId('scan-photo-state').innerText()), 'a bad photo says what to do');
     await shoot(); pass(await q.getByTestId('scan-read-name').innerText() === 'Sirop Laprophan', "a photo offers the stock list's own name, nothing to type");
+    pass(/lot 0123/.test(await q.getByTestId('scan-read-found').innerText()), 'and says at once which lot it read, before the name is picked');
     await q.screenshot({ path: 'scan-photo-name.png' });
     await q.getByTestId('scan-read-name').click();
     pass(await q.getByTestId('scan-lot-typed').inputValue() === '0123', 'the lot is filled in as printed');
     await shoot(); pass(/06\/07\/2027/.test(await q.getByTestId('scan-read-unsure').innerText()) && await q.getByTestId('scan-expiry-typed').inputValue() === '', 'a date that reads two ways is shown, never guessed');
-    await shoot(); pass(await q.getByTestId('scan-expiry-typed').inputValue() === '06/2028' && await q.getByTestId('scan-lot-typed').inputValue() === '0123' && await q.getByTestId('scan-photo').count() === 0, 'the next photo adds the date and keeps the lot, then the button goes');
+    const big = await q.evaluate(() => { const c = document.createElement('canvas'); c.width = 4000; c.height = 3000; c.getContext('2d').fillRect(0, 0, 4000, 3000); return c.toDataURL('image/jpeg', 0.5).split(',')[1]; });
+    const shots = api.shots; await q.getByTestId('scan-photo-file').setInputFiles({ name: 'IMG.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(big, 'base64') });
+    for (let i = 0; i < 60 && api.shots === shots; i++) await q.waitForTimeout(100); await q.waitForTimeout(400);
+    pass(await q.getByTestId('scan-read-photo').evaluate(i => i.naturalWidth) === 2400, "a photo from the phone's own camera is read too, at 2400 pixels");
+    pass(await q.getByTestId('scan-expiry-typed').inputValue() === '06/2028' && await q.getByTestId('scan-lot-typed').inputValue() === '0123' && await q.getByTestId('scan-photo').count() === 0, 'the next photo adds the date and keeps the lot, then the button goes');
     pass(await q.getByTestId('scan-read-photo').isVisible() && /Compare it with the box/.test(await q.getByTestId('scan-sheet').innerText()) && await overflow(q) <= 0, 'the photo stays beside what was read, to compare');
     await q.screenshot({ path: 'scan-photo-read.png', fullPage: true });
     const shot = api.calls.find(x => x.path === '/scan/read');

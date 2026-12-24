@@ -54,6 +54,12 @@ function WhichProduct({ token, code, read, tx, onHand, onPick, onSkip }: { onHan
         <h2 className="font-heading text-2xl font-bold">{tx("C'est quel produit ?", "Which product is this?")}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{tx("Une seule fois. SentrIA s'en souvient.", "Only once. SentrIA will remember it.")} <span className="tabular-nums">{code}</span></p>
       </div>
+      {read && (read.batch || read.printed) && (
+        <p role="status" data-testid="scan-read-found" className="rounded-2xl bg-muted px-4 py-3 text-base font-semibold">
+          {tx("Lu :", "Read:")} {[read.batch && tx(`lot ${read.batch}`, `lot ${read.batch}`), read.printed && tx(`date ${read.printed}`, `date ${read.printed}`)].filter(Boolean).join(", ")}
+          <span className="block text-sm font-medium text-muted-foreground">{tx("Choisissez le nom, puis vérifiez.", "Pick the name, then check.")}</span>
+        </p>
+      )}
       {!words && read?.name && (
         <ul className="grid gap-2" data-testid="scan-read-names">
           {[...read.names, ...(read.names.length ? [] : [read.name])].map((name) => (

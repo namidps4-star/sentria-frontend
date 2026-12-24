@@ -14,7 +14,7 @@ const words: Record<string, [string, string]> = {
 }
 
 /** The round button over the camera: one tap reads the name, the lot and the date printed on the box (PH-READ). */
-export function PhotoButton({ state, named, onShoot, tx }: { state: PhotoState; named: boolean; onShoot: () => void; tx: Tx }) {
+export function PhotoButton({ state, named, onShoot, onFile, tx }: { state: PhotoState; named: boolean; onShoot: () => void; onFile: (photo: File) => void; tx: Tx }) {
   const reading = state === "reading"
 
   return (
@@ -34,6 +34,13 @@ export function PhotoButton({ state, named, onShoot, tx }: { state: PhotoState; 
       >
         {reading ? <Loader2 className="h-7 w-7 animate-spin" aria-hidden="true" /> : <Camera className="h-7 w-7" aria-hidden="true" />}
       </button>
+      {/* The phone's own camera app: it focuses and zooms, which a page cannot do on an iPhone. */}
+      {!reading && (
+        <label className="absolute bottom-2 right-3 flex min-h-12 cursor-pointer items-center rounded-full bg-black/75 px-4 text-sm font-semibold text-white focus-within:ring-4 focus-within:ring-white">
+          {tx("Plus net", "Sharper")}
+          <input type="file" accept="image/*" capture="environment" data-testid="scan-photo-file" className="sr-only" aria-label={tx("Prendre une photo plus nette avec l'appareil photo", "Take a sharper photo with the phone's camera")} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) onFile(file) }} />
+        </label>
+      )}
     </div>
   )
 }
