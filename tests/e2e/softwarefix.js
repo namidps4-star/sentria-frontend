@@ -43,17 +43,18 @@ const now = new Date().toISOString();
   await t.close(); await p.bringToFront(); await p.evaluate(() => navigator.clipboard.writeText('old'));
 
   console.log('== every other time');
-  pass(/Correct it in Meditect/.test(await id(p, 'software-open').innerText()), 'the button now names Meditect');
+  pass(/Open the product again/.test(await id(p, 'software-open').innerText()), 'after a click the button says it can be clicked again');
   t = await newTab(p, () => id(p, 'software-open').click());
   pass(seen.length === 2 && onProduct() && !seen[1].referer, 'one click, on the product; Meditect is not told where the click came from');
   await t.evaluate(() => { sessionStorage.signedIn = 'yes'; }); await p.bringToFront(); await id(p, 'software-open').click(); await p.waitForTimeout(500);
   pass(seen.length === 3 && onProduct() && p.context().pages().length === 2 && await t.evaluate(() => sessionStorage.signedIn) === 'yes', 'the next click uses the same tab, and a sign-in kept in that tab only is still there');
-  await p.reload(); await p.locator('tbody tr').first().click(); await id(p, 'software-open').click(); await p.waitForTimeout(500);
+  await p.reload(); await p.locator('tbody tr').first().click(); pass(/Correct it in Meditect/.test(await id(p, 'software-open').innerText()), 'on another day the button names Meditect');
+  await id(p, 'software-open').click(); await p.waitForTimeout(500);
   pass(seen.length === 4 && p.context().pages().length === 2, 'the same tab again after SentrIA was reloaded');
   await p.bringToFront();
   pass(await clip(p) === NAME && /^Type 4\. The product does not show\? Paste its name/.test(await id(p, 'software-said').innerText()), 'the figure to type is said, and the name is copied in case a sign-in loses the page');
 
-  pass(/asks you to sign in\? Sign in, keep that tab open/.test(await id(p, 'software-stay').innerText()), 'and how to stay signed in');
+  pass(/ask you to sign in\? Sign in and leave that tab open\. Then come back here/.test(await id(p, 'software-stay').innerText()), 'and how to stay signed in');
 
   console.log('== another software');
   await p.evaluate(() => navigator.clipboard.writeText('old')); await id(p, 'software-change').click();
@@ -97,7 +98,7 @@ const now = new Date().toISOString();
     t = await newTab(p, () => id(p, 'software-open').click()); await t.close(); await p.bringToFront(); await p.waitForTimeout(300);
     await box.screenshot({ path: `softwarefix-${name}-said.png` }); const said = await id(p, 'software-fix').innerText();
     const out = await box.evaluate((el) => el.scrollWidth - el.clientWidth);
-    pass(out <= 0 && !p._errors.length && /Quel est votre logiciel/.test(words) && /Corriger dans Meditect/.test(said) && /Tapez 4\. Le produit ne s'affiche pas/.test(said), `${name}: in French, nothing sticks out`);
+    pass(out <= 0 && !p._errors.length && /Quel est votre logiciel/.test(words) && /Rouvrir le produit/.test(said) && /Tapez 4\. Le produit ne s'affiche pas/.test(said), `${name}: in French, nothing sticks out`);
     await p.context().close();
   }
   await b.close();

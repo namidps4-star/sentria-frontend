@@ -67,12 +67,12 @@ export function SoftwareFix({ product, counted, tone = "light", className }: {
   return (
     <div data-testid="software-fix" className={className}>
       {software
-        ? link(software, tx(`Corriger dans ${software.name}`, `Correct it in ${software.name}`))
+        ? link(software, copied === null ? tx(`Corriger dans ${software.name}`, `Correct it in ${software.name}`) : tx("Rouvrir le produit", "Open the product again"))
         : <button type="button" data-testid={kept ? "software-copy" : "software-ask"} onClick={() => (kept ? void go(OTHER) : setAsking(true))} className={main}>{kept ? tx("Copier le nom du produit", "Copy the product name") : tx("Corriger dans mon logiciel", "Correct it in my software")}</button>}
       {copied !== null && (
         <div className="mt-2">
+          {software && <p data-testid="software-stay" className="mb-1.5 text-sm font-medium leading-6">{tx(`${software.name} a demandé de vous connecter ? Connectez-vous et laissez l'onglet ouvert. Puis revenez ici et cliquez sur «\u00a0Rouvrir le produit\u00a0».`, `Did ${software.name} ask you to sign in? Sign in and leave that tab open. Then come back here and click "Open the product again".`)}</p>}
           <p role="status" data-testid="software-said" className="text-sm font-medium leading-6">{software ? <><strong>{type}</strong> {find}</> : <>{find} <strong>{type}</strong></>}</p>
-          {software && <p data-testid="software-stay" className="mt-1.5 text-sm leading-6">{tx(`${software.name} vous demande de vous connecter ? Connectez-vous, gardez cet onglet ouvert, puis cliquez encore ici.`, `${software.name} asks you to sign in? Sign in, keep that tab open, then click here again.`)}</p>}
           <button type="button" data-testid="software-change" onClick={() => setAsking(true)} className={`min-h-11 rounded-md text-sm font-semibold underline underline-offset-4 ${RING}`}>{tx("Changer de logiciel", "Change software")}</button>
         </div>
       )}
