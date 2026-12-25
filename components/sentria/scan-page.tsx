@@ -336,7 +336,22 @@ export function ScanPage() {
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-background text-foreground" data-testid="scan-page" data-stage={stage}>
       {stage === "loading" && <div className="flex flex-1 items-center justify-center" role="status" aria-label={tx("Chargement", "Loading")}><Loader2 className="h-7 w-7 animate-spin text-muted-foreground" aria-hidden="true" /></div>}
       {stage === "failed" && failed()}
-      {stage === "done" && <div data-testid="scan-done" className="flex flex-1">{message(round(<Check className="h-9 w-9" aria-hidden="true" />, true), tx("C'est fini", "All done"), tx(`${totals}. La suite est sur l'ordinateur, dans Contrôle réception.`, `${totals}. The rest is on the computer, in Receiving check.`), <Link href="/" className="flex min-h-12 items-center justify-center text-sm font-semibold underline underline-offset-4">{tx("Ouvrir SentrIA ici", "Open SentrIA here")}</Link>)}</div>}
+      {stage === "done" && <div data-testid="scan-done" className="flex flex-1">{message(round(<Check className="h-9 w-9" aria-hidden="true" />, true), tx("C'est fini", "All done"), tx(`${totals}. La suite est sur l'ordinateur, dans Contrôle réception.`, `${totals}. The rest is on the computer, in Receiving check.`), <>
+          {shown.length > 0 && (
+            <ul data-testid="scan-done-list" className="mb-6 text-left">
+              {[...shown].reverse().map((l) => (
+                <li key={l.line_key} data-testid="scan-done-line" className="flex items-center gap-3 border-b border-border py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words text-base font-semibold">{nameOf(l)}</p>
+                    <p className="text-sm text-muted-foreground">{l.batch ? tx(`Lot ${l.batch}`, `Lot ${l.batch}`) : tx("Sans lot", "No lot")} · {l.expiry ? shortDate(l.expiry) : tx("sans date", "no date")}</p>
+                  </div>
+                  <strong className="text-lg tabular-nums">{l.quantity}</strong>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Link href="/" className="flex min-h-12 items-center justify-center text-sm font-semibold underline underline-offset-4">{tx("Ouvrir SentrIA ici", "Open SentrIA here")}</Link>
+        </>)}</div>}
 
       {stage === "start" && message(
         round(<Smartphone className="h-9 w-9" aria-hidden="true" />, true),

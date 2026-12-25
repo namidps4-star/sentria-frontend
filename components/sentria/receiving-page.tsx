@@ -9,6 +9,7 @@ import { ACTION, Alert, BLACK, CartPage, CHIP, FLAT_LINK, Facts, SQUARE, Total }
 import { ReceivingFocus } from "./receiving-focus"
 import { ReceivingGrid } from "./receiving-grid"
 import { ReceivingList, type OnTick } from "./receiving-list"
+import { ScannedList } from "./scanned-list"
 
 export type Mode = "list" | "grid" | "focus"
 
@@ -103,6 +104,7 @@ export function ReceivingPage({ saved, mode, busy, canRaise, raising, error, onM
       side={side}
     >
       {error && <div className="mb-5"><Alert id="receiving-error">{error}</Alert></div>}
+      {saved.name.startsWith("scan-") && <div className="mb-8"><ScannedList list={list} ticks={ticks} /></div>}
       {none ? (
         <p data-testid="receiving-clean" className="border-t border-border pt-6 text-[17px] font-medium">
           {tx("Aucune ligne à vérifier.", "No row to check.")} {list.rows === 1 ? tx("Le lot et la date sont lisibles.", "The lot and the date can be read.") : tx(`Les ${list.rows} lignes ont un lot et une date lisibles.`, `All ${list.rows} rows have a lot and a readable date.`)}

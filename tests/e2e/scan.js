@@ -83,7 +83,7 @@ function standIn() {
       if (mine) api.calls.push({ method: req.method(), path: u.pathname, url: u.href, headers: req.headers(), body: req.postData() });
       if (api.off && u.pathname.startsWith('/scan/')) return r.abort('internetdisconnected');
       if (mine && real) { const headers = { ...req.headers() }; if (headers.authorization) headers.authorization = 'Bearer tok-boss'; delete headers.origin; const a = await fetch(real + u.pathname + u.search.replace(/site_id=s1/, ''), { method: req.method(), headers: Object.fromEntries(Object.entries(headers).filter(([k]) => !['host', 'content-length'].includes(k))), body: req.postDataBuffer() ? (u.pathname === '/scans' ? JSON.stringify({ lang: JSON.parse(req.postData()).lang }) : req.postDataBuffer()) : undefined }); return send(a.status, await a.json()); }
-      if (u.pathname === '/receiving/check') { api.checked.push(req.postData()); return send(200, { success: true, rows: 2, clean: 1, items: [{ id: '1:x', row: 3, flag: 'nodate', product: 'Sirop Laprophan', batch: '?', expiry: '', message: 'm', action: 'a' }], table: [] }); }
+      if (u.pathname === '/receiving/check') { api.checked.push(req.postData()); return send(200, { success: true, rows: 2, clean: 1, items: [{ id: '1:x', row: 3, flag: 'nodate', product: 'Sirop Laprophan', batch: '?', expiry: '', message: 'm', action: 'a' }], table: [{ row: 2, product: 'Doliprane 1000 mg', batch: 'L042B', expiry: '2029-02-28', quantity: '13', unit_cost: '', flag: null, item: null, bad: [] }, { row: 3, product: 'Sirop Laprophan', batch: '', expiry: '', quantity: '2', unit_cost: '', flag: 'nodate', item: '1:x', bad: ['batch', 'expiry'] }] }); }
       if (mine) return send(...api.answer(req.method(), u.pathname, u.searchParams, /json/.test(req.headers()['content-type'] || '') ? JSON.parse(req.postData()) : null, req.headers()));
       if (u.pathname === '/alerts') return send(200, []);
       if (u.pathname === '/sites') return send(200, { sites: [{ id: 's1', name: 'Cotonou', location: 'Cotonou, Bénin' }], persisted: true, max_sites: 50 });
@@ -185,10 +185,12 @@ function standIn() {
 
   console.log('== the end');
   await onList(p, () => p.getByTestId('scan-finish').click({ timeout: 800 })); await p.getByTestId('scan-done').waitFor({ timeout: 8000 });
+  pass(await p.getByTestId('scan-done-line').count() >= 1 && /Doliprane/.test(await p.getByTestId('scan-done-list').innerText()), 'the phone still lists what was scanned after the delivery is done');
   await p.screenshot({ path: 'scan-phone-done.png' });
   await c.getByTestId('receiving').waitFor({ timeout: 10000 });
   pass(real ? await c.getByTestId('receiving-clean').isVisible() : /0 of 1$/.test(await c.getByTestId('receiving-progress').innerText()), 'the check starts by itself on the computer, with the rows to look at');
   if (!real) pass(/"Doliprane 1000 mg","L042B","2029-02-28","13"/.test(api.checked[0]), 'the check gets the lot and the date as read');
+  if (!real) pass(await c.getByTestId('scanned-list').isVisible() && await c.getByTestId('scanned-line').count() >= 1 && /Doliprane/.test(await c.getByTestId('scanned-list').innerText()), 'after a scan the computer lists every line that was scanned');
   await c.screenshot({ path: 'scan-checked.png' });
   await c.getByTestId('receiving-new').click();
   pass(await c.getByTestId('scan-offer').waitFor({ timeout: 5000 }).then(() => true, () => false), 'the next delivery is one click away');
