@@ -18,6 +18,7 @@ const opener = (b) => {
     await p.route(/onrender\.com\//, (r) => {
       const url = new URL(r.request().url()).pathname;
       if (url === '/orders/check') return json(r, check);
+      if (url === '/orders/sources' && r.request().method() === 'GET') return json(r, { persisted: true, wholesalers: {} });
       if (url === '/orders/sources') { p._facts.push(r.request().postDataJSON().items); return json(r, { saved: 1 }, p._status); }
       if (url === '/orders/marks') { const body = r.request().postDataJSON(); p._marks.push(body); return json(r, { items: body.items.map((i) => ({ product: i.product, ordered: i.qty, ordered_on: TODAY })) }, p._markStatus); }
       return json(r, url === '/alerts' ? [] : { recommendations: [], assignments: [], contractors: [] });

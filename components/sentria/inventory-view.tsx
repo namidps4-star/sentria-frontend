@@ -6,6 +6,7 @@ import { useTx } from "@/lib/i18n"
 import { ArrowLeft, ArrowRight } from "@/lib/icons"
 import { dayName } from "@/lib/order-check"
 import { boxCount, dropCount, fetchCounts, problemWords, startCount, writeKept, type Count, type Counts } from "@/lib/rfid"
+import { BIG } from "./cart-parts"
 import { RING } from "./order-row"
 import { TagCount } from "./tag-count"
 import { TagLink } from "./tag-link"
@@ -15,7 +16,7 @@ import type { ViewKey } from "./types"
 
 /* The stock count with a radio reader (PH-RFID): put a label on each box once, then count a shelf by pointing at it. */
 
-export const MAIN = `inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand px-6 text-[15px] font-bold text-brand-foreground transition-opacity hover:opacity-90 disabled:opacity-50 ${RING}`
+export const MAIN = `inline-flex min-h-12 items-center justify-center gap-2 bg-brand px-6 text-[15px] font-bold text-brand-foreground transition-opacity hover:opacity-90 disabled:opacity-50 ${RING}`
 
 type Page = { name: "home" } | { name: "link" } | { name: "count"; count: Count } | { name: "result"; count: string }
 
@@ -58,8 +59,8 @@ export function InventoryView({ onNavigate }: { onNavigate: (view: ViewKey) => v
 
   const say = (title: string, text: string, action: React.ReactNode, id: string) => (
     <div data-testid={id} className="max-w-[62ch]">
-      <h2 className="font-heading text-2xl font-semibold leading-tight">{title}</h2>
-      <p className="mt-2 text-[15px] leading-6">{text}</p>
+      <h2 className={`${BIG} -ml-0.5 text-[44px] leading-none sm:text-[52px]`}>{title}</h2>
+      <p className="mt-4 text-[15px] leading-6">{text}</p>
       {action && <div className="mt-5">{action}</div>}
     </div>
   )
@@ -94,17 +95,17 @@ export function InventoryView({ onNavigate }: { onNavigate: (view: ViewKey) => v
       <div data-testid="inventory-home">
         <div className="grid gap-x-10 gap-y-9 md:grid-cols-2">
           <section>
-            <h2 className="font-heading text-2xl font-semibold leading-tight">{tx("Étiqueter", "Label")}</h2>
-            <p className="mt-2 max-w-[46ch] text-[15px] leading-6">{tx("Une étiquette par boîte, une seule fois. SentrIA retient quel numéro est sur quel produit.", "One label per box, one time only. SentrIA remembers which number is on which product.")}</p>
-            <button type="button" data-testid="go-link" onClick={() => setPage({ name: "link" })} className={`mt-5 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-foreground px-6 text-[15px] font-bold text-background hover:opacity-90 ${RING}`}>
+            <h2 className={`${BIG} -ml-0.5 text-[44px] leading-none sm:text-[52px]`}>{tx("Étiqueter", "Label")}</h2>
+            <p className="mt-4 max-w-[46ch] text-[15px] leading-6">{tx("Une étiquette par boîte, une seule fois. SentrIA retient quel numéro est sur quel produit.", "One label per box, one time only. SentrIA remembers which number is on which product.")}</p>
+            <button type="button" data-testid="go-link" onClick={() => setPage({ name: "link" })} className={`mt-5 inline-flex min-h-12 items-center justify-center gap-2 bg-foreground px-6 text-[15px] font-bold text-background hover:opacity-90 ${RING}`}>
               {tx("Étiqueter des boîtes", "Label boxes")}
             </button>
           </section>
           <section>
-            <h2 className="font-heading text-2xl font-semibold leading-tight">{tx("Compter", "Count")}</h2>
+            <h2 className={`${BIG} -ml-0.5 text-[44px] leading-none sm:text-[52px]`}>{tx("Compter", "Count")}</h2>
             {open ? (
               <>
-                <p data-testid="count-open" className="mt-2 max-w-[46ch] text-[15px] leading-6">
+                <p data-testid="count-open" className="mt-4 max-w-[46ch] text-[15px] leading-6">
                   {tx(`Un inventaire est en cours depuis le ${dayName(open.created_at.slice(0, 10), tx)} : ${open.read ?? 0} étiquettes lues.`, `A count is under way since ${dayName(open.created_at.slice(0, 10), tx)}: ${open.read ?? 0} labels read.`)}
                 </p>
                 <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
@@ -116,8 +117,8 @@ export function InventoryView({ onNavigate }: { onNavigate: (view: ViewKey) => v
               </>
             ) : (
               <>
-                <p className="mt-2 max-w-[46ch] text-[15px] leading-6">{tx("Arrêtez de vendre, prenez une liste du jour, puis visez chaque rayon.", "Stop selling, take today's list, then point at each shelf.")}</p>
-                <p data-testid="list-day" data-old={old} className={old ? "mt-3 max-w-[46ch] rounded-2xl bg-[var(--tag-watch-bg)] px-4 py-3 text-sm font-medium text-[var(--tag-watch-fg)]" : "mt-3 text-sm text-muted-foreground"}>
+                <p className="mt-4 max-w-[46ch] text-[15px] leading-6">{tx("Arrêtez de vendre, prenez une liste du jour, puis visez chaque rayon.", "Stop selling, take today's list, then point at each shelf.")}</p>
+                <p data-testid="list-day" data-old={old} className={old ? "mt-3 max-w-[46ch] bg-[var(--tag-watch-bg)] px-4 py-3 text-sm font-medium text-[var(--tag-watch-fg)]" : "mt-3 text-sm text-muted-foreground"}>
                   {counts.list_date && (old
                     ? tx(`Votre liste date du ${dayName(counts.list_date, tx)}. Les ventes faites depuis sembleront être des erreurs.`, `Your list is from ${dayName(counts.list_date, tx)}. What was sold since will look like mistakes.`)
                     : tx(`Liste d'aujourd'hui : ${counts.list_products} produits.`, `Today's list: ${counts.list_products} products.`))}
@@ -151,14 +152,14 @@ export function InventoryView({ onNavigate }: { onNavigate: (view: ViewKey) => v
   }
 
   return (
-    <section data-testid="inventory" className="squircle rounded-[32px] border border-border bg-card p-5 text-card-foreground sm:p-7">
+    <section data-testid="inventory" className="text-card-foreground">
       {page.name !== "home" && (
-        <button type="button" data-testid="inventory-back" onClick={home} className={`${LINK} mb-3 inline-flex items-center gap-1.5 text-sm`}>
+        <button type="button" data-testid="inventory-back" onClick={home} className={`${LINK} mb-4 inline-flex items-center gap-1.5 text-sm`}>
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           {tx("Inventaire", "Stock count")}
         </button>
       )}
-      {error && <p role="alert" data-testid="inventory-error" className="mb-5 rounded-2xl bg-[var(--tag-critical-bg)] px-4 py-3 text-sm font-medium text-[var(--tag-critical-fg)]">{problemWords(error, tx)}</p>}
+      {error && <p role="alert" data-testid="inventory-error" className="mb-5 bg-[var(--tag-critical-bg)] px-4 py-3 text-sm font-medium text-[var(--tag-critical-fg)]">{problemWords(error, tx)}</p>}
       {body}
     </section>
   )

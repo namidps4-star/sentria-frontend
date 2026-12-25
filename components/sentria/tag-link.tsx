@@ -18,7 +18,7 @@ import { LINK } from "./tag-reader-box"
  * the reader saw exactly as many new labels as there are boxes. Labels that already have a product are the boxes next to
  * it: they are left alone. */
 
-const FIELD = `h-12 w-full rounded-2xl border border-border bg-background px-3 text-base font-semibold ${RING}`
+const FIELD = `h-12 w-full border border-border bg-background px-3 text-base font-semibold ${RING}`
 
 export function TagLink() {
   const tx = useTx()
@@ -49,13 +49,13 @@ export function TagLink() {
   return (
     <div data-testid="tag-link">
       {done && (
-        <p role="status" data-testid="pile-kept" className="mb-6 flex items-center gap-2 rounded-2xl bg-[var(--tag-success-bg)] px-4 py-3 text-[15px] font-semibold text-[var(--tag-success-fg)]">
+        <p role="status" data-testid="pile-kept" className="mb-6 flex items-center gap-2 bg-[var(--tag-success-bg)] px-4 py-3 text-[15px] font-semibold text-[var(--tag-success-fg)]">
           <Check className="h-5 w-5 shrink-0" aria-hidden="true" />
           {tx(`${boxCount(done.boxes, tx)} de ${done.product} : c'est enregistré.`, `${boxCount(done.boxes, tx)} of ${done.product}: saved.`)}
         </p>
       )}
       <Choose key={done?.id} onChoose={setChosen} />
-      {error && <p role="alert" className="mt-5 rounded-2xl bg-[var(--tag-critical-bg)] px-4 py-3 text-sm font-medium text-[var(--tag-critical-fg)]">{problemWords(error, tx)}</p>}
+      {error && <p role="alert" className="mt-5 bg-[var(--tag-critical-bg)] px-4 py-3 text-sm font-medium text-[var(--tag-critical-fg)]">{problemWords(error, tx)}</p>}
       {piles.length > 0 && (
         <section className="mt-10" data-testid="piles">
           <h3 className="font-heading text-xl font-semibold">{tx("Piles étiquetées ces 7 derniers jours", "Piles labelled in the last 7 days")}</h3>

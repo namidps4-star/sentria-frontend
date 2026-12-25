@@ -13,7 +13,7 @@ import { LINK, TagReaderBox } from "./tag-reader-box"
 
 /* Reading one pile of boxes that just got their labels (PH-RFID). */
 
-const STEP = `flex h-11 w-11 items-center justify-center rounded-full border border-border disabled:opacity-50 ${RING}`
+const STEP = `flex h-11 w-11 items-center justify-center border border-border disabled:opacity-50 ${RING}`
 /** The pile is offered once no new label came for this long: the roll nearby may still be answering. */
 const STILL = 1500
 const ASK_EVERY = 250
@@ -117,7 +117,7 @@ export function ReadPile({ chosen, onCancel, onKept }: { chosen: Chosen; onCance
         </div>
       </div>
 
-      <p data-testid="pile-say" role="status" className={cn("mb-4 flex max-w-[62ch] items-start gap-2 rounded-2xl px-4 py-3 text-[15px] font-medium", ready ? "bg-[var(--tag-success-bg)] text-[var(--tag-success-fg)]" : missing < 0 ? "bg-[var(--tag-watch-bg)] text-[var(--tag-watch-fg)]" : "bg-muted")}>
+      <p data-testid="pile-say" role="status" className={cn("mb-4 flex max-w-[62ch] items-start gap-2 px-4 py-3 text-[15px] font-medium", ready ? "bg-[var(--tag-success-bg)] text-[var(--tag-success-fg)]" : missing < 0 ? "bg-[var(--tag-watch-bg)] text-[var(--tag-watch-fg)]" : "bg-muted")}>
         {ready ? <Check className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" /> : missing < 0 && <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />}
         {ready ? tx("Le compte est bon.", "The count is right.")
           : missing < 0 ? tx(`${-missing} de trop. Le lecteur voit autre chose que la pile : éloignez le rouleau, puis relisez.`, `${-missing} too many. The reader sees more than the pile: move the roll away, then read again.`)
@@ -130,7 +130,7 @@ export function ReadPile({ chosen, onCancel, onKept }: { chosen: Chosen; onCance
           {tx(`Le lecteur voit aussi ${boxCount(others.length, tx)} à côté, ${others.length > 1 ? "déjà étiquetées" : "déjà étiquetée"} (${names}). Rien ne change pour ${others.length > 1 ? "elles" : "elle"}.`, `The reader also sees ${boxCount(others.length, tx)} next to the pile, already labelled (${names}). Nothing changes there.`)}
         </p>
       )}
-      {problem && <p role="alert" data-testid="pile-problem" className="mb-4 rounded-2xl bg-[var(--tag-critical-bg)] px-4 py-3 text-sm font-medium text-[var(--tag-critical-fg)]">{problemWords(problem, tx)}</p>}
+      {problem && <p role="alert" data-testid="pile-problem" className="mb-4 bg-[var(--tag-critical-bg)] px-4 py-3 text-sm font-medium text-[var(--tag-critical-fg)]">{problemWords(problem, tx)}</p>}
 
       <TagReaderBox on={!busy} onTags={take} />
 

@@ -14,10 +14,10 @@ const BASE = { sentria_onboarded: 'true', sentria_company_name: 'Pharmacie A', s
 
 (async () => {
   const browser = await chromium.launch(LAUNCH);
-  const open = async ({ lang = 'en', theme = 'light', vw = 1440, ls = {}, wholesalers = null } = {}) => {
+  const open = async ({ lang = 'en', theme = 'light', vw = 1440, ls = {}, wholesalers = null, finds = null } = {}) => {
     const ctx = await browser.newContext({ viewport: { width: vw, height: vw < 500 ? 2600 : 1500 }, locale: lang === 'fr' ? 'fr-FR' : 'en-US', timezoneId: 'UTC' });
     const p = await ctx.newPage(); p._errors = []; p.on('pageerror', e => p._errors.push(e.message));
-    await p.route(/onrender\.com\//, r => r.fulfill({ status: 200, contentType: 'application/json', body: /\/recommendations/.test(r.request().url()) ? '{"recommendations":[]}' : /\/alerts/.test(r.request().url()) ? '[]' : '{"assignments":[],"contractors":[]}' }));
+    await p.route(/onrender\.com\//, r => r.fulfill({ status: 200, contentType: 'application/json', body: finds && /\/orders\/sources/.test(r.request().url()) ? JSON.stringify(finds) : /\/recommendations/.test(r.request().url()) ? '{"recommendations":[]}' : /\/alerts/.test(r.request().url()) ? '[]' : '{"assignments":[],"contractors":[]}' }));
     const store = { ...BASE, ...ls, sentria_language: lang, sentria_theme: theme };
     if (wholesalers) store.sentria_wholesalers = JSON.stringify(wholesalers);
     await p.addInitScript(v => { if (!sessionStorage.x) { sessionStorage.x = 1; localStorage.clear(); for (const [k, val] of Object.entries(v)) localStorage.setItem(k, val); } }, store);
@@ -82,15 +82,35 @@ const BASE = { sentria_onboarded: 'true', sentria_company_name: 'Pharmacie A', s
     pass(await rows(p).count() === 0 && await p.getByTestId('wholesaler-add').isVisible() && p._errors.length === 0, 'stored text that is not a list shows an empty list');
     await ctx.close(); }
 
+  console.log('== what was found at each');
+  const find = (product, has, on) => ({ product, has, on });
+  const FINDS = { persisted: true, wholesalers: { 'dakar centre': { found: 18, items: [find('Amoxicillin 250 mg', true, '2026-12-24'), find('Zinc 20 mg', false, '2026-12-24'), ...['Paracetamol 500 mg', 'Rehydration salts', 'Eye drops 10 ml', 'Cough syrup 125 ml'].map(x => find(x, true, '2026-12-18'))] } } };
+  const THREE = [{ id: 'a', name: 'Dakar Centre', site: 'https://dakar.test' }, { id: 'b', name: 'GAPOB', site: 'https://gapob.test' }, { id: 'c', name: 'Sud', site: null }];
+  { const { p, ctx } = await open({ wholesalers: THREE, finds: FINDS });
+    await goPage(p);
+    const first = rows(p).nth(0), third = rows(p).nth(2), found = await p.getByTestId('wholesaler-found').allInnerTexts();
+    pass(found.join() === '18,0,0' && await first.getByTestId('wholesaler-find').count() === 4, 'the number found at each, and the last four: ' + found.join());
+    pass(/Found 24 December/.test(await first.innerText()) && /Not found 24 December/.test(await first.innerText()), 'with the day, found or not');
+    await first.getByTestId('wholesaler-all').click(); pass(await first.getByTestId('wholesaler-find').count() === 6, 'See all shows the others');
+    pass(/\(1\) first/.test(await first.innerText()) && /\(3\) after GAPOB/.test(await third.innerText()), 'its place in the list is said');
+    pass(await first.getByTestId('wholesaler-open').getAttribute('href') === 'https://dakar.test/' || await first.getByTestId('wholesaler-open').getAttribute('href') === 'https://dakar.test', 'Open goes to the site');
+    await third.getByTestId('wholesaler-addsite').click(); pass(await third.getByTestId('wholesaler-site').evaluate(e => e === document.activeElement), 'without a site, the button leads to the field');
+    await p.screenshot({ path: 'wholesalers-found.png' });
+    await rows(p).nth(1).getByTestId('wholesaler-up').click(); await p.waitForTimeout(200);
+    pass((await names(p)).join() === 'GAPOB,Dakar Centre,Sud' && (await p.getByTestId('wholesaler-found').allInnerTexts()).join() === '0,18,0', 'moved earlier, each keeps what was found there');
+    await ctx.close(); }
+  for (const [say, finds] of [['the API does not answer', null], ['the table is not there yet', { persisted: false, wholesalers: {} }]]) { const { p, ctx } = await open({ wholesalers: THREE, finds });
+    await goPage(p); pass(await rows(p).count() === 3 && await p.getByTestId('wholesaler-found').count() === 0 && !p._errors.length, `${say}: no number, never a zero`); await ctx.close(); }
+
   console.log('== French, dark, a phone');
   const TWO = [{ id: 'a', name: 'Dakar Centre', site: 'https://dakar.test' }, { id: 'b', name: 'Pharma Distribution Thiès', site: null }];
-  { const { p, ctx } = await open({ lang: 'fr', theme: 'dark', wholesalers: TWO });
+  { const { p, ctx } = await open({ lang: 'fr', theme: 'dark', wholesalers: THREE, finds: FINDS });
     await goPage(p, 'Grossistes');
     const text = await p.getByTestId('wholesalers-card').innerText();
     pass(/Ajouter un grossiste/.test(text) && /Site web/.test(text) && /mot de passe/.test(text) && !/\b(Website|Name|Open|Add)\b/.test(text), 'the page is in French');
     await p.screenshot({ path: 'wholesalers-dark.png' });
     await ctx.close(); }
-  { const { p, ctx } = await open({ vw: 390, wholesalers: TWO });
+  { const { p, ctx } = await open({ vw: 390, wholesalers: TWO, finds: FINDS });
     await goPage(p);
     pass(!(await p.evaluate(() => { const m = document.querySelector('main'); return m.scrollWidth > m.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth + 1; })), 'no sideways scroll on a phone');
     pass(await p.evaluate(() => [...document.querySelectorAll('[data-testid=wholesaler-row] :is(button, a, input)')].every((b) => b.getBoundingClientRect().height >= 44)), 'every field and button is at least 44 px high');

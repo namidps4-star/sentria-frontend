@@ -187,7 +187,7 @@ function standIn() {
   await onList(p, () => p.getByTestId('scan-finish').click({ timeout: 800 })); await p.getByTestId('scan-done').waitFor({ timeout: 8000 });
   await p.screenshot({ path: 'scan-phone-done.png' });
   await c.getByTestId('receiving').waitFor({ timeout: 10000 });
-  pass((real ? /0 of 0 checked/ : /0 of 1 checked/).test(await c.getByTestId('receiving-progress').innerText()), 'the check starts by itself on the computer, with the rows to look at');
+  pass(real ? await c.getByTestId('receiving-clean').isVisible() : /0 of 1$/.test(await c.getByTestId('receiving-progress').innerText()), 'the check starts by itself on the computer, with the rows to look at');
   if (!real) pass(/"Doliprane 1000 mg","L042B","2029-02-28","13"/.test(api.checked[0]), 'the check gets the lot and the date as read');
   await c.screenshot({ path: 'scan-checked.png' });
   await c.getByTestId('receiving-new').click();

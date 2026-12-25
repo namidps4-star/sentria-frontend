@@ -103,7 +103,7 @@ export function TagReaderBox({ on, onTags }: { on: boolean; onTags: (tags: strin
         </span>
       </div>
       {problem && (
-        <p role="alert" data-testid="reader-problem" className="mt-2 flex items-start gap-2 rounded-2xl bg-[var(--tag-watch-bg)] px-4 py-3 font-medium text-[var(--tag-watch-fg)]">
+        <p role="alert" data-testid="reader-problem" className="mt-2 flex items-start gap-2 bg-[var(--tag-watch-bg)] px-4 py-3 font-medium text-[var(--tag-watch-fg)]">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           {problem === "file"
             ? tx("Aucune étiquette dans ce fichier. Il faut un fichier CSV ou texte, avec les numéros EPC.", "No label in this file. It must be a CSV or text file, with the EPC numbers.")

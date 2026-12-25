@@ -24,13 +24,6 @@ export const FLAG_LABEL: Record<Flag, { fr: string; en: string }> = {
   expired: { fr: "Périmé", en: "Expired" },
 }
 
-export const FLAG_HINT: Record<Flag, { fr: string; en: string }> = {
-  nodate: { fr: "Lire le lot et la date sur la boîte", en: "Read the lot and date on the box" },
-  unclear: { fr: "Quel nombre est le jour ?", en: "Which number is the day?" },
-  conflict: { fr: "Garder la bonne date", en: "Keep the right date" },
-  expired: { fr: "Mettre de côté, demander un avoir", en: "Set aside, ask for a credit note" },
-}
-
 export type Item = {
   id: string
   row: number

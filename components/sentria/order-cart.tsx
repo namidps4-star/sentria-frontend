@@ -5,14 +5,10 @@ import { useTx } from "@/lib/i18n"
 import { type Basket, dayName, type OnWay, type ToOrder } from "@/lib/order-check"
 import type { Place, Where } from "@/lib/order-sources"
 import { cn } from "@/lib/utils"
+import { ACTION, BIG, BLACK, CHIP, LIME, SQUARE, Tag, Tick, Total } from "./cart-parts"
 import { useTake } from "./order-basket"
 import { OrderPack } from "./order-pack"
 import { RING } from "./order-row"
-
-const CHIP = `inline-flex min-h-11 items-center bg-muted px-3 text-sm font-semibold hover:opacity-80 disabled:opacity-50 ${RING}`
-const SQUARE = `grid h-14 w-14 shrink-0 place-items-center bg-muted hover:opacity-80 disabled:opacity-50 ${RING}`
-const MAIN = `flex min-h-14 min-w-0 flex-1 items-center justify-center gap-2 px-3 py-2 text-center text-lg font-semibold leading-tight tracking-tight hover:opacity-90 disabled:opacity-50 ${RING}`
-const BIG = "font-heading font-normal tracking-[-0.055em]"
 
 /** One product of a cart: its pack, its name, how many boxes, and what can be done with it. */
 export function CartLine({ product, qty, where, chip, box, sent }: {
@@ -30,7 +26,7 @@ export function CartLine({ product, qty, where, chip, box, sent }: {
       <span className="h-[5.25rem] w-[5.25rem]"><OrderPack name={product} /></span>
       <span className="flex min-w-0 flex-col items-start gap-1.5">
         <span className="max-w-full break-words text-[17px] font-medium leading-tight tracking-tight">{product}</span>
-        {where?.known && where.at && <span data-testid="cart-tag" className="bg-brand px-1.5 py-0.5 text-[13px] font-semibold leading-snug text-brand-foreground">{tx(`À prendre chez ${where.at.name}`, `Get it from ${where.at.name}`)}</span>}
+        {where?.known && where.at && <Tag data-testid="cart-tag">{tx(`À prendre chez ${where.at.name}`, `Get it from ${where.at.name}`)}</Tag>}
         {missing && <span data-testid="cart-notat" className="text-sm">{tx(`Pas trouvé chez ${missing}`, `Not found at ${missing}`)}</span>}
         {chip && <button type="button" data-testid="cart-chip" disabled={chip.busy} aria-label={`${chip.words} ${product}`} onClick={chip.onClick} className={cn(CHIP, "mt-auto")}>{chip.words}</button>}
       </span>
@@ -39,12 +35,7 @@ export function CartLine({ product, qty, where, chip, box, sent }: {
           {qty}
           <span className="sr-only"> {tx("boîtes", "boxes")}</span>
         </span>
-        {box && (
-          <label className="relative grid h-11 w-11 cursor-pointer place-items-center bg-muted">
-            <input type="checkbox" checked={box.on} onChange={box.onToggle} aria-label={tx(`Commander ${product}`, `Order ${product}`)} className={`peer absolute inset-0 h-full w-full cursor-pointer appearance-none ${RING}`} />
-            <span aria-hidden="true" className="pointer-events-none h-[18px] w-[18px] border-2 border-foreground peer-checked:bg-foreground" />
-          </label>
-        )}
+        {box && <Tick checked={box.on} onChange={box.onToggle} aria-label={tx(`Commander ${product}`, `Order ${product}`)} />}
       </span>
     </li>
   )
@@ -80,7 +71,7 @@ export function OrderCart({ place, lines, basket, sent, opened, busy, onOpen, on
   const day = days.length === 1 ? tx(`Commandé le ${dayName(days[0], tx)}`, `Ordered ${dayName(days[0], tx)}`) : tx("Déjà commandés", "Already ordered")
   const undo = (items: OnWay[]) => onBack(items.map((l) => ({ product: l.product, qty: 0 })))
   const order = <>{tx("Commander", "Order")}<ArrowUpRight className="h-5 w-5 shrink-0" aria-hidden="true" /></>
-  const black = cn(MAIN, "bg-foreground text-background")
+  const black = cn(ACTION, BLACK)
 
   return (
     <section data-testid="order-cart" aria-label={place.name} className="flex min-w-0 flex-col border-l border-border pl-6">
@@ -102,14 +93,7 @@ export function OrderCart({ place, lines, basket, sent, opened, busy, onOpen, on
       )}
 
       <div className="mt-auto pt-7">
-        <div className="flex items-end justify-between gap-3">
-          <span className="text-[17px] leading-tight tracking-tight text-muted-foreground">
-            {tx("boîtes", "boxes")}
-            <br />
-            {done ? tx("commandées", "ordered") : tx("à commander", "to order")}
-          </span>
-          <span data-testid="cart-total" className={cn(BIG, "text-7xl leading-[0.82]")}>{total}</span>
-        </div>
+        <Total id="cart-total" words={[tx("boîtes", "boxes"), done ? tx("commandées", "ordered") : tx("à commander", "to order")]} n={total} />
         <div className="mt-5 flex gap-1.5">
           {!done && (
             <>
@@ -118,10 +102,10 @@ export function OrderCart({ place, lines, basket, sent, opened, busy, onOpen, on
             </>
           )}
           {done && days.length === 1 && (
-            <button type="button" data-testid="cart-undo" disabled={busy} onClick={() => undo(sent)} aria-label={tx(`Annuler la commande chez ${place.name}`, `Undo the order from ${place.name}`)} className={cn(MAIN, "bg-muted")}>{tx("Annuler", "Undo")}</button>
+            <button type="button" data-testid="cart-undo" disabled={busy} onClick={() => undo(sent)} aria-label={tx(`Annuler la commande chez ${place.name}`, `Undo the order from ${place.name}`)} className={cn(ACTION, "bg-muted")}>{tx("Annuler", "Undo")}</button>
           )}
           {!done && opened && (
-            <button type="button" data-testid="cart-done" autoFocus disabled={busy || none} onClick={onOrdered} aria-label={tx(`C'est commandé chez ${place.name}`, `I ordered it from ${place.name}`)} className={cn(MAIN, "bg-brand text-brand-foreground")}>
+            <button type="button" data-testid="cart-done" autoFocus disabled={busy || none} onClick={onOrdered} aria-label={tx(`C'est commandé chez ${place.name}`, `I ordered it from ${place.name}`)} className={cn(ACTION, LIME)}>
               {tx("C'est commandé", "I ordered it")}
               <Check className="h-5 w-5 shrink-0" aria-hidden="true" />
             </button>

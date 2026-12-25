@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import { useTx } from "@/lib/i18n"
-import { ArrowRight, Check } from "@/lib/icons"
+import { ArrowRight } from "@/lib/icons"
 import { boxCount, nextShelf, nextToSend, problemWords, readKept, sendReads, writeKept, type Count, type Read } from "@/lib/rfid"
 import { cn } from "@/lib/utils"
-import { MAIN } from "./inventory-view"
+import { ACTION, Alert, BIG, BLACK, CartPage, CHIP, FIELD, FLAT_LINK, Facts, Tag } from "./cart-parts"
 import { RING } from "./order-row"
-import { LINK, TagReaderBox } from "./tag-reader-box"
+import { TagReaderBox } from "./tag-reader-box"
 
 /* Counting (PH-RFID): point at a shelf, wait until the number stops, go to the next one. Every label is kept in the browser
  * first and sent after, so a cut connection costs nothing. */
@@ -19,6 +19,8 @@ const RETRY_AFTER = 3000
 const STILL = 4000
 /** A fast reader gives tens of labels a second: the browser's copy is written this often, and when the page closes. */
 const WRITE_EVERY = 300
+/** The last shelves shown with their boxes. */
+const SHELVES = 8
 
 export function TagCount({ count, onResult }: { count: Count; onResult: () => void }) {
   const tx = useTx()
@@ -104,7 +106,6 @@ export function TagCount({ count, onResult }: { count: Count; onResult: () => vo
 
   const waiting = all.filter((r) => !r.sent).length
   const nameless = all.filter((r) => r.product === null).length
-  const atShelf = all.filter((r) => r.shelf === shelf).length
   const total = Math.max(all.length, onServer + waiting)
   const newest = all.findLast((r) => r.product)?.product
 
@@ -125,66 +126,69 @@ export function TagCount({ count, onResult }: { count: Count; onResult: () => vo
     lastNew.current = 0
   }
 
-  return (
-    <div data-testid="counting">
-      <p className="max-w-[62ch] text-[15px] leading-6">{tx("Visez le rayon et gardez la gâchette. Bougez lentement le lecteur devant les boîtes.", "Point at the shelf and hold the trigger. Move the reader slowly along the boxes.")}</p>
+  const next = () => setTyped(nextShelf(shelf) === shelf ? "" : nextShelf(shelf))
+  // The shelves in the order they were read; the one being read is always there.
+  const shelves = new Map<string, number>()
+  for (const r of all) shelves.set(r.shelf, (shelves.get(r.shelf) ?? 0) + 1)
+  if (!shelves.has(shelf)) shelves.set(shelf, 0)
+  const latest = [...shelves].slice(-SHELVES)
 
-      <div className="my-6 flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
-        <div>
-          <p className="flex items-baseline gap-3">
-            <strong data-testid="count-total" className="font-heading text-7xl font-bold leading-none tabular-nums sm:text-8xl">{total}</strong>
-            <span className="text-lg font-semibold">{tx(total > 1 ? "étiquettes lues" : "étiquette lue", total === 1 ? "label read" : "labels read")}</span>
-          </p>
-          <p data-testid="count-status" role="status" className="mt-3 flex min-h-6 items-center gap-2 text-[15px]">
-            {waiting > 0 && problem
-              ? tx(`${waiting} à envoyer dès que la connexion revient.`, `${waiting} to send when the connection is back.`)
-              : still
-                ? <><Check className="h-4 w-4" aria-hidden="true" />{tx("Le chiffre ne monte plus. Passez au rayon suivant.", "The number has stopped. Go to the next shelf.")}</>
-                : newest && tx(`Dernier produit : ${newest}`, `Last product: ${newest}`)}
-          </p>
-        </div>
-
+  const side = (
+    <>
+      <div data-testid="shelves"><Facts rows={latest.map(([name, n]) => ({ name, value: boxCount(n, tx) }))} /></div>
+      <div className="flex flex-col gap-1.5 @4xl:mt-auto">
         {typed === null ? (
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <p data-testid="shelf" className="text-[15px]">
-              <strong className="block text-lg">{shelf}</strong>
-              {boxCount(atShelf, tx)}
-            </p>
-            <button type="button" data-testid="shelf-next" onClick={() => setTyped(nextShelf(shelf) === shelf ? "" : nextShelf(shelf))} className={`inline-flex min-h-12 items-center gap-2 rounded-full bg-foreground px-6 text-[15px] font-bold text-background hover:opacity-90 ${RING}`}>
-              {tx("Rayon suivant", "Next shelf")}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
+          <button type="button" data-testid="shelf-next" onClick={next} className={cn(ACTION, BLACK)}>
+            {tx("Rayon suivant", "Next shelf")}
+            <ArrowRight className="h-5 w-5 shrink-0" aria-hidden="true" />
+          </button>
         ) : (
-          <form onSubmit={(e) => { e.preventDefault(); rename() }} className="flex w-full flex-wrap items-end gap-3 sm:w-auto">
+          <form onSubmit={(e) => { e.preventDefault(); rename() }} className="flex flex-col gap-1.5">
             <label className="grid gap-1.5 text-sm font-medium">
               {tx("Nom du rayon", "Name of the shelf")}
-              <input data-testid="shelf-name" value={typed} maxLength={23} autoFocus autoComplete="off" onChange={(e) => setTyped(e.target.value)} className={`h-12 w-52 rounded-2xl border border-border bg-background px-3 text-base font-semibold ${RING}`} />
+              <input data-testid="shelf-name" value={typed} maxLength={23} autoFocus autoComplete="off" onChange={(e) => setTyped(e.target.value)} className={cn(FIELD, "h-14 w-full px-3.5 text-lg font-semibold", RING)} />
             </label>
-            <button type="submit" data-testid="shelf-ok" disabled={!typed.trim()} className={MAIN}>{tx("Compter ce rayon", "Count this shelf")}</button>
+            <button type="submit" data-testid="shelf-ok" disabled={!typed.trim()} className={cn(ACTION, BLACK)}>{tx("Compter ce rayon", "Count this shelf")}</button>
+            <p className="text-sm text-muted-foreground">{tx("Relâchez la gâchette. La lecture est en pause.", "Let go of the trigger. Reading is on hold.")}</p>
           </form>
         )}
-      </div>
-
-      {typed !== null && <p className="mb-4 text-sm text-muted-foreground">{tx("Relâchez la gâchette. La lecture est en pause.", "Let go of the trigger. Reading is on hold.")}</p>}
-      {problem && problem !== "network" && <p role="alert" data-testid="count-problem" className="mb-4 rounded-2xl bg-[var(--tag-critical-bg)] px-4 py-3 text-sm font-medium text-[var(--tag-critical-fg)]">{problemWords(problem, tx)}</p>}
-      {nameless > 0 && (
-        <p data-testid="count-nameless" className="mb-4 max-w-[62ch] rounded-2xl bg-[var(--tag-watch-bg)] px-4 py-3 text-sm font-medium text-[var(--tag-watch-fg)]">
-          {tx(`${nameless} ${nameless > 1 ? "étiquettes ne sont liées" : "étiquette n'est liée"} à aucun produit. C'est souvent le rouleau d'étiquettes neuves : éloignez-le.`, `${nameless} ${nameless > 1 ? "labels have" : "label has"} no product. It is often the roll of new labels: move it away.`)}
-        </p>
-      )}
-
-      <TagReaderBox on={typed === null && !leaving} onTags={take} />
-
-      <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border pt-5">
-        <button type="button" data-testid="count-result" disabled={leaving || (!total && !onServer)} onClick={() => setLeaving(true)} className={MAIN}>{tx("Tout est lu, voir le résultat", "All read, see the result")}</button>
+        <button type="button" data-testid="count-result" disabled={leaving || (!total && !onServer)} onClick={() => setLeaving(true)} className={cn(ACTION, "bg-muted")}>{tx("Tout est lu, voir le résultat", "All read, see the result")}</button>
         {leaving && (
-          <span className="flex flex-wrap items-center gap-x-4 text-[15px]">
+          <p className="flex flex-wrap items-center gap-x-4 text-[15px]">
             {tx(`Encore ${waiting} à envoyer…`, `Still ${waiting} to send…`)}
-            <button type="button" onClick={() => setLeaving(false)} className={cn(LINK)}>{tx("Continuer à lire", "Go on reading")}</button>
-          </span>
+            <button type="button" onClick={() => setLeaving(false)} className={FLAT_LINK}>{tx("Continuer à lire", "Go on reading")}</button>
+          </p>
         )}
       </div>
+    </>
+  )
+
+  return (
+    <div data-testid="counting">
+      <CartPage title={shelf} titleId="shelf" sub={tx("Bougez lentement le lecteur devant les boîtes", "Move the reader slowly along the boxes")} side={side} quick={typed === null && <button type="button" data-testid="shelf-quick" onClick={next} className={cn(CHIP, BLACK, "px-4")}>{tx("Rayon suivant", "Next shelf")}<ArrowRight className="h-4 w-4" aria-hidden="true" /></button>}>
+        <div className="@container">
+          <strong data-testid="count-total" style={{ fontSize: `min(24rem, 55cqw, ${Math.round(158 / String(total).length)}cqw)` }} className={cn(BIG, "-ml-[0.035em] block leading-[0.86]")}>{total}</strong>
+        </div>
+        <div className="mt-7 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2 text-xl tracking-tight">
+          <span>{tx(total > 1 ? "étiquettes lues" : "étiquette lue", total === 1 ? "label read" : "labels read")}</span>
+          <span data-testid="count-status" role="status" className="text-[15px] tracking-normal">
+            {waiting > 0 && problem
+              ? <Tag tone="black">{tx(`${waiting} à envoyer dès que la connexion revient.`, `${waiting} to send when the connection is back.`)}</Tag>
+              : still
+                ? <Tag>{tx("Le chiffre ne monte plus. Passez au rayon suivant.", "The number has stopped. Go to the next shelf.")}</Tag>
+                : newest && tx(`Dernier produit : ${newest}`, `Last product: ${newest}`)}
+          </span>
+        </div>
+        <div className="mt-7 grid gap-4">
+          {problem && problem !== "network" && <Alert id="count-problem">{problemWords(problem, tx)}</Alert>}
+          {nameless > 0 && (
+            <p data-testid="count-nameless" className="max-w-[62ch] text-[15px] font-semibold leading-6">
+              {tx(`${nameless} ${nameless > 1 ? "étiquettes ne sont liées" : "étiquette n'est liée"} à aucun produit. C'est souvent le rouleau d'étiquettes neuves : éloignez-le.`, `${nameless} ${nameless > 1 ? "labels have" : "label has"} no product. It is often the roll of new labels: move it away.`)}
+            </p>
+          )}
+          <TagReaderBox on={typed === null && !leaving} onTags={take} />
+        </div>
+      </CartPage>
     </div>
   )
 }
