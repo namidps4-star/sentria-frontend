@@ -9,8 +9,8 @@ import type { Source } from "@/lib/order-sources"
 /** This week against the week before, as the API reads it from the lists. `way` is null when a week cannot be read. */
 export type Why = { way: "up" | "down" | "same" | null; this_week: number | null; last_week: number | null; out_days: number }
 export type OrderLine = { product: string; left: number; per_day: number; lasts_days: number; need: number; why?: Why; sources?: Source[] }
-/** `cip`: the product's short code, when the stock file gave exactly one. */
-export type ToOrder = OrderLine & { order: number; cip?: string | null }
+/** `cip` (7 digits) and `ean` (the box's long code): each when the stock file gave exactly one. */
+export type ToOrder = OrderLine & { order: number; cip?: string | null; ean?: string | null }
 /** `wholesaler`: who it was ordered from (`placeKey` of the name), when it was said. */
 export type OnWay = OrderLine & { ordered: number; ordered_on: string; wholesaler?: string | null }
 

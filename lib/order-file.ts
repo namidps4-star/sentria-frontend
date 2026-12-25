@@ -1,72 +1,75 @@
 import type { Basket } from "@/lib/order-check"
+import { orderBytes, writeOrder, type OrderFormat } from "@/lib/order-format"
 
-/* The order file a wholesaler's website takes (F-SITEFILE). The site lists it, with what it has and has not, and
- * one button there puts it in the cart, so nobody types the order again. A product goes in by its short code (CIP, 7 digits) only: a name alone could bring the wrong medicine, so a product
- * without a code is named on the screen instead. SentrIA sends no order: the person does. */
+/* The order as the file a wholesaler's site takes (F-SITEFILE), so nobody types it again. The layout comes from the example
+ * file the pharmacy gave for that wholesaler, or is known here for U.B.PHAR. A product goes in by its code only: a name alone
+ * could bring the wrong medicine, so a product without a code is named on the screen instead. SentrIA sends no order. */
 
-/** The sites whose file is known, by address. U.B.PHAR: read on its own page and its example file, 2026-12-25. */
-const SITES: Record<string, { page: string }> = { "ubphar.com": { page: "https://www.ubphar.com/recherche/" } }
+/** U.B.PHAR's file, from its own page and example, and tried there on 2026-12-25. */
+const UBPHAR: OrderFormat = {
+  sep: ";", letters: "latin1", crlf: true, ext: "csv", quoted: false, head: true,
+  columns: [{ title: "Code Article", kind: "empty" }, { title: "Code CIP", kind: "short" }, { title: "Nom", kind: "name" }, { title: "Quantité", kind: "qty" }],
+}
+/** Sites whose layout, and the page that takes the file, are known. */
+const KNOWN: Record<string, { page: string; format: OrderFormat }> = { "ubphar.com": { page: "https://www.ubphar.com/recherche/", format: UBPHAR } }
 
+/** The codes of each product, as the API sends them. */
+export type Codes = Record<string, { cip?: string | null; ean?: string | null } | undefined>
+export type Target = { name: string; site: string | null; file?: OrderFormat | null }
 export type SiteFile = {
-  /** The page of the site that takes the file. */
-  page: string
+  /** Where the file goes, or null for a wholesaler without a website. */
+  page: string | null
+  /** The site and its buttons are known: the steps name them, and the Chrome helper can do them. */
+  known: boolean
   name: string
   text: string
+  letters: OrderFormat["letters"]
   count: number
-  boxes: number
-  /** The products left out: no code is known. */
+  /** The products left out: no code this file goes by. */
   missing: string[]
 }
-/** The short code of each product, as the API sends it. */
-export type Codes = Record<string, string | null | undefined>
 
-const host = (site: string) => {
+const host = (site: string | null) => {
   try {
-    return new URL(site).hostname.replace(/^www\./, "")
+    return site ? new URL(site).hostname.replace(/^www\./, "") : ""
   } catch {
     return ""
   }
 }
-export const takesFile = (site: string | null) => (site ? (SITES[host(site)] ?? null) : null)
+export const knownSite = (site: string | null) => (Object.hasOwn(KNOWN, host(site)) ? KNOWN[host(site)] : null)
+const slug = (name: string) => name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30)
 
-/** A name the file can hold: one line, no separator, letters of its old alphabet, and no start a spreadsheet would run. */
-const plain = (name: string) =>
-  name
-    .replace(/œ/g, "oe").replace(/Œ/g, "OE").replace(/[\u2018\u2019]/g, "'").replace(/[\u2013\u2014]/g, "-")
-    .replace(/[^\s\u0020-\u007e\u00a0-\u00ff]/g, "")
-    .replace(/[;"\s]+/g, " ")
-    .replace(/^[\s=+\-@]+/, "")
-    .trim()
-    .slice(0, 120)
-
-export function siteFile(site: string | null, basket: Basket, codes: Codes, today = new Date()): SiteFile | null {
-  const takes = takesFile(site)
-  if (!takes || !site) return null
-  const known = basket.filter((item) => /^\d{7}$/.test(codes[item.product] ?? "") && Number.isInteger(item.qty) && item.qty > 0)
-  const missing = basket.filter((item) => !known.includes(item)).map((item) => item.product)
-  const rows = known.map((item) => `;${codes[item.product]};${plain(item.product)};${item.qty}`)
+export function siteFile(to: Target, basket: Basket, codes: Codes, today = new Date()): SiteFile | null {
+  const known = knownSite(to.site)
+  const format = known?.format ?? to.file
+  if (!format) return null
+  const has = (kind: "short" | "long") => format.columns.some((c) => c.kind === kind)
+  const lines = basket.map((item) => {
+    const { cip, ean } = codes[item.product] ?? {}
+    const code = { short: has("short") && /^\d{7}$/.test(cip ?? "") ? cip : null, long: has("long") && /^\d{8,14}$/.test(ean ?? "") ? ean : null }
+    return { ...item, ...code, ok: Boolean(code.short || code.long) && Number.isInteger(item.qty) && item.qty > 0 }
+  })
+  const kept = lines.filter((l) => l.ok)
   return {
-    page: takes.page,
-    name: `sentria-${host(site).split(".")[0]}-${today.toLocaleDateString("sv-SE")}.csv`,
-    text: ["Code Article;Code CIP;Nom;Quantité", ...rows, ""].join("\r\n"),
-    count: known.length,
-    boxes: known.reduce((sum, item) => sum + item.qty, 0),
-    missing,
+    page: known?.page ?? to.site,
+    known: Boolean(known),
+    name: `sentria-${known ? host(to.site).split(".")[0] : slug(to.name) || "order"}-${today.toLocaleDateString("sv-SE")}.${format.ext}`,
+    text: writeOrder(format, kept),
+    letters: format.letters,
+    count: kept.length,
+    missing: lines.filter((l) => !l.ok).map((l) => l.product),
   }
 }
-
-/** One byte a letter (ISO-8859-1), like the site's example. `plain` leaves nothing else. */
-export const fileBytes = (text: string) => Uint8Array.from(text, (letter) => letter.charCodeAt(0))
 
 /** The Chrome helper (chrome-helper/) marks the page it can hear. */
 export const helperIsThere = () => document.documentElement.dataset.sentriaCart === "1"
 
-/** Hands the file to the helper, which puts it in the site's cart. */
+/** Hands the file to the helper, which loads it on the site. */
 export const giveToHelper = (file: SiteFile, lang: "fr" | "en") =>
   window.postMessage({ type: "sentria-cart", page: file.page, name: file.name, text: file.text, missing: file.missing, lang }, window.location.origin)
 
 export function saveFile(file: SiteFile) {
-  const url = URL.createObjectURL(new Blob([fileBytes(file.text)], { type: "text/csv" }))
+  const url = URL.createObjectURL(new Blob([orderBytes(file.text, file.letters)], { type: "text/csv" }))
   const link = document.createElement("a")
   link.href = url
   link.download = file.name

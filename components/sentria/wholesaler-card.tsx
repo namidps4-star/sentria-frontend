@@ -11,18 +11,21 @@ import { cleanSite, siteName, type Wholesaler } from "@/lib/wholesalers"
 import { ACTION, BIG, BLACK, FIELD, FLAT_LINK, SQUARE, Total } from "./cart-parts"
 import { OrderPack } from "./order-pack"
 import { RING } from "./order-row"
+import { WholesalerFile } from "./wholesaler-file"
 
 /** Products shown before "See all". */
 const FEW = 4
 const size = (name: string) => (name.length <= 9 ? "text-[52px]" : name.length <= 12 ? "text-[44px]" : name.length <= 18 ? "text-[30px]" : "text-[22px]")
 
 /** One wholesaler: its name and its website, both typed in place, and what the pharmacy found there. */
-export function WholesalerCard({ w, rank, finds, onUp, onChange, onRemove, nameRef }: {
+export function WholesalerCard({ w, rank, finds, orders, onUp, onChange, onRemove, nameRef }: {
   w: Wholesaler
   /** Its place in the list, in words. Empty when it is the only one. */
   rank: string
   /** Null when nothing could be read, or the department has no order list. */
   finds: Finds[string] | null
+  /** The department has an order list, so an order file is of use. */
+  orders: boolean
   onUp?: () => void
   onChange: (next: Wholesaler) => void
   onRemove: () => void
@@ -64,6 +67,8 @@ export function WholesalerCard({ w, rank, finds, onUp, onChange, onRemove, nameR
         <input ref={field} data-testid="wholesaler-site" value={site} inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={300} placeholder={tx("Site web, ex. grossiste.com", "Website, e.g. wholesaler.com")} aria-invalid={wrong} aria-describedby={wrong ? id : undefined} onChange={(e) => type(e.target.value)} onBlur={leave} className={cn(FIELD, "h-12 w-full min-w-0 px-3.5 text-[15px]", RING)} />
       </label>
       {wrong && <p id={id} role="alert" className="mt-2 text-sm text-destructive">{tx("Ce lien ne marche pas. Copiez l'adresse depuis votre navigateur.", "This link does not work. Copy the address from your browser.")}</p>}
+
+      {orders && <WholesalerFile name={called} site={w.site} file={w.file} onChange={(file) => onChange({ ...w, file })} />}
 
       {items.length > 0 && (
         <ul className="mt-2">

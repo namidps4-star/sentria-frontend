@@ -65,7 +65,7 @@ type Props = {
 export function OrderCart({ place, lines, basket, sent, opened, busy, onOpen, onOrdered, onBack, onMissing, onToggle, onAddSite }: Props) {
   const tx = useTx()
   const { said, copy, download } = useTake(basket, place.name)
-  const made = useSiteFile(place.site, basket, Object.fromEntries(lines.map(({ line }) => [line.product, line.cip])))
+  const made = useSiteFile(place, basket, Object.fromEntries(lines.map(({ line }) => [line.product, line])))
   const filled = made && made.file.count > 0 ? made : null
   const page = made?.file.page ?? place.site
   const none = basket.length === 0
@@ -120,7 +120,7 @@ export function OrderCart({ place, lines, basket, sent, opened, busy, onOpen, on
             <a href={page ?? undefined} target="_blank" rel="noopener noreferrer" data-testid="cart-order" onClick={() => { made?.send(); onOpen() }} aria-label={tx(`Commander chez ${place.name}, ouvre son site`, `Order from ${place.name}, opens its site`)} className={black}>{order}</a>
           )}
           {!done && !opened && (!place.site || none) && (
-            <button type="button" data-testid="cart-order" disabled={none} onClick={() => { void copy(); onOpen() }} aria-label={tx(`Commander chez ${place.name}, copie la liste`, `Order from ${place.name}, copies the list`)} className={black}>{order}</button>
+            <button type="button" data-testid="cart-order" disabled={none} onClick={() => { if (filled) filled.send(); else void copy(); onOpen() }} aria-label={filled ? tx(`Commander chez ${place.name}, enregistre le fichier`, `Order from ${place.name}, saves the file`) : tx(`Commander chez ${place.name}, copie la liste`, `Order from ${place.name}, copies the list`)} className={black}>{order}</button>
           )}
         </div>
         {/* Always one line high, so the buttons of the carts stay level. */}

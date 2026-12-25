@@ -14,14 +14,16 @@ const PILL = `inline-flex min-h-11 max-w-full items-center justify-center gap-1.
 
 /** One wholesaler's site. One that takes an order file gets the order with the same tap. */
 function SiteLink({ w, basket, codes }: { w: Wholesaler; basket: Basket; codes: Codes }) {
-  const made = useSiteFile(w.site, basket, codes)
+  const made = useSiteFile(w, basket, codes)
+  const tx = useTx()
   const [opened, setOpened] = useState(false)
   return (
     <>
-      <a href={made?.file.page ?? w.site ?? undefined} target="_blank" rel="noopener noreferrer" data-testid="order-site" onClick={() => { made?.send(); setOpened(true) }} className={PILL}>
+      {!w.site && made && <button type="button" data-testid="order-site" disabled={basket.length === 0} onClick={() => { made.send(); setOpened(true) }} className={PILL}><span className="truncate">{w.name || tx("Votre grossiste", "Your wholesaler")}</span></button>}
+      {w.site && <a href={made?.file.page ?? w.site ?? undefined} target="_blank" rel="noopener noreferrer" data-testid="order-site" onClick={() => { made?.send(); setOpened(true) }} className={PILL}>
         <span className="truncate">{w.name || siteName(w.site ?? "")}</span>
         <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-      </a>
+      </a>}
       {made && opened && basket.length > 0 && <div className="basis-full py-2"><SiteFileSteps made={made} /></div>}
     </>
   )
@@ -57,7 +59,7 @@ export function OrderBasket({ basket, busy, onOrdered, onAddSite, split, codes }
   const tx = useTx()
   const [sites, setSites] = useState<Wholesaler[] | null>(null)
   const { said, copy, download } = useTake(basket)
-  useEffect(() => setSites(readWholesalers("pharmacie").filter((w) => w.site)), [])
+  useEffect(() => setSites(readWholesalers("pharmacie").filter((w) => w.site || w.file)), [])
 
   const total = basket.reduce((sum, item) => sum + item.qty, 0)
   const none = basket.length === 0

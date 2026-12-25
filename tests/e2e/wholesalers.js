@@ -113,7 +113,7 @@ const BASE = { sentria_onboarded: 'true', sentria_company_name: 'Pharmacie A', s
   { const { p, ctx } = await open({ vw: 390, wholesalers: TWO, finds: FINDS });
     await goPage(p);
     pass(!(await p.evaluate(() => { const m = document.querySelector('main'); return m.scrollWidth > m.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth + 1; })), 'no sideways scroll on a phone');
-    pass(await p.evaluate(() => [...document.querySelectorAll('[data-testid=wholesaler-row] :is(button, a, input)')].every((b) => b.getBoundingClientRect().height >= 44)), 'every field and button is at least 44 px high');
+    pass(await p.evaluate(() => [...document.querySelectorAll('[data-testid=wholesaler-row] :is(button, a, input:not([type=file]))')].every((b) => b.getBoundingClientRect().height >= 44)), 'every field and button is at least 44 px high');
     await p.screenshot({ path: 'wholesalers-390.png' });
     await ctx.close(); }
 

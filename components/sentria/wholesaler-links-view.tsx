@@ -106,6 +106,7 @@ export function WholesalerLinksView({ onDepartment }: { onDepartment?: (departme
                 key={w.id}
                 w={w}
                 rank={rank(i)}
+                orders={department === ORDERS}
                 finds={department === ORDERS && finds ? (finds[placeKey(w.name)] ?? { found: 0, items: [] }) : null}
                 onUp={i > 0 ? () => commit(moveItem(list, i, i - 1)) : undefined}
                 nameRef={(el) => {

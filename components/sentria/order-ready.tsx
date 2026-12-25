@@ -220,7 +220,7 @@ export function OrderReadyList({ intro, check, onChange, onAddSite, mark, note, 
 
         {check.order.length > 0 && !(choosing && toPlaces === 0 && step === NOWHERE) && (
           <aside className="xl:row-span-2">
-            <div className="sticky top-0"><OrderBasket codes={Object.fromEntries(check.order.map((l) => [l.product, l.cip]))} split={choosing ? { places: toPlaces, onOrder: () => { setMoved(null); setCarts(true) } } : undefined} basket={basket} busy={busy} onAddSite={onAddSite} onOrdered={check.can_mark ? () => void save(basket) : undefined} /></div>
+            <div className="sticky top-0"><OrderBasket codes={Object.fromEntries(check.order.map((l) => [l.product, l]))} split={choosing ? { places: toPlaces, onOrder: () => { setMoved(null); setCarts(true) } } : undefined} basket={basket} busy={busy} onAddSite={onAddSite} onOrdered={check.can_mark ? () => void save(basket) : undefined} /></div>
           </aside>
         )}
 

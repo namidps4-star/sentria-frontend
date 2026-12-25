@@ -9,6 +9,7 @@
 import { requestAccountSave } from "@/lib/account"
 import { activeDepartment } from "@/lib/active-site"
 import { TIMEZONES, readTimezoneId } from "@/lib/company"
+import { type OrderFormat, parseFormat } from "@/lib/order-format"
 import { readDepartments } from "@/lib/plans"
 import { asRecord, type AlertParams } from "@/lib/value-at-risk"
 
@@ -32,6 +33,8 @@ export type Wholesaler = {
   km: number | null
   /** Its website (https), or null. SentrIA only opens it: no login is asked or kept. */
   site: string | null
+  /** The layout of the order file its site takes, learnt from the site's example. Null: none given. */
+  file: OrderFormat | null
 }
 
 export const MAX_WHOLESALERS = 10
@@ -54,6 +57,7 @@ export function newWholesaler(): Wholesaler {
     days: [...DEFAULT_DAYS] as DayFlags,
     km: null,
     site: null,
+    file: null,
   }
 }
 
@@ -103,6 +107,7 @@ function parseOne(raw: unknown): Wholesaler | null {
     days,
     km: typeof r.km === "number" && Number.isFinite(r.km) && r.km >= 0 && r.km <= MAX_KM ? Math.round(r.km * 10) / 10 : null,
     site: cleanSite(r.site),
+    file: parseFormat(r.file),
   }
 }
 

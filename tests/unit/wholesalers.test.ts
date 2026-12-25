@@ -21,7 +21,7 @@ const make = (over: Partial<Wholesaler> = {}): Wholesaler => ({
   before: 0,
   after: 1,
   days: MON_TO_SAT,
-  km: null, site: null,
+  km: null, site: null, file: null,
   ...over,
 })
 

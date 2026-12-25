@@ -1,5 +1,6 @@
 import { activeSiteId } from "@/lib/active-site"
 import { API_BASE, apiFetch } from "@/lib/api"
+import type { OrderFormat } from "@/lib/order-format"
 import { siteName, type Wholesaler } from "@/lib/wholesalers"
 
 /* Which wholesaler to order each product from (F-SOURCE). SentrIA does not see a wholesaler's stock: it remembers what the
@@ -9,7 +10,7 @@ import { siteName, type Wholesaler } from "@/lib/wholesalers"
 /** One fact, as the API sends it. `wholesaler` is `placeKey` of its name. An old "not found" is no longer sent. */
 export type Source = { wholesaler: string; has: boolean; on: string }
 /** One wholesaler of the pharmacy's list. */
-export type Place = { key: string; name: string; site: string | null }
+export type Place = { key: string; name: string; site: string | null; /** The layout of its order file. */ file?: OrderFormat | null }
 export type Where = {
   /** Where to order it now, or null when none of them had it. */
   at: Place | null
@@ -27,7 +28,7 @@ export function places(list: Wholesaler[]): Place[] {
   const found: Place[] = []
   for (const w of list) {
     const name = (w.name.trim() || (w.site ? siteName(w.site) : "")).slice(0, 80).trim()
-    if (name && !found.some((p) => p.key === placeKey(name))) found.push({ key: placeKey(name), name, site: w.site })
+    if (name && !found.some((p) => p.key === placeKey(name))) found.push({ key: placeKey(name), name, site: w.site, file: w.file })
   }
   return found
 }
