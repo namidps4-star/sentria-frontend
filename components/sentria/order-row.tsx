@@ -37,7 +37,7 @@ export function Cells({ line }: { line: OrderLine }) {
 }
 
 /** One product of the order: in or out, how many boxes, and the sum behind the number when its name is tapped. */
-export function OrderRow({ line, cover, on, qty, onToggle, onQty }: { line: ToOrder; cover: number; on: boolean; qty: string; onToggle: () => void; onQty: (qty: string) => void }) {
+export function OrderRow({ line, cover, on, qty, onToggle, onQty, children }: { line: ToOrder; cover: number; on: boolean; qty: string; onToggle: () => void; onQty: (qty: string) => void; children?: React.ReactNode }) {
   const tx = useTx()
   const [open, setOpen] = useState(false)
   return (
@@ -69,6 +69,7 @@ export function OrderRow({ line, cover, on, qty, onToggle, onQty }: { line: ToOr
           <strong>{tx(`${line.need} moins ${line.left} = ${boxes(line.order, tx)}.`, `${line.need} minus ${line.left} = ${boxes(line.order, tx)}.`)}</strong> {reason(line, cover, tx)}
         </p>
       )}
+      {children}
     </li>
   )
 }

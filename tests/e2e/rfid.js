@@ -198,7 +198,7 @@ function standIn() {
   api.off = true; await gun(p, d1000);
   pass(await says(p, 'count-status', /3 to send when the connection is back/) && await text(p, 'count-total') === '10', 'no network: the count goes on');
   await id(p, 'count-result').click(); await p.waitForTimeout(400);
-  pass(await id(p, 'counting').isVisible() && /Still 3 to send/.test(await text(p, 'counting')), 'the result waits for them');
+  pass(await id(p, 'counting').isVisible() && /Still 3 to send/.test(await text(p, 'counting')) && /Shelf 1\s+4 boxes\s+Fridge\s+6 boxes/.test(await text(p, 'shelves')), 'the result waits for them');
   await p.screenshot({ path: 'rfid-offline.png', fullPage: true });
   await p.waitForTimeout(400); api.off = false; await enter(p);
   await id(p, 'count-resume').waitFor();
@@ -209,26 +209,29 @@ function standIn() {
 
   console.log('== the result');
   const row = (name) => p.getByTestId('result-line').filter({ hasText: name });
-  pass(/3 products to check/.test(await text(p, 'result-title')) && /9 boxes read. 1 product is right/.test(await text(p, 'result-sum')), await text(p, 'result-title') + ' / ' + await text(p, 'result-sum'));
+  pass(await text(p, 'result-title') === '(3) products to check' && await text(p, 'result-left') === '3' && /Boxes read\s+9$/.test(await text(p, 'result-boxes')) && /Right\s+1 product$/.test(await text(p, 'result-good')), 'three to check, nine boxes read, one product right');
   const amoxRow = await row(AMOX).innerText();
-  pass(await row(AMOX).getAttribute('data-state') === 'less' && /−2 · Look at the shelf/.test(amoxRow) && /Shelf 1/.test(amoxRow), 'Amoxicilline: two fewer, and where to look');
-  pass(await row(D500).getAttribute('data-state') === 'by_hand' && !/−38/.test(await row(D500).innerText()), 'Doliprane 500: most boxes have no label, so count by hand, and no gap is claimed');
+  pass(await row(AMOX).getAttribute('data-state') === 'less' && /Look at the shelf/.test(amoxRow) && await row(AMOX).getByTestId('result-gap').innerText() === '−2' && /Shelf 1/.test(amoxRow), 'Amoxicilline: two fewer, and where to look');
+  pass(await row(D500).getAttribute('data-state') === 'by_hand' && !/−38/.test(await row(D500).innerText()) && await row(D500).getByTestId('result-gap').innerText() === '?', 'Doliprane 500: most boxes have no label, so count by hand, and no gap is claimed');
   pass(await row(VIT).getAttribute('data-state') === 'unseen' && /None seen, go and look/.test(await row(VIT).innerText()), 'Vitamin C: none seen, never called missing');
   pass(await row(D1000).count() === 0, 'a right product is not in the way');
-  pass(/1 label read has no product/.test(await text(p, 'result-unknown')) && /2 products on your list have no label yet/.test(await text(p, 'result-nolabel')), 'the label with no product and the products with no label are said');
+  pass(/no product, not counted\s+1$/.test(await text(p, 'result-unknown')) && /2 products on your list have no label yet/.test(await text(p, 'result-nolabel')), 'the label with no product and the products with no label are said');
   const dates = await p.getByTestId('result-date').allInnerTexts();
-  pass(dates.length === 2 && /Doliprane 1000.*3 boxes, Fridge/.test(dates[0]) && /Expired 11\/2026, take out/.test(dates[0]) && /sell first/.test(dates[1]), 'the boxes past their date, with their shelf: ' + dates[0].replace(/\n/g, ' '));
+  pass(dates.length === 2 && /Doliprane 1000[^]*Fridge\s+3 boxes/.test(dates[0]) && /Expired 11\/2026, take out/.test(dates[0]) && /sell first/.test(dates[1]), 'the boxes past their date, with their shelf: ' + dates[0].replace(/\n/g, ' '));
   await p.screenshot({ path: 'rfid-result.png', fullPage: true });
 
   console.log('== counted by hand');
   await row(D500).getByTestId('hand').fill('many'); await row(D500).getByTestId('hand').press('Enter'); await p.waitForTimeout(200);
   pass(await row(D500).getByTestId('hand').getAttribute('aria-invalid') === 'true', 'a word is no number');
   await row(D500).getByTestId('hand').fill('40'); await row(D500).getByTestId('hand').press('Enter');
-  await p.waitForFunction(() => /2 products to check/.test(document.querySelector('[data-testid=result-title]').innerText), null, { timeout: 5000 });
+  await p.waitForFunction(() => /^\(2\) products to check/.test(document.querySelector('[data-testid=result-title]').innerText), null, { timeout: 5000 });
   pass(await row(D500).getAttribute('data-state') === 'good', 'forty by hand: right');
   await row(VIT).getByTestId('hand').fill('1'); await row(VIT).getByTestId('hand').press('Enter');
   await p.locator('[data-testid=result-line][data-state=less]').filter({ hasText: VIT }).waitFor();
-  pass(/−1 · Correct your software/.test(await row(VIT).innerText()), 'one by hand: the software is the one to correct');
+  pass(/Correct your software/.test(await row(VIT).innerText()) && await row(VIT).getByTestId('result-gap').innerText() === '−1', 'one by hand: the software is the one to correct');
+  pass(await row(AMOX).getByTestId('software-fix').count() === 0 && await row(D500).getByTestId('software-fix').count() === 0, 'no way to the software before someone looked, nor on a right line');
+  await p.evaluate(() => { localStorage.setItem('sentria_software', 'meditect'); window.dispatchEvent(new Event('sentria-software')); });
+  pass(await row(VIT).getByTestId('software-open').getAttribute('href') === `https://pharmacie.meditect.com/stocks/produits/liste?query=${encodeURIComponent(VIT)}`, 'the wrong line opens the software on its product');
   await id(p, 'other-search').fill('siro'); await id(p, 'other-pick').first().click(); await id(p, 'other-quantity').fill('4'); await id(p, 'other-save').click();
   await row(SIROP).waitFor(); pass(await row(SIROP).getAttribute('data-state') === 'good', 'a syrup with no label is counted by hand too');
   const [file] = await Promise.all([p.waitForEvent('download'), id(p, 'result-file').click()]);
@@ -242,7 +245,7 @@ function standIn() {
   await p.screenshot({ path: 'rfid-done.png', fullPage: true });
   await id(p, 'inventory-back').click(); await id(p, 'count-past').waitFor();
   pass(/9 boxes, 2 to check/.test(await text(p, 'count-past')), 'it is listed: ' + (await text(p, 'count-past')).replace(/\n/g, ' '));
-  await id(p, 'count-see').first().click(); await id(p, 'result').waitFor(); pass(/2 products to check/.test(await text(p, 'result-title')), 'and opens again');
+  await id(p, 'count-see').first().click(); await id(p, 'result').waitFor(); pass(/^\(2\) products to check/.test(await text(p, 'result-title')), 'and opens again');
   pass(await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('sentria_rfid_')).length) === 0, 'nothing is left in the browser');
   await id(p, 'inventory-back').click(); await id(p, 'count-begin').click(); await id(p, 'counting').waitFor(); await id(p, 'inventory-back').click();
   await id(p, 'count-drop').click(); await id(p, 'count-drop-sure').click(); await id(p, 'count-begin').waitFor();
@@ -270,11 +273,12 @@ function standIn() {
     await shot('home'); await id(q, 'go-link').click(); await id(q, 'scan-open').first().click(); await id(q, 'scan-line').waitFor(); await shot('link');
     await id(q, 'product-search').fill('sirop'); await id(q, 'product-pick').first().click(); await id(q, 'pile-boxes').fill('3'); await id(q, 'pile-go').click(); await gun(q, [tag(700), tag(701), amox[0]]); await id(q, 'pile-others').waitFor(); await id(q, 'reader-help').click(); await shot('pile');
     await id(q, 'inventory-back').click(); await id(q, 'count-begin').click(); await id(q, 'counting').waitFor(); await gun(q, [...amox.slice(0, 4), ...d1000, d500[0], stranger]);
-    await says(q, 'count-total', /^9$/); await id(q, 'count-nameless').waitFor(); await shot('count'); await id(q, 'shelf-next').click(); await shot('shelf'); await id(q, 'shelf-ok').click();
+    await says(q, 'count-total', /^9$/); await id(q, 'count-nameless').waitFor(); await shot('count'); await id(q, set.vw ? 'shelf-quick' : 'shelf-next').click(); await shot('shelf');
+    if (set.vw) pass(await id(q, 'shelf-name').evaluate(e => { const b = e.getBoundingClientRect(); return e === document.activeElement && b.top >= 0 && b.bottom <= innerHeight; }), `${name}: Next shelf is under the title, and leads to the name of the shelf`); await id(q, 'shelf-ok').click();
     await id(q, 'count-result').click(); await id(q, 'result').waitFor(); await shot('result');
     const words = await q.locator('main').innerText();
     pass(wide <= 0 && !q._errors.length, `${name}: nothing sticks out, no errors ${q._errors.join('|')}`);
-    if (set.lang === 'fr') pass(/3 produits à revoir/.test(words) && /Allez voir au rayon/.test(words) && /Périmé 11\/2026, à sortir/.test(words) && !/\b(boxes|labels|reader|shelf|Look|Count)\b/i.test(words), `${name}: all in French`);
+    if (set.lang === 'fr') pass(/\(3\) produits à revoir/.test(words) && /Allez voir au rayon/.test(words) && /Périmé 11\/2026, à sortir/.test(words) && !/\b(boxes|labels|reader|shelf|Look|Count)\b/i.test(words), `${name}: all in French`);
     await q.context().close();
   }
 

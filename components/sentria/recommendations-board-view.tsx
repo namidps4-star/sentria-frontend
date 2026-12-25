@@ -2,6 +2,8 @@
 
 import { RelativeTime } from "./relative-time"
 import { SupplierActions } from "./supplier-actions"
+import { SoftwareFix } from "./software-fix"
+import { wrongRecord } from "@/lib/software-link"
 import { ReorderCard } from "./reorder-card"
 import { readReorder } from "@/lib/reorder-card"
 import type { Supplier } from "@/lib/supplier"
@@ -813,6 +815,7 @@ function DetailDialog({
             </p>
             <p className="text-sm leading-6">{rec.recommended_action}</p>
             <SupplierActions supplier={rec.supplier} className="mt-2" />
+            {wrongRecord(rec.alert_key) && <SoftwareFix product={rec.equipment} counted={wrongRecord(rec.alert_key)!.counted} className="mt-3" />}
           </div>
 
           {rec.message && (

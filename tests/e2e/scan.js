@@ -134,7 +134,9 @@ function standIn() {
   await p.getByTestId('scan-start').click();
   pass(await sheetFor(p, MED), 'the camera reads the square code of a box');
   pass(await p.getByTestId('scan-which').isVisible(), 'a box nobody named yet asks which product it is');
-  await p.getByTestId('scan-search').fill('doli'); await p.getByTestId('scan-pick').first().waitFor();
+  pass(await p.getByTestId('scan-which').getAttribute('data-step') === 'front' && /Show the front of the box/.test(await p.getByTestId('scan-photo-state').innerText()), 'it asks for one photo of the front, with the camera still open');
+  await p.screenshot({ path: 'scan-new-box.png' });
+  await p.getByTestId('scan-by-hand').click(); await p.getByTestId('scan-search').fill('doli'); await p.getByTestId('scan-pick').first().waitFor();
   pass((await p.getByTestId('scan-pick').allInnerTexts()).includes('Doliprane 1000 mg'), 'it offers the products of the stock list');
   await p.screenshot({ path: 'scan-phone-which.png' });
   await p.getByTestId('scan-pick').filter({ hasText: '1000' }).click();
@@ -148,7 +150,7 @@ function standIn() {
   pass(/Doliprane 1000 mg L042B 02\/2029 12/.test(row), 'the computer shows it by itself: ' + row);
 
   pass(await sheetFor(p, SYRUP), 'the long barcode is read too');
-  await p.getByTestId('scan-search').fill('sirop'); await p.getByTestId('scan-pick').first().click();
+  await p.getByTestId('scan-by-hand').click(); await p.getByTestId('scan-search').fill('sirop'); await p.getByTestId('scan-pick').first().click();
   pass(await p.getByTestId('scan-lot-typed').isVisible() && await p.getByTestId('scan-expiry-typed').isVisible(), 'it holds no lot and no date, so they can be copied from the box');
   await p.getByTestId('scan-expiry-typed').fill('0120'); pass(await p.getByTestId('scan-save').isDisabled(), 'half a date cannot be saved');
   await p.getByTestId('scan-expiry-typed').fill('012020'); pass(await p.getByTestId('scan-expired').isVisible(), 'a box already expired says so at once');
@@ -186,7 +188,7 @@ function standIn() {
   pass(await p.getByTestId('scan-done-line').count() >= 1 && /Doliprane/.test(await p.getByTestId('scan-done-list').innerText()), 'the phone still lists what was scanned after the delivery is done');
   await p.screenshot({ path: 'scan-phone-done.png' });
   await c.getByTestId('receiving').waitFor({ timeout: 10000 });
-  pass((real ? /0 of 0 checked/ : /0 of 1 checked/).test(await c.getByTestId('receiving-progress').innerText()), 'the check starts by itself on the computer, with the rows to look at');
+  pass(real ? await c.getByTestId('receiving-clean').isVisible() : /0 of 1$/.test(await c.getByTestId('receiving-progress').innerText()), 'the check starts by itself on the computer, with the rows to look at');
   if (!real) pass(/"Doliprane 1000 mg","L042B","2029-02-28","13"/.test(api.checked[0]), 'the check gets the lot and the date as read');
   if (!real) pass(await c.getByTestId('scanned-list').isVisible() && await c.getByTestId('scanned-line').count() >= 1 && /Doliprane/.test(await c.getByTestId('scanned-list').innerText()), 'after a scan the computer lists every line that was scanned');
   await c.screenshot({ path: 'scan-checked.png' });
@@ -214,19 +216,31 @@ function standIn() {
     pass(await c.getByTestId('scan-offer').count() === 0 && await c.getByTestId('receiving-empty').isVisible(), 'before the database is ready nothing is offered, the file still works'); await c.context().close();
 
     console.log('== a photo reads what the bars do not hold');
-    api = standIn(); api.answer('POST', '/scans', null, { lang: 'en' }, {});
+    api = standIn(); api.answer('POST', '/scans', null, { lang: 'en' }, {}); api.names[MED] = 'Doliprane 1000 mg';
     const seen = (more) => [200, { name: 'SIROP LAPROPHAN 125 ml', names: ['Sirop Laprophan'], batch: null, expiry: null, printed: null, ...more }];
     api.reads = [[422, { error_code: 'photo_unread' }], seen({ batch: '0123' }), seen({ printed: '06/07/2027' }), seen({ name: null, names: [], expiry: '2028-06-15', printed: '15/06/2028' })];
     q = await phoneAt(`${APP_URL}/scan#${api.scans[0].token}`);
     const shoot = async () => { const n = api.shots || 0; await q.getByTestId('scan-photo').click(); for (let i = 0; i < 40 && (api.shots || 0) === n; i++) await q.waitForTimeout(100); await q.waitForTimeout(400); };
     await q.getByTestId('scan-start').click(); pass(await sheetFor(q, MED) && await q.getByTestId('scan-photo').count() === 0, 'the square code gives both: no photo is asked');
-    await q.getByTestId('scan-cancel').click(); pass(await sheetFor(q, SYRUP) && await q.getByTestId('scan-photo').isVisible() && /name, the lot and the date/.test(await q.getByTestId('scan-photo-state').innerText()), 'the long barcode does not: the camera stays open with one button');
+    await q.getByTestId('scan-cancel').click(); pass(await sheetFor(q, SYRUP) && await q.getByTestId('scan-photo').isVisible() && /front of the box/.test(await q.getByTestId('scan-photo-state').innerText()), 'the long barcode does not: the camera stays open with one button');
     await q.screenshot({ path: 'scan-photo-aim.png' });
-    await shoot(); pass(/Nothing could be read/.test(await q.getByTestId('scan-photo-state').innerText()), 'a bad photo says what to do');
+    await shoot(); pass(/Nothing could be read/.test(await q.getByTestId('scan-name-problem').innerText()), 'a bad photo says what to do');
     await shoot(); pass(await q.getByTestId('scan-read-name').innerText() === 'Sirop Laprophan', "a photo offers the stock list's own name, nothing to type");
     pass(/lot 0123/.test(await q.getByTestId('scan-read-found').innerText()), 'and says at once which lot it read, before the name is picked');
     await q.screenshot({ path: 'scan-photo-name.png' });
-    await q.getByTestId('scan-read-name').click();
+    pass(/SIROP LAPROPHAN 125 ml/.test(await q.getByTestId('scan-which').innerText()), 'and shows what the box itself says, to compare');
+    await q.getByTestId('scan-name-other').click();
+    pass(await q.getByTestId('scan-pick').first().innerText() === 'Sirop Laprophan' && await q.getByTestId('scan-search').isVisible(), 'No opens the close names and the search');
+    await q.getByTestId('scan-retake').click(); pass(await q.getByTestId('scan-which').getAttribute('data-step') === 'front', 'or the camera again');
+    api.reads.unshift(seen({ name: null, names: [], batch: '0123' })); await shoot();
+    pass(/Name not read/.test(await q.getByTestId('scan-name-problem').innerText()), 'a photo without the name says so');
+    api.reads.unshift(seen({ names: [] })); await shoot();
+    pass(/not in your stock list/.test(await q.getByTestId('scan-which').innerText()), 'a name the stock list lacks is said to be so');
+    await q.getByTestId('scan-name-other').click(); await q.getByTestId('scan-retake').click();
+    api.reads.unshift(seen()); await shoot();
+    pass(!api.names[SYRUP], 'nothing is named before the tap');
+    await q.getByTestId('scan-name-yes').click();
+    pass(await q.getByTestId('scan-remembered').isVisible() && await q.getByTestId('scan-product').innerText() === 'Sirop Laprophan', 'one tap on Yes names it');
     pass(await q.getByTestId('scan-lot-typed').inputValue() === '0123', 'the lot is filled in as printed');
     await shoot(); pass(/06\/07\/2027/.test(await q.getByTestId('scan-read-unsure').innerText()) && await q.getByTestId('scan-expiry-typed').inputValue() === '', 'a date that reads two ways is shown, never guessed');
     const big = await q.evaluate(() => { const c = document.createElement('canvas'); c.width = 4000; c.height = 3000; c.getContext('2d').fillRect(0, 0, 4000, 3000); return c.toDataURL('image/jpeg', 0.5).split(',')[1]; });
@@ -242,11 +256,26 @@ function standIn() {
     const kept = api.scans[0].lines[0];
     pass(kept?.batch === '0123' && kept.expiry === '2028-06-15' && kept.quantity === 5, 'the day printed on the box is kept: ' + JSON.stringify(kept));
     if (await sheetFor(q, MED)) await q.getByTestId('scan-cancel').click();
-    pass(await sheetFor(q, SYRUP), 'the same box again'); await shoot();
+    pass(await sheetFor(q, SYRUP) && await q.getByTestId('scan-product').innerText() === 'Sirop Laprophan' && await q.getByTestId('scan-which').count() === 0 && api.names[SYRUP] === 'Sirop Laprophan', 'the same box again: the name is there by itself'); await shoot();
     pass(/not available/.test(await q.getByTestId('scan-photo-state').innerText()), 'a server without the reader says so, typing still works');
     await q.getByTestId('scan-lot-typed').focus(); await q.waitForTimeout(300);
     pass(await q.getByTestId('scan-photo').count() === 0, 'typing takes the camera out of the way');
     pass(!q._errs.length, 'no page errors ' + q._errs.join('|')); await q.context().close();
+
+    console.log("== Google's reader, where the browser lends it");
+    api = standIn(); api.answer('POST', '/scans', null, { lang: 'en' }, {}); api.names['8906067080257'] = 'Litacold 1 g';
+    const lent = async (mode) => { const p = await phoneAt(`${APP_URL}/scan#${api.scans[0].token}`); await p.evaluate(m => { window.__asked = 0; window.BarcodeDetector = class { static getSupportedFormats() { return Promise.resolve(['ean_13', 'data_matrix']); } detect(v) { window.__asked++; if (m === 'broken') return Promise.reject(new Error('x')); const at = m === 'aside' ? 0 : v.videoWidth / 2 - 50; return Promise.resolve([{ rawValue: '8906067080257', format: 'ean_13', boundingBox: new DOMRect(at, v.videoHeight / 2 - 20, m === 'aside' ? 10 : 100, 40) }]); } }; }, mode); await p.getByTestId('scan-start').click(); return p; };
+    q = await lent('ok'); pass(await sheetFor(q, '8906067080257') && await q.getByTestId('scan-product').innerText() === 'Litacold 1 g', 'what it reads opens the box, with the name the list taught'); await q.context().close();
+    q = await lent('aside'); pass(await sheetFor(q, MED), 'a box outside the view is left alone'); await q.context().close();
+    q = await lent('broken'); pass(await sheetFor(q, MED) && await q.evaluate(() => window.__asked) === 1, 'when it breaks, ours takes over'); await q.context().close();
+
+    console.log('== a new box with a square code, French, dark');
+    api = standIn(); api.answer('POST', '/scans', null, { lang: 'fr' }, {}); api.reads = [seen({ name: 'DOLIPRANE 1000 mg', names: ['Doliprane 1000 mg', 'Doliprane 500 mg'] })];
+    q = await phoneAt(`${APP_URL}/scan#${api.scans[0].token}`, { theme: 'dark' }); await q.getByTestId('scan-start').click();
+    pass(await sheetFor(q, MED) && /Nouvelle boîte/.test(await q.getByTestId('scan-which').innerText()) && await overflow(q) <= 0, 'its lot and date are known, its name is still asked with a photo');
+    await q.screenshot({ path: 'scan-new-box-fr-dark.png' }); await shoot();
+    await q.screenshot({ path: 'scan-check-fr-dark.png', fullPage: true }); await q.getByTestId('scan-name-yes').click();
+    pass(await q.getByTestId('scan-lot').innerText() === 'L042B' && await q.getByTestId('scan-expiry').innerText() === '02/2029' && !q._errs.length, 'then everything is filled in'); await q.context().close();
 
     console.log('== on a phone, French, dark: no code to show, straight to the camera');
     api = standIn(); api.names[MED] = 'Doliprane 1000 mg';

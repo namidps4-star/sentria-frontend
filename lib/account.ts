@@ -36,6 +36,8 @@ export const ACCOUNT_KEYS = [
   "sentria_actions_log",
   // The wholesalers the pharmacy orders from (lib/wholesalers.ts).
   "sentria_wholesalers",
+  // Which software the pharmacy uses (lib/software-link.ts).
+  "sentria_software",
   // The sites the company runs (lib/sites.ts).
   "sentria_sites",
   // "1" once the onboarding's setup became a site (lib/sites.ts).

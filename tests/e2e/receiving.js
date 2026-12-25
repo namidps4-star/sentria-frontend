@@ -1,4 +1,4 @@
-// The goods-receiving check (PH-RECEIVE): upload, the board, ticking, a typed date, the grid and
+// The goods-receiving check (PH-RECEIVE): upload, the list, ticking, a typed date, the whole file and
 // one-by-one views, the CSV, what is kept after a refresh, the refusals, French, dark and 390 px.
 const { LAUNCH, APP_URL } = require('./env');
 const { openPage } = require('./open-page');
@@ -56,7 +56,7 @@ const LS = { sentria_language: 'en', sentria_onboarded: 'true', sentria_company_
     return p;
   };
   const overflow = p => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-  const progress = async p => (await p.getByTestId('receiving-progress').innerText()).replace(/\s+/g, ' ');
+  const progress = async p => (await p.getByTestId('receiving-progress').locator('dd').innerText()).trim();
 
   console.log('== the row in the sidebar, and the empty screen');
   let p = await open({ upload: false });
@@ -66,19 +66,19 @@ const LS = { sentria_language: 'en', sentria_onboarded: 'true', sentria_company_
   await p.screenshot({ path: 'receiving-empty.png' });
   await p.context().close();
 
-  console.log('== the board');
+  console.log('== the list');
   p = await open();
+  const cards = (flag, q = p) => q.locator(`[data-testid=receiving-card]${flag ? `[data-flag=${flag}]` : ''}`);
+  const checkedRows = () => p.locator('[data-testid=receiving-card][data-checked=true]').count();
+  const flags = () => cards().evaluateAll(e => e.map(x => x.dataset.flag).join());
   pass(p._calls.filter(c => c.startsWith('POST /receiving/check')).length === 1 && p._calls.some(c => c.includes('lang=en')), 'the file is sent once, with the language');
-  pass(await p.getByTestId('receiving-card').count() === 10, 'ten cards');
-  const colCount = async k => await p.getByTestId(`receiving-col-${k}`).getByTestId('receiving-card').count();
-  pass((await colCount('nodate')) === 4 && (await colCount('unclear')) === 2 && (await colCount('conflict')) === 2 && (await colCount('expired')) === 2 && (await colCount('checked')) === 0, 'four missing, two unclear, two with two dates, two expired, none checked');
-  pass(/0 of 10 checked/.test(await progress(p)), 'the progress starts at 0 of 10');
+  pass(await flags() === 'expired,expired,conflict,conflict,unclear,unclear,nodate,nodate,nodate,nodate', 'ten rows, the worst first');
+  pass(await progress(p) === '0 of 10' && await p.getByTestId('receiving-left').innerText() === '10', 'ten left to check');
   const mainText = await p.locator('main').innerText();
-  pass(mainText.includes('Expired 37 days ago') && mainText.includes('2026-09-30'), 'a card says how long ago it expired, and the expiry date is in its row');
-  const conflictOpen = p.getByTestId('receiving-col-conflict').getByTestId('receiving-card').first();
-  pass(await conflictOpen.getByTestId('receiving-pick-date').count() === 2 && await conflictOpen.getByTestId('receiving-date').count() === 0, 'a two-dates card offers one button per date, no typing');
-  pass((await p.locator('main').innerText()).includes('3,150 KES'), 'the money is shown (Business plan)');
-  await p.screenshot({ path: 'receiving-board.png' });
+  pass(mainText.includes('Expired 37 days ago') && mainText.includes('2026-09-30') && mainText.includes('Lot M771'), 'a row says how long ago it expired, its date and its lot');
+  pass(await cards('conflict').first().getByTestId('receiving-pick-date').allInnerTexts().then(t => t.join()) === '2027-05-31,2027-06-30' && await cards('conflict').first().getByTestId('receiving-date').count() === 0, 'a lot with two dates offers one button per date, the year first, no typing');
+  pass(mainText.includes('3,150 KES'), 'the money is shown (Business plan)');
+  await p.screenshot({ path: 'receiving-list.png' });
 
   console.log('== the sidebar count');
   const count = () => p.getByTestId('receiving-count').innerText().then(t => t.trim()).catch(() => null);
@@ -93,33 +93,33 @@ const LS = { sentria_language: 'en', sentria_onboarded: 'true', sentria_company_
   pass((await p.getByTestId('receiving-raised').innerText()).includes('3 alerts created') && await p.getByTestId('receiving-raise').count() === 0, 'it says how many were created, and the offer goes away');
 
   console.log('== ticking');
-  const expiredCard = p.getByTestId('receiving-col-expired').getByTestId('receiving-card').first();
-  await expiredCard.getByTestId('receiving-done').click(); await p.waitForTimeout(300);
-  pass((await colCount('checked')) === 1 && (await colCount('expired')) === 1 && /1 of 10 checked/.test(await progress(p)), 'Set aside, done moves a card to Checked and the count follows');
+  await cards('expired').first().getByTestId('receiving-done').click(); await p.waitForTimeout(300);
+  pass(await checkedRows() === 1 && await progress(p) === '1 of 10' && await p.getByTestId('receiving-left').innerText() === '9' && /Set aside/.test(await cards('expired').first().innerText()), 'the square ticks a row, and the numbers follow');
+  pass((await flags()).startsWith('expired,expired'), 'the row keeps its place');
   pass(await count() === '9', 'and so does the count in the sidebar');
-  const unclearCard = p.getByTestId('receiving-col-unclear').getByTestId('receiving-card').first();
-  const bad = unclearCard.getByTestId('receiving-date'); await bad.fill('7 July'); 
-  pass(await unclearCard.getByTestId('receiving-done').isDisabled(), 'a date that is not YYYY-MM-DD cannot be saved');
-  await bad.fill('2027-07-06'); await unclearCard.getByTestId('receiving-done').click(); await p.waitForTimeout(300);
-  pass((await p.locator('main').innerText()).includes('Date noted: 2027-07-06'), 'a date typed from the box is kept with the tick');
-  const toDrag = p.getByTestId('receiving-col-conflict').getByTestId('receiving-card').first();
-  await toDrag.dragTo(p.getByTestId('receiving-col-checked'), { targetPosition: { x: 90, y: 40 } }); await p.waitForTimeout(300);
-  pass((await colCount('checked')) === 3, 'dragging a card onto Checked ticks it');
-  await p.getByTestId('receiving-col-checked').getByTestId('receiving-undo').first().click(); await p.waitForTimeout(300);
-  pass((await colCount('checked')) === 2, 'Undo puts a card back');
-  const noScroll = await p.evaluate(() => [...document.querySelectorAll('[data-testid^="receiving-col-"]')].every(c => c.scrollHeight <= c.clientHeight + 1 && getComputedStyle(c).overflowY !== 'auto' && getComputedStyle(c).overflowY !== 'scroll'));
-  pass(noScroll, 'no column scrolls inside itself');
+  const unclear = cards('unclear').first(), field = unclear.getByTestId('receiving-date'); await field.fill('7 July');
+  pass(await unclear.getByTestId('receiving-done').isDisabled(), 'a date that is not YYYY-MM-DD cannot be saved');
+  await field.press('Enter'); pass(await checkedRows() === 1, 'nor with Enter');
+  await field.fill('2027-07-06'); await unclear.getByTestId('receiving-done').click(); await p.waitForTimeout(300);
+  pass(/Date noted: 2027-07-06/.test(await unclear.innerText()), 'a date typed from the box is kept with the tick');
+  await cards('conflict').first().getByTestId('receiving-pick-date').nth(1).click(); await p.waitForTimeout(300);
+  pass(await checkedRows() === 3 && /Date noted: 2027-06-30/.test(await cards('conflict').first().innerText()), 'one of the two dates ticks the row');
+  await cards('conflict').first().getByTestId('receiving-undo').click(); await p.waitForTimeout(300);
+  pass(await checkedRows() === 2 && await cards('conflict').first().getByTestId('receiving-pick-date').count() === 2, 'the square again puts a row back');
+  await cards('nodate').nth(3).getByTestId('receiving-date').fill('2028-01-31'); await cards('nodate').nth(3).getByTestId('receiving-date').press('Enter'); await p.waitForTimeout(200);
+  pass(await checkedRows() === 3, 'Enter in the date saves the row too'); await cards('nodate').nth(3).getByTestId('receiving-undo').click(); await p.waitForTimeout(200);
+  await p.screenshot({ path: 'receiving-list-ticked.png' });
 
   console.log('== what is kept');
   await p.reload(); await p.waitForTimeout(1800);
   await openPage(p, 'Receiving check'); await p.waitForTimeout(900);
-  pass(await p.getByTestId('receiving-card').count() === 10 && /2 of 10 checked/.test(await progress(p)), 'after a refresh the list and the ticks are still there');
+  pass(await cards().count() === 10 && await progress(p) === '2 of 10' && await p.locator('[data-testid=receiving-card]').evaluateAll(e => e.slice(-2).every(x => x.dataset.checked === 'true')), 'after a refresh the list and the ticks are still there, the done ones last');
   pass(p._calls.filter(c => c.startsWith('POST /receiving/check')).length === 1, 'and nothing is sent again');
   pass(await count() === '8' && (await p.getByTestId('receiving-raised').innerText()).includes('3 alerts created') && await p.getByTestId('receiving-raise').count() === 0, 'the sidebar count, and that the alerts were created, are remembered; the offer does not come back');
 
   console.log('== the grid: the whole file');
   await p.getByTestId('receiving-mode-grid').click(); await p.waitForTimeout(400);
-  pass(await p.locator('[data-testid="receiving-grid"] thead.table-head').count() === 1, 'the table wears the table-head class');
+  pass(await p.locator('[data-testid="receiving-grid"] thead.table-head').count() === 1 && await p.getByTestId('receiving-list').count() === 0, 'the table wears the table-head class');
   pass(await p.getByTestId('receiving-row').count() === 14, 'it opens on all rows: the file lines, flagged and clean');
   pass(await p.locator('[data-testid="receiving-row"][data-flag="clean"]').count() === 4, 'four clean rows sit between the problems');
   pass(await p.locator('td[data-bad="true"]').count() === 11, 'eleven bad cells are coloured (a lot cell, a date cell, or both)');
@@ -133,7 +133,7 @@ const LS = { sentria_language: 'en', sentria_onboarded: 'true', sentria_company_
   pass(await p.getByTestId('receiving-row').count() === 10, 'Flagged only shows the ten');
   pass(await p.locator('[data-testid="receiving-row"][data-checked="true"]').count() === 2, 'two rows are ticked');
   await p.locator('[data-testid="receiving-row"][data-checked="false"] input[type=checkbox]').first().check(); await p.waitForTimeout(250);
-  pass(/3 of 10 checked/.test(await progress(p)), 'a checkbox ticks a row');
+  pass(await progress(p) === '3 of 10', 'a checkbox ticks a row');
   await p.screenshot({ path: 'receiving-grid-flagged.png' });
 
   console.log('== one by one');
@@ -144,9 +144,9 @@ const LS = { sentria_language: 'en', sentria_onboarded: 'true', sentria_company_
   await p.keyboard.press('s'); await p.waitForTimeout(200);
   pass((await p.getByTestId('receiving-focus').innerText()) !== first, 'S skips to the next one');
   await p.keyboard.press('e'); await p.waitForTimeout(250);
-  pass(/4 of 10 checked/.test(await progress(p)), 'E ticks the one on screen');
+  pass(await progress(p) === '4 of 10', 'E ticks the one on screen');
   for (let i = 0; i < 12 && await p.getByTestId('receiving-focus').count(); i++) { await p.getByTestId('receiving-focus-done').click(); await p.waitForTimeout(120); }
-  pass(await p.getByTestId('receiving-all-done').isVisible() && /10 of 10 checked/.test(await progress(p)), 'when the last is ticked it says everything is checked');
+  pass(await p.getByTestId('receiving-all-done').isVisible() && await progress(p) === '10 of 10', 'when the last is ticked it says everything is checked');
 
   console.log('== the CSV');
   const [dl] = await Promise.all([p.waitForEvent('download'), p.getByTestId('receiving-export').click()]);
@@ -169,6 +169,18 @@ const LS = { sentria_language: 'en', sentria_onboarded: 'true', sentria_company_
   pass(await p.getByTestId('receiving-row').count() === 1 && (await p.getByTestId('receiving-page-info').innerText()).includes('Rows 1 to 1 of 1'), 'Flagged only goes back to the first page');
   const tall = await p.evaluate(() => { const t = document.querySelector('[data-testid="receiving-grid"]').parentElement; return t.scrollHeight <= t.clientHeight + 1 && getComputedStyle(t).overflowY === 'hidden'; });
   pass(tall, 'the table does not scroll inside itself');
+  await p.context().close();
+
+  console.log('== a long list to check');
+  p = await open({ answer: { status: 200, body: { ...GOOD, rows: 70, flagged: 60, clean: 10, items: Array.from({ length: 60 }, (_, i) => item(i + 2, 'nodate', `Product ${i + 1}`, '?', '')) } } });
+  pass(await p.getByTestId('receiving-card').count() === 50 && /Show more \(10\)/.test(await p.getByTestId('receiving-more').innerText()), 'fifty rows, then the rest on demand');
+  await p.getByTestId('receiving-more').click(); pass(await p.getByTestId('receiving-card').count() === 60 && await p.getByTestId('receiving-more').count() === 0, 'all of them');
+  await p.context().close();
+
+  console.log('== the board of before');
+  p = await open({ upload: false }); await p.evaluate(() => localStorage.setItem('sentria_receiving_view', 'board')); await p.reload(); await p.waitForTimeout(1500);
+  await openPage(p, 'Receiving check'); await p.waitForTimeout(600); await p.getByTestId('receiving-file').setInputFiles(FILE); await p.waitForTimeout(800);
+  pass(await p.getByTestId('receiving-list').isVisible(), 'someone who used the board gets the list');
   await p.context().close();
 
   console.log('== an older kept list still opens');
@@ -218,12 +230,12 @@ const LS = { sentria_language: 'en', sentria_onboarded: 'true', sentria_company_
   console.log('== French');
   p = await open({ lang: 'fr' });
   const frText = await p.locator('main').innerText();
-  pass(/0 sur 10 vérifiés/.test(await progress(p)) && frText.includes('Colonnes') && frText.includes('Mis de côté, fait'), 'French labels');
-  pass(!/Set aside|checked|Board/.test(frText.replace(/Action for [^.]*\./g, '')), 'no English left on the screen except the API text');
-  pass((await p.getByTestId('receiving-raise').innerText()).includes('une alerte par ligne') && (await p.getByTestId('receiving-count').getAttribute('aria-label')) === '10 à vérifier', 'the offer and the sidebar count are in French');
+  pass(await progress(p) === '0 sur 10' && frText.includes('Un par un') && frText.includes('Mis de côté ?') && frText.includes('Périmé depuis 37 jours'), 'French labels');
+  pass(!/Set aside|Checked|checked|Rows|One by one|Delivery|No date/.test(frText.replace(/Action for [^.]*\./g, '')), 'no English left on the screen except the API text');
+  pass((await p.getByTestId('receiving-raise').innerText()).includes('Une alerte par ligne') && (await p.getByTestId('receiving-count').getAttribute('aria-label')) === '10 à vérifier', 'the offer and the sidebar count are in French');
   await p.getByTestId('receiving-mode-grid').click(); await p.waitForTimeout(300);
   await p.screenshot({ path: 'receiving-fr-grid.png' });
-  await p.getByTestId('receiving-mode-board').click(); await p.waitForTimeout(300);
+  await p.getByTestId('receiving-mode-list').click(); await p.waitForTimeout(300);
   await p.screenshot({ path: 'receiving-fr.png' });
   await p.context().close();
 
@@ -232,19 +244,21 @@ const LS = { sentria_language: 'en', sentria_onboarded: 'true', sentria_company_
   await p.screenshot({ path: 'receiving-dark.png' });
   await p.getByTestId('receiving-mode-grid').click(); await p.waitForTimeout(300);
   await p.screenshot({ path: 'receiving-dark-grid.png' });
-  await p.getByTestId('receiving-mode-board').click(); await p.waitForTimeout(300);
+  await p.getByTestId('receiving-mode-list').click(); await p.waitForTimeout(300);
   pass(await p.getByTestId('receiving-card').count() === 10 && await overflow(p) <= 0, 'dark: all cards, no horizontal overflow');
   await p.context().close();
 
   console.log('== 390 px');
   p = await open({ vw: 390, vh: 844 });
-  await p.screenshot({ path: 'receiving-390-board.png', fullPage: true });
-  pass(await overflow(p) <= 0, 'board: no horizontal overflow');
+  await p.screenshot({ path: 'receiving-390-list.png', fullPage: true });
+  pass(await overflow(p) <= 0, 'list: no horizontal overflow');
+  pass((await p.getByTestId('receiving-card').first().boundingBox()).y < 480 && await p.getByTestId('receiving-quick').isVisible(), 'the first row shows without scrolling, with One by one above it');
+  pass(await p.evaluate(() => [...document.querySelectorAll('[data-testid=receiving] :is(button, a, input:not([type=file]))')].every(e => !e.offsetParent || e.getBoundingClientRect().height >= 44)), 'every button is big enough for a thumb');
   await p.getByTestId('receiving-mode-grid').click(); await p.waitForTimeout(300);
   await p.screenshot({ path: 'receiving-390-grid.png', fullPage: true });
   pass(await overflow(p) <= 0, 'grid: no horizontal overflow');
   pass(await p.getByTestId('receiving-row').count() === 14 && await p.getByTestId('receiving-grid-all').isVisible(), 'grid on a phone: every row and the switch');
-  await p.getByTestId('receiving-mode-focus').click(); await p.waitForTimeout(300);
+  await p.getByTestId('receiving-quick').click(); await p.waitForTimeout(300);
   await p.screenshot({ path: 'receiving-390-focus.png', fullPage: true });
   pass(await overflow(p) <= 0, 'one by one: no horizontal overflow');
   pass(p._errs.length === 0, 'no page errors' + (p._errs.length ? ': ' + p._errs[0] : ''));
