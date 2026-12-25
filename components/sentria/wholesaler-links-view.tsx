@@ -17,7 +17,8 @@ import { WholesalerCard } from "./wholesaler-card"
 const ORDERS = "pharmacie"
 
 /** The wholesalers a pharmacy orders from: a name and a website. SentrIA opens the site, and never asks for its password. */
-export function WholesalerLinksView() {
+/** `onDepartment` tells the page which department's list is on screen. */
+export function WholesalerLinksView({ onDepartment }: { onDepartment?: (department: string) => void }) {
   const tx = useTx()
   const [department, setDepartment] = useState<string | null>(null)
   const [departments, setDepartments] = useState<string[]>([])
@@ -33,6 +34,7 @@ export function WholesalerLinksView() {
     setDepartment(first)
     setList(readWholesalers(first))
   }, [])
+  useEffect(() => { if (department) onDepartment?.(department) }, [department, onDepartment])
   useEffect(() => {
     if (department !== ORDERS) return
     let on = true

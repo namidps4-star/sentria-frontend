@@ -1,4 +1,4 @@
-// "Buy back and resell" (F-BUYBACK), a made-up example on a test link: the wholesaler asks, two pharmacies answer.
+// "Buy back and resell" (F-BUYBACK), a made-up example on a test link, in the wholesaler department only: the wholesaler asks, two pharmacies answer.
 const { chromium } = require('playwright');
 const { LAUNCH, APP_URL } = require('./env');
 const { openPage } = require('./open-page');
@@ -8,12 +8,12 @@ const pass = (ok, l) => { fails += !ok; console.log(`   ${ok ? 'PASS' : 'FAIL'} 
 
 (async () => {
   const b = await chromium.launch(LAUNCH);
-  const open = async ({ lang = 'en', vw = 1440, theme = 'light' } = {}) => {
+  const open = async ({ lang = 'en', vw = 1440, theme = 'light', departments = ['grossiste-pharma'] } = {}) => {
     const ctx = await b.newContext({ viewport: { width: vw, height: 900 }, locale: lang === 'fr' ? 'fr-FR' : 'en-US' });
     const p = await ctx.newPage(); p._errors = []; p._sent = []; p.on('pageerror', (e) => p._errors.push(e.message));
     await p.route(/onrender\.com\//, (r) => { if (r.request().method() !== 'GET') p._sent.push(r.request().url()); return r.fulfill({ status: 200, contentType: 'application/json', body: /\/alerts/.test(r.request().url()) ? '[]' : '{"recommendations":[],"assignments":[],"contractors":[]}' }); });
     await p.addInitScript((v) => { if (!sessionStorage.x) { sessionStorage.x = 1; localStorage.clear(); for (const [k, val] of Object.entries(v)) localStorage.setItem(k, val); } },
-      { sentria_onboarded: 'true', sentria_company_name: 'Atlantis', sentria_sector: 'health', sentria_sectors: '["health"]', sentria_business_type: 'pharmacie', sentria_language: lang, sentria_theme: theme, sentria_guide_done: '1' });
+      { sentria_onboarded: 'true', sentria_company_name: 'Atlantis', sentria_sector: 'health', sentria_sectors: '["health"]', sentria_business_type: departments[0], sentria_departments: JSON.stringify({ health: departments }), sentria_language: lang, sentria_theme: theme, sentria_guide_done: '1' });
     await signedIn(p, 'u-1', 'ama@pharma.test', { plan: 'pro' });
     await p.goto(APP_URL); await p.waitForTimeout(1300);
     if (vw < 1024) { await p.getByRole('button', { name: /menu/i }).first().click(); await p.waitForTimeout(400); }
@@ -21,6 +21,22 @@ const pass = (ok, l) => { fails += !ok; console.log(`   ${ok ? 'PASS' : 'FAIL'} 
     return { p, ctx, id: (x) => p.getByTestId(x), bar: (n) => p.getByTestId('example-bar').getByRole('button').nth(n).click() };
   };
   const wide = (p) => p.evaluate(() => { const m = document.querySelector('main'); return m.scrollWidth - m.clientWidth; });
+
+  console.log('== who sees it');
+  { const { p, ctx, id } = await open({ departments: ['pharmacie'] });
+    pass(await id('wholesalers-card').isVisible() && await id('example-bar').count() === 0 && await id('buyback-title').count() === 0, 'a pharmacy sees its wholesalers and no example');
+    await ctx.close(); }
+  { const { p, ctx, id, bar } = await open({ departments: ['pharmacie', 'grossiste-pharma'] });
+    const tab = (n) => id('wholesaler-department').nth(n).click();
+    pass(await id('example-bar').count() === 0, 'both departments: nothing on the pharmacy tab');
+    await tab(1); await bar(1);
+    pass(await id('buyback-title').isVisible() && !(await id('wholesalers-card').isVisible()), 'the wholesaler tab offers it');
+    await bar(0);
+    pass(await id('example-bar').isVisible() && await id('wholesaler-department').nth(1).getAttribute('aria-pressed') === 'true', 'back to the list: still the wholesaler department');
+    await tab(0);
+    pass(await id('example-bar').count() === 0, 'the pharmacy tab again: gone');
+    pass(p._errors.length === 0, 'no page errors ' + p._errors.join('|'));
+    await ctx.close(); }
 
   console.log('== asked, two yeses, delivered');
   { const { p, ctx, id, bar } = await open();

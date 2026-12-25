@@ -502,7 +502,7 @@ Rule: keep the `@supports not (corner-shape: squircle)` fallback in app/globals.
 
 ## "Buy back and resell" is an example, not a feature (F-BUYBACK)
 **Problem:** The Wholesalers tab can show a wholesaler buying slow boxes from one pharmacy and selling them to another, with money and a yes from each. It looks finished.
-**Reality:** `lib/buyback-example.ts` holds made-up pharmacies. It shows only on a test link (`isTestLink`) or localhost, after a tap, and sends nothing. No pharmacy can share its stock with a wholesaler yet, and an account sees its own company only. Nobody has confirmed that the law of the first country (Benin) allows a returned medicine to be sold again.
+**Reality:** `lib/buyback-example.ts` holds made-up pharmacies. It shows only in the pharma wholesaler department (`grossiste-pharma`), on a test link (`isTestLink`) or localhost, after a tap, and sends nothing. A pharmacy never sees it: the founder asked for that. No pharmacy can share its stock with a wholesaler yet, and an account sees its own company only. Nobody has confirmed that the law of the first country (Benin) allows a returned medicine to be sold again.
 **Risk:** Showing it on the app's own address, or telling a customer it works.
 **Rule:** Before it goes live: the law, a yes of each pharmacy to share, a box check by the wholesaler, and dates known for every box (Meditect gives the nearest date only). The percentages (70, 90, 10) are examples. `tests/unit/buyback-example.test.ts` and `tests/e2e/buyback.js` guard it.
 
