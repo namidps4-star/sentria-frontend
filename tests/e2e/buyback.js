@@ -34,6 +34,7 @@ const pass = (ok, l) => { fails += !ok; console.log(`   ${ok ? 'PASS' : 'FAIL'} 
     await bar(0);
     pass(await id('example-bar').isVisible() && await id('wholesaler-department').nth(1).getAttribute('aria-pressed') === 'true', 'back to the list: still the wholesaler department');
     await tab(0);
+    await id('example-bar').waitFor({ state: 'detached', timeout: 3000 }).catch(() => {}); // it leaves a frame or two after the tap
     pass(await id('example-bar').count() === 0, 'the pharmacy tab again: gone');
     pass(p._errors.length === 0, 'no page errors ' + p._errors.join('|'));
     await ctx.close(); }
