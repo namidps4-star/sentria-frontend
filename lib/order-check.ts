@@ -1,17 +1,18 @@
 import { activeSiteId } from "@/lib/active-site"
 import { API_BASE, apiFetch } from "@/lib/api"
 import type { Tx } from "@/lib/i18n"
+import type { Source } from "@/lib/order-sources"
 
 /* The order check (F-ORDERCHECK): how many boxes to order. The API does the sum; the app shows `need`, `left` and `order`
  * as they come, so what is on screen adds up. The speed is only rounded here to be read. SentrIA sends no order. */
 
 /** This week against the week before, as the API reads it from the lists. `way` is null when a week cannot be read. */
 export type Why = { way: "up" | "down" | "same" | null; this_week: number | null; last_week: number | null; out_days: number }
-export type OrderLine = { product: string; left: number; per_day: number; lasts_days: number; need: number; why?: Why }
+export type OrderLine = { product: string; left: number; per_day: number; lasts_days: number; need: number; why?: Why; sources?: Source[] }
 export type ToOrder = OrderLine & { order: number }
 export type OnWay = OrderLine & { ordered: number; ordered_on: string }
 
-type Common = { list_date: string | null; learned_days: number; learn_days: number; cover_days: number; at_days: number; can_mark: boolean }
+type Common = { list_date: string | null; learned_days: number; learn_days: number; cover_days: number; at_days: number; can_mark: boolean; /** False or absent: the API cannot remember which wholesaler had what (migration 041). */ can_source?: boolean }
 export type OrderReady = Common & {
   state: "ready"
   order: ToOrder[]
@@ -42,14 +43,15 @@ export async function fetchOrders(): Promise<OrderCheck | "failed"> {
 export type Basket = { product: string; qty: number }[]
 export type Marked = { product: string; ordered: number; ordered_on: string }
 
-/** "I ordered it", for the whole order at once: all of it is saved, or none. Zero takes a product back. */
-export async function markOrdered(items: Basket): Promise<Marked[] | null> {
+/** "I ordered it", for the whole order at once: all of it is saved, or none. Zero takes a product back. With `wholesaler`
+ *  the API also remembers that these products are found there. */
+export async function markOrdered(items: Basket, wholesaler?: string): Promise<Marked[] | null> {
   const site = activeSiteId()
   try {
     const res = await apiFetch(`${API_BASE}/orders/marks`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ items, ...(site ? { site_id: site } : {}) }),
+      body: JSON.stringify({ items, ...(wholesaler ? { wholesaler } : {}), ...(site ? { site_id: site } : {}) }),
     })
     const body = res.ok ? await res.json().catch(() => null) : null
     return Array.isArray(body?.items) ? body.items : null
@@ -71,7 +73,7 @@ export function basketCsv(basket: Basket, tx: Tx): string {
 
 /** After "I ordered it" (or its undo), without reading the whole check again. */
 export function moveLine(check: OrderReady, line: OrderLine, mark: Pick<Marked, "ordered" | "ordered_on"> | null): OrderReady {
-  const base: OrderLine = { product: line.product, left: line.left, per_day: line.per_day, lasts_days: line.lasts_days, need: line.need, why: line.why }
+  const base: OrderLine = { product: line.product, left: line.left, per_day: line.per_day, lasts_days: line.lasts_days, need: line.need, why: line.why, sources: line.sources }
   const order = check.order.filter((l) => l.product !== line.product)
   const on_way = check.on_way.filter((l) => l.product !== line.product)
   const was = check.order.length - order.length

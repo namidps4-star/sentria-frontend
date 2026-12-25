@@ -165,9 +165,12 @@ const READY = {
     await p.screenshot({ path: 'orders-example-dial.png' });
     await p.getByRole('button', { name: 'Example: order list' }).click(); await p.waitForTimeout(400);
     const n = await p.getByTestId('order-line').count();
-    pass(n === 5 && /52 boxes/.test(await basket(p).innerText()) && /Sells slower: about 5 this week, 10 the week before/.test(await main(p)), 'the order list, with its reasons');
+    pass(n === 3 && /Your order from Wholesaler A/.test(await basket(p).innerText()) && /41 boxes/.test(await basket(p).innerText()), 'the order list, for the first wholesaler');
     await p.screenshot({ path: 'orders-example-list.png' });
-    await p.getByTestId('order-done').click(); await p.waitForTimeout(400);
+    await p.getByTestId('order-place').nth(1).click(); await p.waitForTimeout(200);
+    pass(/Get it from Wholesaler B/.test(await p.getByTestId('order-line').first().innerText()) && /Sells slower: about 5 this week, 10 the week before/.test(await main(p)), 'the second one: what it had before wears a tag');
+    await p.screenshot({ path: 'orders-example-second.png' });
+    await p.getByTestId('order-done').click(); await p.waitForTimeout(400); await p.getByTestId('order-done').click(); await p.waitForTimeout(400);
     pass(/Nothing to order/.test(await main(p)) && /15 boxes/.test(await p.getByTestId('order-onway').innerText()) && !asked.length && !p._marks.length, 'I ordered it works, and nothing is sent');
     await p.getByRole('button', { name: 'My pharmacy' }).click(); await p.waitForTimeout(600);
     pass(await p.getByTestId('order-failed').isVisible() && !/Made-up/.test(await main(p)), 'back to my pharmacy: no example left');

@@ -1,4 +1,5 @@
 import type { Tx } from "@/lib/i18n"
+import type { Place, Source } from "@/lib/order-sources"
 import type { Basket, Marked, OrderCheck, Why } from "@/lib/order-check"
 
 /* Made-up answers of the order check, to try the page on a test link before the API has it or before 14 days of lists.
@@ -12,6 +13,13 @@ export const isTestLink = (host: string) => host === "localhost" || /^(?!sentria
 
 const COVER = 7
 
+/** Three wholesalers with no real name and no website. */
+export const examplePlaces = (tx: Tx): Place[] =>
+  ["A", "B", "C"].map((letter) => {
+    const name = tx(`Grossiste ${letter}`, `Wholesaler ${letter}`)
+    return { key: name.toLowerCase(), name, site: null }
+  })
+
 export function exampleCheck(kind: Example, tx: Tx, now = new Date()): OrderCheck {
   const common = { list_date: now.toLocaleDateString("sv-SE"), learn_days: 14, cover_days: COVER, at_days: 3 }
   if (kind === "learning") return { ...common, state: "learning", learned_days: 1, can_mark: false }
@@ -21,17 +29,21 @@ export function exampleCheck(kind: Example, tx: Tx, now = new Date()): OrderChec
     product: tx(fr, en), left, per_day: week / 7, lasts_days: Math.round((left / week) * 70) / 10, need: Math.ceil((week / 7) * COVER - 1e-6),
     why: { way, this_week: week, last_week: last, out_days },
   })
+  const seen = (wholesaler: string, has: boolean): Source => ({ wholesaler, has, on: common.list_date })
+  const [a, b] = examplePlaces(tx)
+  // Zinc was only at B, vitamin C was not at A: the page sends both to B.
+  const sources: Source[][] = [[], [], [seen(a.key, false), seen(b.key, true)], [], [seen(a.key, false)]]
   const order = [
     line("Amoxicilline 250 mg", "Amoxicillin 250 mg", 0, 16, 8, "up", 1),
     line("Paracétamol 500 mg", "Paracetamol 500 mg", 6, 21, 20, "same"),
     line("Zinc 20 mg", "Zinc 20 mg", 1, 5, 10, "down"),
     line("Sels de réhydratation", "Rehydration salts", 4, 14, 13, "same"),
     line("Vitamine C 500 mg", "Vitamin C 500 mg", 2, 9, 9, "same"),
-  ].map((l) => ({ ...l, order: l.need - l.left }))
+  ].map((l, i) => ({ ...l, order: l.need - l.left, sources: sources[i] }))
   const enough = [line("Sirop pour la toux 125 ml", "Cough syrup 125 ml", 40, 1, 1, "same"), line("Collyre 10 ml", "Eye drops 10 ml", 30, 2, 2, "same")]
 
   return {
-    ...common, state: "ready", learned_days: 14, can_mark: true, order, order_count: order.length, on_way: [], enough, enough_count: enough.length,
+    ...common, state: "ready", learned_days: 14, can_mark: true, can_source: true, order, order_count: order.length, on_way: [], enough, enough_count: enough.length,
     fix: [tx("Bandage 5 cm", "Bandage 5 cm")], fix_count: 1, learning_count: 12, stopped: [tx("Crème solaire", "Sun cream")], stopped_count: 1,
   }
 }
@@ -39,3 +51,6 @@ export function exampleCheck(kind: Example, tx: Tx, now = new Date()): OrderChec
 /** "I ordered it" on an example: the page moves, nothing leaves the browser. */
 export const exampleMark = async (items: Basket): Promise<Marked[]> =>
   items.map((item) => ({ product: item.product, ordered: item.qty, ordered_on: new Date().toLocaleDateString("sv-SE") }))
+
+/** "Not found" on an example: the product moves to the next wholesaler, nothing leaves the browser. */
+export const exampleSave = async (): Promise<boolean> => true

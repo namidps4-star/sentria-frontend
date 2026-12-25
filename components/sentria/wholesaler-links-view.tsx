@@ -2,16 +2,16 @@
 
 import { useEffect, useRef, useState } from "react"
 
-import { ArrowUpRight, Plus, Trash2 } from "@/lib/icons"
+import { ArrowUp, ArrowUpRight, Plus, Trash2 } from "@/lib/icons"
 import { activityLabel } from "@/lib/activities"
 import { useTx } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
-import { MAX_WHOLESALERS, cleanSite, defaultWholesalerDepartment, newWholesaler, readWholesalers, siteName, wholesalerDepartments, writeWholesalers, type Wholesaler } from "@/lib/wholesalers"
+import { MAX_WHOLESALERS, cleanSite, defaultWholesalerDepartment, moveItem, newWholesaler, readWholesalers, siteName, wholesalerDepartments, writeWholesalers, type Wholesaler } from "@/lib/wholesalers"
 
 const RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
 const INPUT = `h-12 w-full min-w-0 rounded-full border border-input bg-background px-4 text-[15px] ${RING}`
 
-function Row({ w, onChange, onRemove, nameRef }: { w: Wholesaler; onChange: (next: Wholesaler) => void; onRemove: () => void; nameRef: (el: HTMLInputElement | null) => void }) {
+function Row({ w, first, onUp, onChange, onRemove, nameRef }: { w: Wholesaler; /** First of several: no arrow, but its place is kept so the fields line up. */ first: boolean; onUp?: () => void; onChange: (next: Wholesaler) => void; onRemove: () => void; nameRef: (el: HTMLInputElement | null) => void }) {
   const tx = useTx()
   const [site, setSite] = useState(w.site ? siteName(w.site) : "")
   const [wrong, setWrong] = useState(false)
@@ -47,6 +47,12 @@ function Row({ w, onChange, onRemove, nameRef }: { w: Wholesaler; onChange: (nex
               {tx("Ouvrir", "Open")}
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </a>
+          )}
+          {first && <span aria-hidden="true" className="hidden w-12 sm:block" />}
+          {onUp && (
+            <button type="button" data-testid="wholesaler-up" onClick={onUp} aria-label={tx(`Essayer ${w.name || "ce grossiste"} plus tôt`, `Try ${w.name || "this wholesaler"} earlier`)} className={`grid h-12 w-12 place-items-center rounded-full hover:bg-muted ${RING}`}>
+              <ArrowUp className="h-4 w-4" aria-hidden="true" />
+            </button>
           )}
           <button type="button" data-testid="wholesaler-remove" onClick={onRemove} aria-label={tx(`Retirer ${w.name || "ce grossiste"}`, `Remove ${w.name || "this wholesaler"}`)} className={`grid h-12 w-12 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground ${RING}`}>
             <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -96,6 +102,12 @@ export function WholesalerLinksView() {
         )}
       </p>
 
+      {list.length > 1 && (
+        <p data-testid="wholesaler-order" className="mt-2 max-w-[62ch] text-[15px] font-semibold leading-6">
+          {tx("SentrIA commence par le premier. Un produit qu'il n'a pas passe au suivant.", "SentrIA starts with the first. A product it does not have goes to the next.")}
+        </p>
+      )}
+
       {departments.length > 1 && (
         <div role="group" aria-label={tx("Département", "Department")} data-testid="wholesaler-departments" className="mt-5 flex flex-wrap gap-2">
           {departments.map((id) => (
@@ -108,10 +120,12 @@ export function WholesalerLinksView() {
 
       {list.length > 0 && (
         <ul className="mt-4 border-t border-border">
-          {list.map((w) => (
+          {list.map((w, i) => (
             <Row
               key={w.id}
               w={w}
+              first={i === 0 && list.length > 1}
+              onUp={i > 0 ? () => commit(moveItem(list, i, i - 1)) : undefined}
               nameRef={(el) => {
                 if (el && added.current === w.id) { added.current = null; el.focus() }
               }}
