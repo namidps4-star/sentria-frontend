@@ -10,7 +10,7 @@ const W = (names) => JSON.stringify({ pharmacie: names.map((name, i) => ({ id: `
 
 /** `b` is the browser. The page keeps what the app sent: `_facts`, `_marks`; `_status` and `_markStatus` make a save fail. */
 const opener = (b) => {
-  const open = async ({ names = ['UbiPharm', 'GAPOB', 'PromoPharma'], order = LIST(), can_source = true, on_way = [], lang = 'en', vw = 1440, theme = 'light' } = {}) => {
+  const open = async ({ names = ['UbiPharm', 'GAPOB', 'PromoPharma'], order = LIST(), can_source = true, on_way = [], sites = W(names), lang = 'en', vw = 1440, theme = 'light' } = {}) => {
     const ctx = await b.newContext({ acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'], viewport: { width: vw, height: 900 }, locale: lang === 'fr' ? 'fr-FR' : 'en-US' });
     const p = await ctx.newPage(); p._errors = []; p._facts = []; p._marks = []; p._status = 200; p._markStatus = 200; p.on('pageerror', (e) => p._errors.push(e.message));
     const json = (r, body, code = 200) => r.fulfill({ status: code, contentType: 'application/json', body: JSON.stringify(body) });
@@ -24,7 +24,7 @@ const opener = (b) => {
       return json(r, url === '/alerts' ? [] : { recommendations: [], assignments: [], contractors: [] });
     });
     await p.addInitScript((v) => { if (!sessionStorage.x) { sessionStorage.x = 1; localStorage.clear(); for (const [k, val] of Object.entries(v)) localStorage.setItem(k, val); } },
-      { sentria_onboarded: 'true', sentria_company_name: 'Atlantis', sentria_sector: 'health', sentria_sectors: '["health"]', sentria_business_type: 'pharmacie', sentria_language: lang, sentria_theme: theme, sentria_guide_done: '1', sentria_wholesalers: W(names) });
+      { sentria_onboarded: 'true', sentria_company_name: 'Atlantis', sentria_sector: 'health', sentria_sectors: '["health"]', sentria_business_type: 'pharmacie', sentria_language: lang, sentria_theme: theme, sentria_guide_done: '1', sentria_wholesalers: sites });
     await signedIn(p, 'u-1', 'ama@pharma.test', { plan: 'pro' });
     await p.goto(APP_URL); await p.waitForTimeout(1300);
     if (vw < 1024) { await p.getByRole('button', { name: /menu/i }).first().click(); await p.waitForTimeout(400); }

@@ -5,10 +5,27 @@ import { useEffect, useState } from "react"
 import { ArrowUpRight } from "@/lib/icons"
 import { useTx } from "@/lib/i18n"
 import { basketCsv, basketText, boxes, type Basket } from "@/lib/order-check"
+import type { Codes } from "@/lib/order-file"
 import { readWholesalers, siteName, type Wholesaler } from "@/lib/wholesalers"
+import { SiteFileSteps, useSiteFile } from "./order-site-file"
 
 const RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ink)]"
 const PILL = `inline-flex min-h-11 max-w-full items-center justify-center gap-1.5 rounded-full border border-white/40 px-4 text-[15px] font-semibold hover:bg-white/10 disabled:opacity-50 ${RING}`
+
+/** One wholesaler's site. One that takes an order file gets the order with the same tap. */
+function SiteLink({ w, basket, codes }: { w: Wholesaler; basket: Basket; codes: Codes }) {
+  const made = useSiteFile(w.site, basket, codes)
+  const [opened, setOpened] = useState(false)
+  return (
+    <>
+      <a href={made?.file.page ?? w.site ?? undefined} target="_blank" rel="noopener noreferrer" data-testid="order-site" onClick={() => { made?.send(); setOpened(true) }} className={PILL}>
+        <span className="truncate">{w.name || siteName(w.site ?? "")}</span>
+        <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+      </a>
+      {made && opened && basket.length > 0 && <div className="basis-full py-2"><SiteFileSteps made={made} /></div>}
+    </>
+  )
+}
 
 /** Take a list away: on the clipboard or as a file. `said` is what the copy did, until the order changes. */
 export function useTake(basket: Basket, name?: string) {
@@ -36,7 +53,7 @@ export function useTake(basket: Basket, name?: string) {
 
 /** The whole order in one place: take the list with you, open the wholesaler's site, then say it is ordered. SentrIA sends
  *  nothing and does not know what a wholesaler has. With several wholesalers (`split`) it only counts, and "Order" opens one cart for each (order-cart.tsx). */
-export function OrderBasket({ basket, busy, onOrdered, onAddSite, split }: { split?: { places: number; onOrder: () => void }; basket: Basket; busy: boolean; onOrdered?: () => void; onAddSite: () => void }) {
+export function OrderBasket({ basket, busy, onOrdered, onAddSite, split, codes }: { codes: Codes; split?: { places: number; onOrder: () => void }; basket: Basket; busy: boolean; onOrdered?: () => void; onAddSite: () => void }) {
   const tx = useTx()
   const [sites, setSites] = useState<Wholesaler[] | null>(null)
   const { said, copy, download } = useTake(basket)
@@ -85,10 +102,7 @@ export function OrderBasket({ basket, busy, onOrdered, onAddSite, split }: { spl
               <p className="text-sm text-white/70">{tx("Ouvrir le site du grossiste", "Open the wholesaler's site")}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {sites.map((w) => (
-                  <a key={w.id} href={w.site ?? undefined} target="_blank" rel="noopener noreferrer" data-testid="order-site" className={PILL}>
-                    <span className="truncate">{w.name || siteName(w.site ?? "")}</span>
-                    <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  </a>
+                  <SiteLink key={w.id} w={w} basket={basket} codes={codes} />
                 ))}
               </div>
             </>

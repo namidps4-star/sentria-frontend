@@ -9,6 +9,7 @@ import { ACTION, BIG, BLACK, CHIP, LIME, SQUARE, Tag, Tick, Total } from "./cart
 import { useTake } from "./order-basket"
 import { OrderPack } from "./order-pack"
 import { RING } from "./order-row"
+import { SiteFileSteps, useSiteFile } from "./order-site-file"
 
 /** One product of a cart: its pack, its name, how many boxes, and what can be done with it. */
 export function CartLine({ product, qty, where, chip, box, sent }: {
@@ -60,10 +61,13 @@ type Props = {
 }
 
 /** The cart for one wholesaler. "Order" opens its site (or copies the list when it has none), then the same button says
- *  "I ordered it". SentrIA sends nothing. */
+ *  "I ordered it". A site that takes an order file gets one (order-site-file.tsx). SentrIA sends nothing. */
 export function OrderCart({ place, lines, basket, sent, opened, busy, onOpen, onOrdered, onBack, onMissing, onToggle, onAddSite }: Props) {
   const tx = useTx()
   const { said, copy, download } = useTake(basket, place.name)
+  const made = useSiteFile(place.site, basket, Object.fromEntries(lines.map(({ line }) => [line.product, line.cip])))
+  const filled = made && made.file.count > 0 ? made : null
+  const page = made?.file.page ?? place.site
   const none = basket.length === 0
   const done = lines.length === 0
   const total = done ? sent.reduce((sum, l) => sum + l.ordered, 0) : basket.reduce((sum, l) => sum + l.qty, 0)
@@ -92,13 +96,15 @@ export function OrderCart({ place, lines, basket, sent, opened, busy, onOpen, on
         </ul>
       )}
 
+      {made && opened && !done && <div className="mt-6"><SiteFileSteps made={made} /></div>}
+
       <div className="mt-auto pt-7">
         <Total id="cart-total" words={[tx("boîtes", "boxes"), done ? tx("commandées", "ordered") : tx("à commander", "to order")]} n={total} />
         <div className="mt-5 flex gap-1.5">
           {!done && (
             <>
               <button type="button" data-testid="cart-copy" disabled={none} onClick={() => void copy()} aria-label={tx(`Copier la liste de ${place.name}`, `Copy the ${place.name} list`)} title={tx("Copier la liste", "Copy the list")} className={SQUARE}><Copy className="h-5 w-5" aria-hidden="true" /></button>
-              <button type="button" data-testid="cart-download" disabled={none} onClick={download} aria-label={tx(`Télécharger la liste de ${place.name}`, `Download the ${place.name} list`)} title={tx("Télécharger la liste", "Download the list")} className={SQUARE}><Download className="h-5 w-5" aria-hidden="true" /></button>
+              <button type="button" data-testid="cart-download" disabled={none} onClick={filled ? filled.save : download} aria-label={tx(`Télécharger la liste de ${place.name}`, `Download the ${place.name} list`)} title={tx("Télécharger la liste", "Download the list")} className={SQUARE}><Download className="h-5 w-5" aria-hidden="true" /></button>
             </>
           )}
           {done && days.length === 1 && (
@@ -111,7 +117,7 @@ export function OrderCart({ place, lines, basket, sent, opened, busy, onOpen, on
             </button>
           )}
           {!done && !opened && place.site && !none && (
-            <a href={place.site} target="_blank" rel="noopener noreferrer" data-testid="cart-order" onClick={onOpen} aria-label={tx(`Commander chez ${place.name}, ouvre son site`, `Order from ${place.name}, opens its site`)} className={black}>{order}</a>
+            <a href={page ?? undefined} target="_blank" rel="noopener noreferrer" data-testid="cart-order" onClick={() => { made?.send(); onOpen() }} aria-label={tx(`Commander chez ${place.name}, ouvre son site`, `Order from ${place.name}, opens its site`)} className={black}>{order}</a>
           )}
           {!done && !opened && (!place.site || none) && (
             <button type="button" data-testid="cart-order" disabled={none} onClick={() => { void copy(); onOpen() }} aria-label={tx(`Commander chez ${place.name}, copie la liste`, `Order from ${place.name}, copies the list`)} className={black}>{order}</button>
@@ -121,7 +127,7 @@ export function OrderCart({ place, lines, basket, sent, opened, busy, onOpen, on
         <div className="mt-1 flex min-h-11 flex-wrap items-center gap-x-4">
           <p role="status" className="text-sm empty:hidden">{said}</p>
           {!done && opened && place.site && (
-            <a href={place.site} target="_blank" rel="noopener noreferrer" data-testid="cart-reopen" className={`inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4 ${RING}`}>{tx(`Rouvrir le site de ${place.name}`, `Open the ${place.name} site again`)}</a>
+            <a href={page ?? undefined} target="_blank" rel="noopener noreferrer" data-testid="cart-reopen" className={`inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4 ${RING}`}>{tx(`Rouvrir le site de ${place.name}`, `Open the ${place.name} site again`)}</a>
           )}
           {!done && !place.site && (
             <button type="button" onClick={onAddSite} className={`min-h-11 text-left text-sm font-semibold underline underline-offset-4 ${RING}`}>{tx("Ajouter son site", "Add its website")}</button>
