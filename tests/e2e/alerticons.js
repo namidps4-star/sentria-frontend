@@ -52,19 +52,24 @@ const LS = {
     await p.goto(APP_URL); await p.waitForTimeout(3500);
     return { p, ctx };
   };
+  // Ten alerts, then "Show more".
+  const all = async p => { await p.locator('#alerts-table').scrollIntoViewIfNeeded(); await p.waitForTimeout(1500); pass(await p.locator('#alerts-table tbody tr').count() === 10, 'ten rows to begin with'); await p.getByTestId('alerts-more').click(); await p.waitForTimeout(400); };
+  // A medicine wears a drawing of its pack instead of an icon.
+  const PACKS = ['Paracetamol 500 mg', 'Ceftriaxone 1 g'], DRAWN = CASES.filter(c => !PACKS.includes(c[0].equipment));
   const icons = p => p.locator('#alerts-table [data-alert-icon]').evaluateAll(els => els.map(e => ({ name: e.getAttribute('data-alert-icon'), svg: !!e.querySelector('svg path, svg g, svg defs'), row: e.closest('tr').innerText.split('\n')[0].trim(), bg: getComputedStyle(e).color, w: Math.round(e.getBoundingClientRect().width) })));
 
   console.log('== every row in every sector has the right icon');
   { const { p, ctx } = await open();
-    await p.locator('#alerts-table').scrollIntoViewIfNeeded(); await p.waitForTimeout(1500);
+    await all(p);
     const got = await icons(p);
-    pass(got.length === CASES.length, `one icon for each of the ${CASES.length} rows (${got.length})`);
-    for (const [a, want] of CASES) {
+    pass(await p.locator('#alerts-table tbody tr').count() === CASES.length && got.length === DRAWN.length, `one icon for each of the ${DRAWN.length} rows that are not a medicine (${got.length})`);
+    for (const m of PACKS) pass(await p.locator('#alerts-table tbody tr', { hasText: m }).locator('svg').first().evaluate(e => !e.closest('[data-alert-icon]') && e.getBoundingClientRect().width > 50), `${m}: its pack is drawn`);
+    for (const [a, want] of DRAWN) {
       const g = got.find(x => x.row === a.equipment);
       pass(!!g && g.name === want, `${a.equipment}: ${want} (${g && g.name})`);
     }
     pass(got.every(g => g.svg), 'every chip holds a drawn icon');
-    pass(got.every(g => g.w === 30), 'every chip is 30 px wide');
+    pass(got.every(g => g.w === 64), 'every square is 64 px wide');
     const crit = got.filter(g => CASES.find(c => c[0].equipment === g.row)[0].severity === 'CRITICAL');
     const warn = got.filter(g => CASES.find(c => c[0].equipment === g.row)[0].severity !== 'CRITICAL');
     pass(new Set(crit.map(g => g.bg)).size === 1 && new Set(warn.map(g => g.bg)).size === 1 && crit[0].bg !== warn[0].bg, 'the glyph colour carries the severity: critical and warning differ');
@@ -84,15 +89,15 @@ const LS = {
 
   console.log('== French, dark, a phone');
   { const { p, ctx } = await open({ lang: 'fr', theme: 'dark' });
-    await p.locator('#alerts-table').scrollIntoViewIfNeeded(); await p.waitForTimeout(1500);
+    await all(p);
     const got = await icons(p);
-    pass(got.length === CASES.length && got.every(g => g.svg), `French and dark: ${got.length} icons drawn`);
+    pass(got.length === DRAWN.length && got.every(g => g.svg), `French and dark: ${got.length} icons drawn`);
     await p.screenshot({ path: 'alerticons-dark.png' });
     await ctx.close(); }
   { const { p, ctx } = await open({ vw: 390 });
-    await p.locator('#alerts-table').scrollIntoViewIfNeeded(); await p.waitForTimeout(1500);
+    await all(p);
     const got = await icons(p);
-    pass(got.length === CASES.length && got.every(g => g.svg && g.w === 30), 'a phone: icons drawn at full size');
+    pass(got.length === DRAWN.length && got.every(g => g.svg && g.w === 64), 'a phone: icons drawn at full size');
     const over = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     pass(!over, 'no sideways scroll on the page');
     await p.screenshot({ path: 'alerticons-390.png' });

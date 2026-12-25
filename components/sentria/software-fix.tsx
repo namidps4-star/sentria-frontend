@@ -24,7 +24,7 @@ export function SoftwareFix({ product, counted, tone = "light", className }: {
   const software = SOFTWARES.find((s) => s.id === kept)
   const [copied, setCopied] = useState<boolean | null>(null)
   const [asking, setAsking] = useState(false)
-  const main = cn(`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-5 py-2 text-sm font-bold transition-opacity hover:opacity-90 ${RING}`, tone === "lime" ? "bg-sidebar text-sidebar-foreground" : "bg-brand text-brand-foreground")
+  const main = cn(`inline-flex items-center justify-center gap-1.5 py-2 transition-opacity hover:opacity-90 ${RING}`, tone === "lime" ? "min-h-14 w-full bg-sidebar px-3 text-center text-base font-semibold tracking-tight text-sidebar-foreground" : "min-h-11 rounded-full bg-brand px-5 text-sm font-bold text-brand-foreground")
 
   const go = async (id: string) => {
     writeSoftware(id)

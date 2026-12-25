@@ -28,10 +28,10 @@ export function SupplierActions({
   if (!clean) return null
 
   const button = cn(
-    "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    "inline-flex items-center gap-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
     tone === "dark"
-      ? "bg-white/10 text-white hover:bg-white/20"
-      : "border border-border bg-card text-foreground hover:bg-muted"
+      ? "min-h-11 bg-white/10 px-3 text-white hover:bg-white/20"
+      : "rounded-full border border-border bg-card px-3 py-1.5 text-foreground hover:bg-muted"
   )
 
   return (

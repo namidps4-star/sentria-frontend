@@ -22,6 +22,9 @@ function isEntrance(animation: Animation): boolean {
   return "animationName" in animation && (animation as CSSAnimation).animationName === "t-enter"
 }
 
+/** Whether the page is still coming in. */
+export const entrancePlaying = () => document.getAnimations().some((a) => isEntrance(a) && a.playState !== "finished")
+
 /** Milliseconds until every block of the entrance around `el` has started to
  *  rise: 0 when none of them is waiting. */
 export function entranceWait(el: Element | null): number {

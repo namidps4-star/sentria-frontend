@@ -38,9 +38,9 @@ const recs = NAMES.map((n, i) => ({ equipment: n, sector: 'health', business_typ
   pass(/MSG Fridge-3/.test(await x.card.locator('[data-alert-steps] > li').nth(0).innerText()), 'step 1 is the alert message');
   pass(/ACT Fridge-3/.test(await x.card.locator('[data-alert-action]').innerText()), 'step 3 is the recommended action, in the lime tile');
   const nums = (await x.card.locator('[data-alert-numbers]').innerText()).replace(/\s+/g, ' ');
-  pass(/81\s*\/100/.test(nums) && /\d+\s*%/.test(nums) && /cold chain/i.test(nums), 'risk, confidence and category: ' + nums.slice(0, 80));
-  pass(await x.card.locator('[data-alert-numbers] span.bg-accent').count() === 2, 'a lime line under risk and confidence');
-  pass(await x.card.getByRole('button', { name: 'Mark handled' }).count() === 1 && await x.card.getByRole('button', { name: /See the recommendation/ }).count() === 1, 'Mark handled and See the recommendation are in the card');
+  pass(/81\s*\/100/.test(nums) && /\d+\s*%/.test(nums) && /cold chain/i.test(await x.card.locator('[data-alert-category]').innerText()), 'risk, confidence and category: ' + nums.slice(0, 80));
+  pass((await x.card.locator('[data-meter-bar]').evaluateAll(els => els.map(e => e.style.width))).join() === [nums.match(/(\d+)\s*\/100/)[1], nums.match(/(\d+)\s*%/)[1]].map(n => n + '%').join(), 'a bar under risk and confidence, as long as its number');
+  pass(await x.card.getByRole('button', { name: 'Handled', exact: true }).count() === 1 && await x.card.getByRole('button', { name: /See the recommendation/ }).count() === 1, 'Handled and See the recommendation are in the card');
   pass(!/Status\b/.test(t) && (t.match(/Critical/g) || []).length === 1, 'severity shows once, no duplicate Status box');
   const tagBg = await rgb(x.card.getByText('Critical', { exact: true }).first().locator('xpath=ancestor::span[1]'), 'backgroundColor');
   const tagFg = await rgb(x.card.getByText('Critical', { exact: true }).first(), 'color');

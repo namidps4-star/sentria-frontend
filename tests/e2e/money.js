@@ -43,25 +43,25 @@ const ONB = { sentria_onboarded: 'true', sentria_company_name: 'Pharmacie A', se
 
   console.log('== English, light');
   { const { p, ctx } = await open();
-    const amox = (await row(p, 'Amoxicillin').locator('td').nth(3).innerText()).replace(/\s+/g, ' ');
+    const amox = (await row(p, 'Amoxicillin').locator('td').nth(2).innerText()).replace(/\s+/g, ' ');
     pass(/Warning .*600 \$/.test(amox), 'stock-out row shows "600 $" beside severity: ' + amox);
-    pass(/1,250,000 F CFA/.test(await row(p, 'Insulin').locator('td').nth(3).innerText()), 'large amount grouped the English way: 1,250,000 F CFA');
-    const cef = (await row(p, 'Ceftriaxone').locator('td').nth(3).innerText()).replace(/\s+/g, ' ');
+    pass(/1,250,000 F CFA/.test(await row(p, 'Insulin').locator('td').nth(2).innerText()), 'large amount grouped the English way: 1,250,000 F CFA');
+    const cef = (await row(p, 'Ceftriaxone').locator('td').nth(2).innerText()).replace(/\s+/g, ' ');
     pass(/Critical .*≈ 120 \$/.test(cef), 'empty shelf: the estimate is marked with ≈ : ' + cef);
     pass(await row(p, 'Ceftriaxone').getByText('Sales at risk (estimate):', { exact: false }).count() === 1, 'screen readers hear "Sales at risk (estimate)"');
     pass(!/≈/.test(amox), 'stock value (not an estimate) has no ≈');
-    const ibu = await row(p, 'Ibuprofen').locator('td').nth(3).innerText();
+    const ibu = await row(p, 'Ibuprofen').locator('td').nth(2).innerText();
     pass(/^\s*Warning\s*(Value at risk:\s*)?400\s*$/.test(ibu.replace(/\n/g, ' ')), 'unknown currency: the amount alone, no guessed symbol: ' + JSON.stringify(ibu));
-    const shrink = await row(p, 'Store A').locator('td').nth(3).innerText();
+    const shrink = await row(p, 'Store A').locator('td').nth(2).innerText();
     pass(!/\d/.test(shrink), 'a rate (shrinkage 5%) is not shown as money: ' + JSON.stringify(shrink));
-    const para = await row(p, 'Paracetamol').locator('td').nth(3).innerText();
+    const para = await row(p, 'Paracetamol').locator('td').nth(2).innerText();
     pass(!/\d/.test(para), 'no value in the alert: severity alone, as before');
     pass(await row(p, 'Amoxicillin').getByText('Value at risk:', { exact: false }).count() === 1, 'screen readers hear "Value at risk"');
     await row(p, 'Amoxicillin').scrollIntoViewIfNeeded(); await p.evaluate(() => window.scrollBy(0, 200));
     await p.screenshot({ path: 'money-en.png' });
     await row(p, 'Insulin').click(); await p.waitForTimeout(500);
     const close = p.getByRole('button', { name: 'Close the detail' }).first();
-    const header = close.locator('xpath=..');
+    const header = p.locator('[data-alert-detail]');
     pass(/Critical/.test(await header.innerText()) && /1,250,000 F CFA/.test(await header.innerText()), 'detail panel: amount beside the severity');
     await p.screenshot({ path: 'money-detail-en.png' });
     pass(p._errors.length === 0, 'no page errors ' + p._errors.join('|'));
@@ -69,7 +69,7 @@ const ONB = { sentria_onboarded: 'true', sentria_company_name: 'Pharmacie A', se
 
   console.log('== French, dark');
   { const { p, ctx } = await open({ lang: 'fr', theme: 'dark' });
-    const t = (await row(p, 'Insulin').locator('td').nth(3).innerText()).replace(/\s/g, ' ');
+    const t = (await row(p, 'Insulin').locator('td').nth(2).innerText()).replace(/\s/g, ' ');
     pass(/1 250 000 F CFA/.test(t), 'French grouping: 1 250 000 F CFA');
     await row(p, 'Insulin').click(); await p.waitForTimeout(500);
     await row(p, 'Amoxicillin').scrollIntoViewIfNeeded(); await p.evaluate(() => window.scrollBy(0, 200));

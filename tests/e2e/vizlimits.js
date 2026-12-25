@@ -145,6 +145,7 @@ async function open(browser, { alerts, theme = 'light', width = 1440, scheme = '
 }
 const rgbOf = (p, token) => p.evaluate(t => { const e = document.createElement('i'); e.style.background = `var(${t})`; document.body.appendChild(e); const c = getComputedStyle(e).backgroundColor; e.remove(); return c; }, token);
 const card = (p, name) => p.locator(`[data-card="${name}"]`);
+const share = (p, name) => card(p, name).evaluate(el => el.getBoundingClientRect().width / el.parentElement.getBoundingClientRect().width);
 const scroll = (p, name) => card(p, name).evaluate(el => el.scrollIntoView({ block: 'center' }));
 
 (async () => {
@@ -173,7 +174,7 @@ const scroll = (p, name) => card(p, name).evaluate(el => el.scrollIntoView({ blo
   {
     const { ctx, p, errs } = await open(b, { alerts: WITH });
     await scroll(p, 'stock');
-    const rows = await p.locator('[data-stock-row]').evaluateAll(els => els.map(e => ({ name: e.querySelector('span.truncate').innerText.trim(), text: e.querySelector('.tabular-nums').innerText.replace(/\s+/g, ' ').trim(), below: e.dataset.below, width: e.querySelector('[data-stock-bar]').style.width, color: getComputedStyle(e.querySelector('[data-stock-bar]')).backgroundColor, minLeft: getComputedStyle(e.querySelector('[data-stock-min]')).left, trackW: e.querySelector('[data-stock-min]').parentElement.getBoundingClientRect().width, leftPx: e.querySelector('[data-stock-min]').getBoundingClientRect().left + 1 - e.querySelector('[data-stock-min]').parentElement.getBoundingClientRect().left })));
+    const rows = await p.locator('[data-stock-row]').evaluateAll(els => els.map(e => ({ name: e.querySelector('[data-stock-name]').innerText.trim(), text: e.querySelector('[data-stock-figures]').innerText.replace(/\s+/g, ' ').trim(), below: e.dataset.below, width: e.querySelector('[data-stock-bar]').style.width, color: getComputedStyle(e.querySelector('[data-stock-bar]')).backgroundColor, minLeft: getComputedStyle(e.querySelector('[data-stock-min]')).left, trackW: e.querySelector('[data-stock-min]').parentElement.getBoundingClientRect().width, leftPx: e.querySelector('[data-stock-min]').getBoundingClientRect().left + 1 - e.querySelector('[data-stock-min]').parentElement.getBoundingClientRect().left })));
     pass(eq(rows.map(r => r.name), ['Paracetamol', 'Amoxicillin', 'Ibuprofen', 'Saline', 'Bandages', 'Insulin']), `the six lowest against their own minimum, lowest first (${rows.map(r => r.name)})`);
     pass(rows.every(r => r.name !== 'Gauze'), '…the seventh (Gauze, 140 / 100) is the one left out');
     pass(/the 6 lowest of 7/.test(await card(p, 'stock').innerText()), '…and the card says so: "the 6 lowest of 7"');
@@ -182,8 +183,8 @@ const scroll = (p, name) => card(p, name).evaluate(el => el.scrollIntoView({ blo
     pass(rows.every(r => near(parseFloat(r.width), Math.min(1, want[r.name] / 2) * 100, 0.05)), 'each bar is its stock over twice its minimum, so the minimum is always the middle');
     pass(rows.every(r => near(r.leftPx, r.trackW / 2, 1.2)), 'one threshold line, at the middle of every track');
     pass(eq(rows.map(r => r.below), ['true', 'true', 'true', 'true', 'false', 'false']), 'below / above the minimum is known per row');
-    const [dng, wrn] = [await rgbOf(p, '--tag-danger-fg'), await rgbOf(p, '--tag-warning-fg')];
-    pass(rows.filter(r => r.below === 'true').every(r => r.color === dng) && rows.filter(r => r.below === 'false').every(r => r.color === wrn), 'below the line is the danger colour, above it the warning colour (tokens)');
+    const [dng, wrn] = [await rgbOf(p, '--tag-critical-bg'), await rgbOf(p, '--tag-watch-bg')]; const sev = Object.fromEntries(WITH.map(a => [a.equipment, a.severity]));
+    pass(dng !== wrn && rows.every(r => r.color === (sev[r.name] === 'CRITICAL' ? dng : wrn)), 'a bar wears the colour of its alert\'s own tag: red when critical, orange when a warning (tokens)');
     pass(rows.slice(0, 4).every((r, i) => parseFloat(r.width) < 50) && rows.slice(4).every(r => parseFloat(r.width) > 50), 'the bars below their minimum stop short of the line, the others pass it');
     pass(await p.locator('[data-stock-row] .sr-only').evaluateAll(els => els.map(e => e.textContent.trim())).then(t => t[0] === 'below the minimum' && t[5] === 'above the minimum'), 'a screen reader hears below / above, not just a colour');
     pass((await card(p, 'stock').innerText()).includes('Last stock that raised an alert'), 'the card says what it shows: the last stock that raised an alert');
@@ -228,18 +229,18 @@ const scroll = (p, name) => card(p, name).evaluate(el => el.scrollIntoView({ blo
     const { ctx, p } = await open(b, { alerts: WITH, pill: 'Energy' });
     await scroll(p, 'gauges');
     pass(await card(p, 'stock').count() === 0 && await p.locator('[data-gauge]').count() === 2, 'Energy: two gauges (Gen 1, Gen 2) and no stock card');
-    pass(await card(p, 'gauges').evaluate(el => el.classList.contains('lg:col-span-3')), '…the gauge card then takes the full width');
+    pass(await share(p, 'gauges') > 0.98, '…the gauges then take the full width');
     await ctx.close();
     const h = await open(b, { alerts: WITH, pill: 'Health' });
     pass(await card(h.p, 'gauges').count() === 0 && await card(h.p, 'stock').count() === 1, 'Health: the stock card only (no gauge for a sector with no readings)');
-    pass(await card(h.p, 'stock').evaluate(el => el.classList.contains('lg:col-span-3')), '…full width');
+    pass(await share(h.p, 'stock') > 0.98, '…full width');
     await h.ctx.close();
     const fuel = WITH.filter(a => a.alert_key === 'transport.fuel_low');
     const w = await open(b, { alerts: [...fuel, ...WITH.filter(a => a.sector === 'health')], pill: 'All' });
     await scroll(w.p, 'gauges');
     const warn = await w.p.locator('[data-gauge] [data-gauge-fill]').evaluate(el => getComputedStyle(el).stroke);
     pass(warn === await rgbOf(w.p, '--tag-warning-fg'), 'a warning reading (Truck 7, fuel 12% of 20%) is drawn in the warning token');
-    pass(await w.p.locator('[data-gauge]').count() === 1 && await card(w.p, 'stock').evaluate(el => el.classList.contains('lg:col-span-2')) && await card(w.p, 'gauges').evaluate(el => el.classList.contains('lg:col-span-1')), 'both cards: the stock one two thirds wide, the gauges one third');
+    pass(await w.p.locator('[data-gauge]').count() === 1 && near(await share(w.p, 'stock'), 0.65, 0.03) && near(await share(w.p, 'gauges'), 0.32, 0.03), 'both cards: the stock one two thirds wide, the gauges one third');
     await w.ctx.close();
   }
 
@@ -247,7 +248,7 @@ const scroll = (p, name) => card(p, name).evaluate(el => el.scrollIntoView({ blo
   {
     const { ctx, p, errs } = await open(b, { alerts: WITHOUT });
     pass(await p.locator('[data-card]').count() === 0 && await p.locator('[data-gauge], [data-stock-row]').count() === 0, 'no limit in the params: neither card, nothing broken');
-    pass(await p.locator('[data-chart="line"]').count() === 1 && await p.locator('[data-chart="donut"]').count() === 1, 'the trend chart and the donut are still there');
+    pass(await p.locator('[data-tour="trend"] [data-chart]').count() === 1 && await p.locator('[data-chart="donut"]').count() === 1, 'the trend chart and the donut are still there');
     pass(errs.length === 0, 'no page errors');
     await ctx.close();
   }
@@ -271,7 +272,7 @@ const scroll = (p, name) => card(p, name).evaluate(el => el.scrollIntoView({ blo
       const stroke = await p.locator('[data-gauge] [data-gauge-fill]').first().evaluate(el => getComputedStyle(el).stroke);
       pass(stroke === await rgbOf(p, '--tag-danger-fg') && stroke !== 'rgb(179, 32, 46)', `${name}: the danger colour is the dark one (${stroke})`);
       const barOk = await p.locator('[data-stock-bar]').first().evaluate(el => getComputedStyle(el).backgroundColor);
-      pass(barOk === stroke, `${name}: stock bars and gauges share the token`);
+      pass([await rgbOf(p, '--tag-critical-bg'), await rgbOf(p, '--tag-watch-bg')].includes(barOk), `${name}: the stock bars follow the theme (${barOk})`);
       if (theme === 'dark') { await p.screenshot({ path: 'viz2-gauges-dark-1440.png' }); await scroll(p, 'stock'); await p.screenshot({ path: 'viz2-stock-dark-1440.png' }); }
       await ctx.close();
     }

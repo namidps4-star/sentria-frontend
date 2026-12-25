@@ -34,7 +34,7 @@ function useSize() {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Line chart: one line per series, one axis, hover and keyboard      */
+/*  Trend chart: a bar a day for one series, a line each for several   */
 /* ------------------------------------------------------------------ */
 
 export type LineSeries = {
@@ -49,7 +49,7 @@ export type LineSeries = {
 
 const PAD = { top: 10, right: 12, bottom: 26 }
 
-export function LineChart({
+export function TrendChart({
   days,
   series,
   locale,
@@ -72,7 +72,6 @@ export function LineChart({
   className?: string
 }) {
   const tx = useTx()
-  const gradientId = useId()
   const [boxRef, { width, height }] = useSize()
   const [active, setActive] = useState<number | null>(null)
   const [hot, setHot] = useState<string | null>(null)
@@ -87,10 +86,15 @@ export function LineChart({
   const tickLabels = ticks.map((t) => compact.format(t))
   const padLeft = Math.max(26, Math.max(...tickLabels.map((l) => l.length)) * 6.6 + 12)
 
+  // One series is a count (or an amount) a day: bars, read one by one. Several would hide each other, so they are lines.
+  const bars = series.length === 1
+  const padTop = bars ? 38 : PAD.top // the last bar wears its figure
   const plotW = Math.max(0, width - padLeft - PAD.right)
-  const plotH = height - PAD.top - PAD.bottom
-  const x = (i: number) => padLeft + (count > 1 ? (i / (count - 1)) * plotW : plotW / 2)
-  const y = (v: number) => PAD.top + (1 - v / max) * plotH
+  const plotH = height - padTop - PAD.bottom
+  const band = plotW / Math.max(1, count)
+  const barW = Math.min(44, band * 0.62)
+  const x = (i: number) => padLeft + (bars ? (i + 0.5) * band : count > 1 ? (i / (count - 1)) * plotW : plotW / 2)
+  const y = (v: number) => padTop + (1 - v / max) * plotH
 
   // A smooth line through every day's value (monotone: it never dips below
   // zero or swings past a peak it does not have).
@@ -101,14 +105,17 @@ export function LineChart({
 
   // Evenly spaced date labels counted back from today, so the last day is
   // always named and the gaps between labels are all the same.
-  const labelCount = width < 420 ? 3 : 5
+  // A week of bars names every day.
+  const everyDay = bars && count <= 7
+  const labelCount = everyDay ? count : width < 420 ? 3 : 5
   const labelStep = Math.max(1, Math.ceil((count - 1) / (labelCount - 1)))
   const labelAt = Array.from({ length: Math.floor((count - 1) / labelStep) + 1 }, (_, j) => count - 1 - j * labelStep).reverse()
 
   const move = (event: PointerEvent<HTMLDivElement>) => {
     if (!width || count < 2) return
     const box = event.currentTarget.getBoundingClientRect()
-    const at = Math.round(((event.clientX - box.left - padLeft) / plotW) * (count - 1))
+    const along = (event.clientX - box.left - padLeft) / plotW
+    const at = bars ? Math.floor(along * count) : Math.round(along * (count - 1))
     setActive(Math.min(count - 1, Math.max(0, at)))
   }
 
@@ -128,7 +135,7 @@ export function LineChart({
   // lines or another span of days. New values for the same lines just move.
   const growKey = `${series.map((s) => s.key).join("|")}:${count}`
 
-  const single = series.length === 1
+  const last = bars ? series[0].values[count - 1] : 0
   const ax = active === null ? 0 : x(active)
   const flip = ax > width / 2
 
@@ -144,7 +151,7 @@ export function LineChart({
         role="group"
         aria-label={summary}
         tabIndex={0}
-        data-chart="line"
+        data-chart={bars ? "bars" : "line"}
         className="relative flex-1 touch-pan-y select-none rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
         style={{ minHeight }}
         onPointerMove={move}
@@ -156,15 +163,6 @@ export function LineChart({
       >
         {width > 0 && height > 0 && (
           <svg width={width} height={height} aria-hidden="true" className="absolute inset-0">
-            {single && (
-              <defs>
-                <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={series[0].color} stopOpacity="0.28" />
-                  <stop offset="100%" stopColor={series[0].color} stopOpacity="0" />
-                </linearGradient>
-              </defs>
-            )}
-
             {ticks.map((t, i) => (
               <g key={t}>
                 <line
@@ -174,7 +172,7 @@ export function LineChart({
                   y2={y(t)}
                   stroke="var(--border)"
                   strokeWidth={1}
-                  strokeDasharray={t === 0 ? undefined : "3 4"}
+                  strokeDasharray={t === 0 || bars ? undefined : "3 4"}
                 />
                 <text x={padLeft - 8} y={y(t)} dy="0.32em" textAnchor="end" className="fill-muted-foreground text-[11px]">
                   {tickLabels[i]}
@@ -187,23 +185,31 @@ export function LineChart({
                 key={i}
                 x={x(i)}
                 y={height - 6}
-                textAnchor={j === labelAt.length - 1 ? "end" : "middle"}
-                className="fill-muted-foreground text-[11px]"
+                textAnchor={!bars && j === labelAt.length - 1 ? "end" : "middle"}
+                className={cn("text-[11px]", bars && i === count - 1 ? "fill-foreground font-semibold" : "fill-muted-foreground")}
               >
-                {dayShort(days[i])}
+                {bars && i === count - 1
+                  ? width < 420 ? tx("Auj.", "Today") : tx("Aujourd'hui", "Today")
+                  : everyDay && width < 420 ? days[i].getDate() : dayShort(days[i])}
               </text>
             ))}
 
             {!empty && (
               <g key={growKey} ref={waitForEntrance} className="t-grow-y" style={{ transformOrigin: `0px ${y(0)}px` }} data-grow="">
-                {single && (
-                  <path
-                    d={`${curve(series[0].values)} L ${x(count - 1)} ${y(0)} L ${x(0)} ${y(0)} Z`}
-                    fill={`url(#${gradientId})`}
+                {bars && <g data-series={series[0].key}>{series[0].values.map((v, i) => (
+                  <rect
+                    key={i}
+                    x={x(i) - barW / 2}
+                    y={y(v)}
+                    width={barW}
+                    height={y(0) - y(v)}
+                    fill={i === count - 1 ? "var(--brand)" : "var(--foreground)"}
+                    opacity={active !== null && active !== i ? 0.4 : 1}
+                    data-bar={v}
                   />
-                )}
+                ))}</g>}
 
-                {series.map((s) => (
+                {!bars && series.map((s) => (
                   <path
                     key={s.key}
                     d={curve(s.values)}
@@ -222,14 +228,19 @@ export function LineChart({
 
             {!empty && (
               <g key={`${growKey}:ends`} ref={waitForEntrance} className="t-pop">
-                {series.map((s) => (
+                {bars && last > 0 && (
+                  <text x={x(count - 1)} y={y(last) - 9} textAnchor="middle" className="fill-foreground font-heading text-[30px] tracking-tight" data-bar-figure="">
+                    {compact.format(last)}
+                  </text>
+                )}
+                {!bars && series.map((s) => (
                   <circle
                     key={s.key}
                     cx={x(count - 1)}
                     cy={y(s.values[count - 1])}
                     r={4}
                     fill={s.color}
-                    stroke="var(--card)"
+                    stroke="var(--muted)"
                     strokeWidth={2}
                     opacity={hot && hot !== s.key ? 0.2 : 1}
                   />
@@ -237,11 +248,11 @@ export function LineChart({
               </g>
             )}
 
-            {active !== null && (
+            {active !== null && !bars && (
               <g data-crosshair="">
-                <line x1={ax} x2={ax} y1={PAD.top} y2={PAD.top + plotH} stroke="var(--muted-foreground)" strokeWidth={1} opacity={0.6} />
+                <line x1={ax} x2={ax} y1={padTop} y2={padTop + plotH} stroke="var(--muted-foreground)" strokeWidth={1} opacity={0.6} />
                 {series.map((s) => (
-                  <circle key={s.key} cx={ax} cy={y(s.values[active])} r={4.5} fill={s.color} stroke="var(--card)" strokeWidth={2} />
+                  <circle key={s.key} cx={ax} cy={y(s.values[active])} r={4.5} fill={s.color} stroke="var(--muted)" strokeWidth={2} />
                 ))}
               </g>
             )}
@@ -309,16 +320,14 @@ export type DonutSlice = Slice & { color: string }
 
 /* The donut sits on a black card in every theme (its colours are validated on
    it: --slice-N, --slice-critical, --slice-warning). A thick ring cut into
-   rounded segments with a small gap between them, the total in the hole. */
+   segments with a small gap between them, the total in the hole. */
 const SIZE = 212
 const CENTER = SIZE / 2
 const R_OUT = 100
 const R_IN = 54
 const THICK = R_OUT - R_IN
-/** How round a segment's corners are, at most; a thin slice gets less. */
-const CORNER = 13
 /** The gap between two segments, in pixels at the middle of the ring. */
-const GAP_PX = 7
+const GAP_PX = 4
 
 const rad = (deg: number) => (deg * Math.PI) / 180
 const deg = (radians: number) => (radians * 180) / Math.PI
@@ -333,48 +342,14 @@ const RING_PATH =
   `M ${CENTER - R_OUT} ${CENTER} a ${R_OUT} ${R_OUT} 0 1 0 ${2 * R_OUT} 0 a ${R_OUT} ${R_OUT} 0 1 0 ${-2 * R_OUT} 0 Z ` +
   `M ${CENTER - R_IN} ${CENTER} a ${R_IN} ${R_IN} 0 1 0 ${2 * R_IN} 0 a ${R_IN} ${R_IN} 0 1 0 ${-2 * R_IN} 0 Z`
 
-/** One segment of the ring from angle `a0` to `a1` (degrees clockwise from
- *  the top), with rounded corners. Each corner is a circle of radius `rc`
- *  tangent to the arc and to the straight edge, so it takes `asin(rc / r)`
- *  off the arc at the radius it sits on (more on the inner arc). A slice too
- *  thin for the full corner gets smaller ones, then square ones. */
+/** One segment of the ring from angle `a0` to `a1` (degrees clockwise from the top), with straight ends. */
 export function segmentPath(a0: number, a1: number): string {
-  const span = a1 - a0
-  let rc = Math.min(CORNER, THICK / 2 - 0.5)
-  const offsetOut = (c: number) => deg(Math.asin(c / (R_OUT - c)))
-  const offsetIn = (c: number) => deg(Math.asin(c / (R_IN + c)))
-
-  while (rc > 0.5 && 2 * offsetIn(rc) >= span - 0.4) rc *= 0.85
-  if (rc <= 0.5) rc = 0
-
-  const dOut = rc ? offsetOut(rc) : 0
-  const dIn = rc ? offsetIn(rc) : 0
-  const edgeOut = rc ? (R_OUT - rc) * Math.cos(rad(dOut)) : R_OUT
-  const edgeIn = rc ? (R_IN + rc) * Math.cos(rad(dIn)) : R_IN
-
-  const [x1, y1] = polar(R_OUT, a0 + dOut)
-  const [x2, y2] = polar(R_OUT, a1 - dOut)
-  const [x3, y3] = polar(edgeOut, a1)
-  const [x4, y4] = polar(edgeIn, a1)
-  const [x5, y5] = polar(R_IN, a1 - dIn)
-  const [x6, y6] = polar(R_IN, a0 + dIn)
-  const [x7, y7] = polar(edgeIn, a0)
-  const [x8, y8] = polar(edgeOut, a0)
-  const bigOut = a1 - dOut - (a0 + dOut) > 180 ? 1 : 0
-  const bigIn = a1 - dIn - (a0 + dIn) > 180 ? 1 : 0
-
-  if (!rc) {
-    return `M ${x1} ${y1} A ${R_OUT} ${R_OUT} 0 ${bigOut} 1 ${x2} ${y2} L ${x5} ${y5} A ${R_IN} ${R_IN} 0 ${bigIn} 0 ${x6} ${y6} Z`
-  }
-
-  return (
-    `M ${x1} ${y1} A ${R_OUT} ${R_OUT} 0 ${bigOut} 1 ${x2} ${y2} ` +
-    `A ${rc} ${rc} 0 0 1 ${x3} ${y3} L ${x4} ${y4} ` +
-    `A ${rc} ${rc} 0 0 1 ${x5} ${y5} ` +
-    `A ${R_IN} ${R_IN} 0 ${bigIn} 0 ${x6} ${y6} ` +
-    `A ${rc} ${rc} 0 0 1 ${x7} ${y7} L ${x8} ${y8} ` +
-    `A ${rc} ${rc} 0 0 1 ${x1} ${y1} Z`
-  )
+  const [x1, y1] = polar(R_OUT, a0)
+  const [x2, y2] = polar(R_OUT, a1)
+  const [x3, y3] = polar(R_IN, a1)
+  const [x4, y4] = polar(R_IN, a0)
+  const big = a1 - a0 > 180 ? 1 : 0
+  return `M ${x1} ${y1} A ${R_OUT} ${R_OUT} 0 ${big} 1 ${x2} ${y2} L ${x3} ${y3} A ${R_IN} ${R_IN} 0 ${big} 0 ${x4} ${y4} Z`
 }
 
 const percent = (share: number) => (share < 0.01 ? "<1%" : `${Math.round(share * 100)}%`)
@@ -458,7 +433,7 @@ export function DonutChart({
 
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center" data-donut-center="">
           <div className="flex w-24 flex-col items-center text-center">
-            <span className="relative font-heading text-[2rem] font-bold leading-none tabular-nums">
+            <span className="relative font-heading text-[2.75rem] font-normal leading-none tracking-tight">
               {/* The total stays under a hovered slice's number, so it does not count up again each time the pointer leaves. */}
               <CountNumber value={total} className={current ? "invisible" : undefined} />
               {current && <span className="absolute inset-0">{current.value}</span>}
@@ -470,13 +445,13 @@ export function DonutChart({
         </div>
       </div>
 
-      <ul data-legend="" aria-label={tx("Légende", "Legend")} className="flex w-full flex-wrap justify-center gap-x-2 gap-y-1.5 text-sm">
+      <ul data-legend="" aria-label={tx("Légende", "Legend")} className="w-full">
         {slices.map((slice) => (
           <li
             key={slice.key}
             tabIndex={0}
             className={cn(
-              "flex max-w-full items-center gap-2 rounded-full px-2.5 py-1 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+              "flex items-center gap-2.5 border-t border-white/20 px-1 py-2 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
               active === slice.key && "bg-white/10"
             )}
             onPointerEnter={() => setActive(slice.key)}
@@ -484,10 +459,10 @@ export function DonutChart({
             onFocus={() => setActive(slice.key)}
             onBlur={() => setActive(null)}
           >
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: slice.color }} aria-hidden="true" />
-            <span className="min-w-0 truncate">{slice.label}</span>
-            <span className="font-semibold tabular-nums">{slice.value}</span>
-            <span className="text-xs tabular-nums text-sidebar-foreground/60">{percent(slice.share)}</span>
+            <span className="h-3.5 w-3.5 shrink-0" style={{ background: slice.color }} aria-hidden="true" />
+            <span className="min-w-0 flex-1 break-words">{slice.label}</span>
+            <span className="order-last min-w-7 text-right font-heading text-[26px] leading-none tracking-tight">{slice.value}</span>
+            <span className="text-sm tabular-nums text-sidebar-foreground/65">{percent(slice.share)}</span>
           </li>
         ))}
       </ul>
@@ -576,76 +551,6 @@ export function GaugeChart({
       <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
         {tx("limite", "limit")} <span className="font-semibold text-foreground">{withUnit(limit)}</span>
       </p>
-    </div>
-  )
-}
-
-/* ------------------------------------------------------------------ */
-/*  Stock bars: each item against its own minimum                      */
-/* ------------------------------------------------------------------ */
-
-export type StockBar = {
-  name: string
-  stock: number
-  min: number
-  /** When the reading was taken, already formatted. */
-  date: string
-}
-
-/** Every bar is scaled to its own minimum, so one line (the minimum) sits at
- *  the same place on all of them: a bar that stops short of it is below. The
- *  track runs to twice the minimum. */
-export function StockBars({ rows, locale, className }: { rows: StockBar[]; locale: string; className?: string }) {
-  const tx = useTx()
-  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
-
-  return (
-    <div className={className} data-chart="stock">
-      <p className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
-        <span className="h-3.5 w-0.5 shrink-0 rounded-full bg-foreground" aria-hidden="true" />
-        {tx("Minimum de chaque article", "Each item's minimum")}
-      </p>
-
-      <ul aria-label={tx("Stock face au minimum", "Stock against its minimum")} className="space-y-2.5">
-        {rows.map((row, index) => {
-          const below = row.stock < row.min
-          const width = Math.min(1, row.stock / (row.min * 2)) * 100
-          return (
-            <li key={row.name} data-stock-row="" data-below={below} className="rounded-lg">
-              <div className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="min-w-0 flex-1 truncate font-medium" title={row.name}>
-                  {row.name}
-                </span>
-                <span className="shrink-0 tabular-nums">
-                  <span className="font-semibold">{number.format(row.stock)}</span>
-                  <span className="text-muted-foreground">
-                    {" / "}
-                    {number.format(row.min)}
-                  </span>
-                  <span className="sr-only">
-                    {" "}
-                    {below ? tx("sous le minimum", "below the minimum") : tx("au-dessus du minimum", "above the minimum")}
-                  </span>
-                </span>
-              </div>
-              <div className="relative mt-1 h-2.5 rounded-full bg-muted" aria-hidden="true">
-                <div
-                  ref={waitForEntrance}
-                  className="t-reveal-x h-full rounded-full"
-                  style={{
-                    width: `${width}%`,
-                    background: below ? "var(--tag-danger-fg)" : "var(--tag-warning-fg)",
-                    "--grow-delay": `${Math.min(index, 6) * 70}ms`,
-                  } as CSSProperties}
-                  data-stock-bar=""
-                />
-                <span className="absolute -bottom-1 -top-1 left-1/2 w-0.5 -translate-x-1/2 rounded-full bg-foreground" data-stock-min="" />
-              </div>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">{row.date}</p>
-            </li>
-          )
-        })}
-      </ul>
     </div>
   )
 }

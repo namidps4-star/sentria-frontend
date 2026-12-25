@@ -169,8 +169,8 @@ const reply = (status, body, json) => ({ ok: status >= 200 && status < 300, stat
     const pills = await p.locator('main button').filter({ hasText: /^(All|Health|Industry|Energy)\s*\d+$/ }).count();
     pass(pills === 0, 'no sector pill carries a count');
     pass(/Cannot load the alerts \(alerts_query_failed\)/.test(body), 'the table says so, with the reason code');
-    const head = await p.locator('#alerts-table h3').locator('xpath=following-sibling::span').innerText();
-    pass(head.trim() === '—', `its count is a dash, not 0 (${head.trim()})`);
+    const head = await p.getByTestId('alerts-count').innerText();
+    pass(head.trim() === '(—)', `its count is a dash, not 0 (${head.trim()})`);
     pass(!/\b0 alerts\b/.test(body), 'and there is no "0 alerts" line');
     // try again
     api.alerts = 'ok';

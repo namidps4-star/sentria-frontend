@@ -34,7 +34,14 @@ import {
   Gauge,
   Check,
 } from "@/lib/icons"
-import { DonutChart, GaugeChart, LineChart, Sparkline, StockBars } from "./charts"
+import { DonutChart, GaugeChart, Sparkline, TrendChart } from "./charts"
+import { StockBars } from "./stock-bars"
+import { AlertDetail } from "./alert-detail"
+import { PartHead, riskPct } from "./alert-parts"
+import { AlertsFilters } from "./alerts-filters"
+import { AlertsTable } from "./alerts-table"
+import { BIG, FLAT_LINK } from "./cart-parts"
+import { CATEGORY_LABEL } from "@/lib/recommendation-words"
 import { ChartMenu } from "./chart-menu"
 import {
   OTHER_KEY,
@@ -3765,19 +3772,19 @@ export function DashboardView({
         ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,23.25rem)]">
         <div
           data-tour="trend"
-          className="t-enter flex flex-col rounded-3xl border border-border bg-card p-6 lg:col-span-2"
+          className="t-enter flex min-w-0 flex-col bg-muted p-5 sm:p-6"
           style={enterAt(5)}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-start justify-between">
             <div>
-              <h3 className="font-heading text-lg font-bold">
-                {chartHeading}
+              <h3 className={cn(BIG, "text-[34px] leading-none")}>
+                {chartHeading.replace(/ · \d+ (jours|days)$/, "")}
               </h3>
 
-              <p className="text-sm text-muted-foreground">
+              <p className="mt-1.5 text-sm text-muted-foreground">
                 {tx(`${chartRange} derniers jours`, `Last ${chartRange} days`)}
                 {chartMetricNow === "value" && chartValue.available
                   ? ` · ${tx("valeur à risque", "value at risk")}${chartValue.symbol ? ` (${chartValue.symbol})` : ""}`
@@ -3807,7 +3814,7 @@ export function DashboardView({
           {!alertsLoaded ? (
             <Skeleton data-chart-skeleton="" className="mt-6 min-h-[208px] flex-1" />
           ) : (
-          <LineChart
+          <TrendChart
             className="mt-6 flex-1"
             days={chartBucketed.days}
             locale={dateLocale}
@@ -3841,20 +3848,19 @@ export function DashboardView({
         <div
           data-breakdown-card=""
           data-tour="breakdown"
-          className="t-enter flex flex-col rounded-3xl bg-sidebar p-6 text-sidebar-foreground"
+          className="t-enter flex flex-col border border-sidebar-border bg-sidebar p-5 text-sidebar-foreground sm:p-6"
           style={enterAt(5.5)}
         >
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="font-heading text-lg font-bold">
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className={cn(BIG, "text-[34px] leading-none")}>
               {tx("Répartition", "Breakdown")}
             </h3>
 
             {alertsLoaded && slices.length > 0 && (
               <span
                 data-breakdown-kind={breakdown.kind}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold"
+                className="text-sm text-sidebar-foreground/65"
               >
-                <Layers className="h-3.5 w-3.5" aria-hidden="true" />
                 {breakdown.kind === "severity"
                   ? tx("Par gravité", "By severity")
                   : tx("Par type", "By type")}
@@ -3888,64 +3894,54 @@ export function DashboardView({
       </div>
 
       {(stocks.total > 0 || gauges.total > 0) && (
-        <div className="t-enter grid grid-cols-1 gap-4 lg:grid-cols-3" style={enterAt(6.5)}>
+        <div className={cn("t-enter grid grid-cols-1 gap-x-10 gap-y-12 pt-6", stocks.total > 0 && gauges.total > 0 && "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]")} style={enterAt(6.5)}>
           {stocks.total > 0 && (
-            <div
-              className={cn(
-                "rounded-3xl border border-border bg-card p-6",
-                gauges.total > 0 ? "lg:col-span-2" : "lg:col-span-3"
-              )}
-              data-card="stock"
-            >
-              <h3 className="font-heading text-lg font-bold">
-                {tx("Stock face au minimum", "Stock against its minimum")}
-              </h3>
-
-              <p className="mb-4 text-sm text-muted-foreground">
-                {tx("Dernier stock ayant déclenché une alerte", "Last stock that raised an alert")}
-                {stocks.total > stocks.shown.length
-                  ? ` · ${tx(
-                      `les ${stocks.shown.length} plus bas sur ${stocks.total}`,
-                      `the ${stocks.shown.length} lowest of ${stocks.total}`
-                    )}`
-                  : ""}
-              </p>
-
+            <section data-card="stock" className="min-w-0">
+              <PartHead
+                long
+                title={tx("Stock face au minimum", "Stock against its minimum")}
+                sub={
+                  <>
+                    {tx("Dernier stock ayant déclenché une alerte", "Last stock that raised an alert")}
+                    {stocks.total > stocks.shown.length
+                      ? ` · ${tx(
+                          `les ${stocks.shown.length} plus bas sur ${stocks.total}`,
+                          `the ${stocks.shown.length} lowest of ${stocks.total}`
+                        )}`
+                      : ""}
+                    <span className="mt-0.5 flex items-center gap-2 sm:ml-3 sm:mt-0 sm:inline-flex">
+                      <span className="h-4 w-0.5 shrink-0 bg-foreground" aria-hidden="true" />
+                      {tx("Minimum de chaque article", "Each item's minimum")}
+                    </span>
+                  </>
+                }
+              />
               <StockBars
                 locale={dateLocale}
-                rows={stocks.shown.map((row) => ({
-                  name: row.equipment,
-                  stock: row.stock,
-                  min: row.min,
-                  date: shortDate(row.date),
-                }))}
+                rows={stocks.shown.map((row) => ({ ...row, date: shortDate(row.date) }))}
               />
-            </div>
+            </section>
           )}
 
           {gauges.total > 0 && (
-            <div
-              className={cn(
-                "rounded-3xl border border-border bg-card p-6",
-                stocks.total > 0 ? "lg:col-span-1" : "lg:col-span-3"
-              )}
-              data-card="gauges"
-            >
-              <h3 className="font-heading text-lg font-bold">
-                {tx("Mesures face à leur limite", "Readings against their limit")}
-              </h3>
+            <section data-card="gauges" className="min-w-0">
+              <PartHead
+                long
+                title={tx("Mesures face à leur limite", "Readings against their limit")}
+                sub={
+                  <>
+                    {tx("Dernière mesure ayant déclenché une alerte", "Last reading that raised an alert")}
+                    {gauges.total > gauges.shown.length
+                      ? ` · ${tx(
+                          `les ${gauges.shown.length} plus sévères sur ${gauges.total}`,
+                          `the ${gauges.shown.length} most severe of ${gauges.total}`
+                        )}`
+                      : ""}
+                  </>
+                }
+              />
 
-              <p className="mb-4 text-sm text-muted-foreground">
-                {tx("Dernière mesure ayant déclenché une alerte", "Last reading that raised an alert")}
-                {gauges.total > gauges.shown.length
-                  ? ` · ${tx(
-                      `les ${gauges.shown.length} plus sévères sur ${gauges.total}`,
-                      `the ${gauges.shown.length} most severe of ${gauges.total}`
-                    )}`
-                  : ""}
-              </p>
-
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-x-3 gap-y-5">
+              <div className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-x-3 gap-y-5">
                 {gauges.shown.map((g) => (
                   <GaugeChart
                     key={`${g.equipment}|${g.family}`}
@@ -3960,7 +3956,7 @@ export function DashboardView({
                   />
                 ))}
               </div>
-            </div>
+            </section>
           )}
         </div>
       )}
@@ -3983,76 +3979,24 @@ export function DashboardView({
         />
       )}
 
-      <div
-        id="alerts-table"
-        data-tour="alerts"
-        className="t-enter rounded-3xl border border-border bg-card"
-        style={enterAt(7.5)}
-      >
-        <div className="flex items-center justify-between p-6 pb-4">
-          <div className="flex items-center gap-2">
-            <Cpu className="h-5 w-5" />
-
-            <h3 className="font-heading text-lg font-bold">
-              {tx("Alertes", "Alerts")} ·{" "}
+      <section id="alerts-table" data-tour="alerts" className="t-enter @container scroll-mt-4 pt-6" style={enterAt(7.5)}>
+        <PartHead
+          title={tx("Alertes", "Alerts")}
+          sub={
+            <>
+              <span data-testid="alerts-count">
+                ({!alertsLoaded || notMeasured(String(countAlerts(tableAlerts))) ? "—" : countAlerts(tableAlerts)})
+              </span>{" "}
               {sectorName(filterSector)}
-            </h3>
-
-            <span className="rounded-full bg-muted px-2.5 py-1 text-[10px] font-semibold text-muted-foreground">
-              {!alertsLoaded || notMeasured(String(countAlerts(tableAlerts))) ? "—" : countAlerts(tableAlerts)}
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              setExpandedAlertKey(null)
-              clearAlertFilters()
-            }}
-            className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-sm font-semibold text-background transition-opacity hover:opacity-90"
-          >
-            {tx("Tout voir", "See all")}
-            <ArrowUpRight className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 border-t border-border px-6 py-3">
-          <select
-            aria-label={tx("Filtrer par statut", "Filter by status")}
-            value={statusFilter}
-            onChange={(e) =>
-              setStatusFilter(
-                e.target.value as
-                  | "all"
-                  | "critical"
-                  | "warning"
-              )
-            }
-            className={cn(
-              "rounded-full border bg-background px-3 py-1.5 text-xs font-semibold text-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
-              statusFilter !== "all"
-                ? "border-foreground ring-1 ring-foreground/20"
-                : "border-border"
-            )}
-          >
-            <option value="all">
-              {tx("Tous les statuts", "All statuses")}
-            </option>
-            <option value="critical">{tx("Critiques", "Critical")}</option>
-            <option value="warning">{tx("Warnings", "Warnings")}</option>
-          </select>
-
-          <select
-            aria-label={tx("Filtrer par période", "Filter by period")}
-            value={periodPreset}
-            onChange={(e) => {
-              const value = e.target.value as
-                | "all"
-                | "7"
-                | "30"
-                | "90"
-                | "custom"
-
+              {filterSector !== "all" && subtypeName ? `, ${subtypeName}` : ""}
+            </>
+          }
+        >
+          <AlertsFilters
+            status={statusFilter}
+            onStatus={setStatusFilter}
+            period={periodPreset}
+            onPeriod={(value) => {
               setPeriodPreset(value)
 
               if (value !== "custom") {
@@ -4060,124 +4004,51 @@ export function DashboardView({
                 setCustomTo("")
               }
             }}
-            className={cn(
-              "rounded-full border bg-background px-3 py-1.5 text-xs font-semibold text-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
-              periodPreset !== "all"
-                ? "border-foreground ring-1 ring-foreground/20"
-                : "border-border"
-            )}
-          >
-            <option value="all">{tx("Toutes les dates", "All dates")}</option>
-            <option value="7">{tx("7 derniers jours", "Last 7 days")}</option>
-            <option value="30">{tx("30 derniers jours", "Last 30 days")}</option>
-            <option value="90">{tx("90 derniers jours", "Last 90 days")}</option>
-            <option value="custom">
-              {tx("Dates personnalisées", "Custom dates")}
-            </option>
-          </select>
-
-          {periodPreset === "custom" && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <input
-                type="date"
-                value={customFrom}
-                onChange={(e) => setCustomFrom(e.target.value)}
-                className={cn(
-                  "rounded-full border bg-background px-3 py-1.5 text-xs text-foreground outline-none focus:ring-2 focus:ring-ring",
-                  invalidCustomRange
-                    ? "border-destructive"
-                    : "border-border"
-                )}
-              />
-
-              <span className="text-xs text-muted-foreground">
-                →
-              </span>
-
-              <input
-                type="date"
-                value={customTo}
-                min={customFrom || undefined}
-                onChange={(e) => setCustomTo(e.target.value)}
-                className={cn(
-                  "rounded-full border bg-background px-3 py-1.5 text-xs text-foreground outline-none focus:ring-2 focus:ring-ring",
-                  invalidCustomRange
-                    ? "border-destructive"
-                    : "border-border"
-                )}
-              />
-            </div>
-          )}
-
-          <div className="relative ml-auto">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-
-            <input
-              type="text"
-              value={alertSearch}
-              onChange={(e) => setAlertSearch(e.target.value)}
-              placeholder={tx(
-                "Rechercher une alerte...",
-                "Search an alert..."
-              )}
-              className={cn(
-                "w-52 rounded-full border bg-background py-1.5 pl-9 pr-4 text-xs text-foreground placeholder:text-muted-foreground outline-none transition-colors hover:bg-accent focus:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
-                alertSearch.trim()
-                  ? "border-foreground ring-1 ring-foreground/20"
-                  : "border-border"
-              )}
-            />
-          </div>
-
-          {activeFilterCount > 0 && (
-            <button
-              type="button"
-              onClick={clearAlertFilters}
-              className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-3 py-1.5 text-xs font-semibold text-background transition-opacity hover:opacity-90"
-            >
-              <X className="h-3 w-3" />
-              {tx("Effacer les filtres", "Clear filters")}
-
-              <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[10px]">
-                {activeFilterCount}
-              </span>
-            </button>
-          )}
-        </div>
+            from={customFrom}
+            to={customTo}
+            onFrom={setCustomFrom}
+            onTo={setCustomTo}
+            badRange={invalidCustomRange}
+            search={alertSearch}
+            onSearch={setAlertSearch}
+            onSeeAll={() => {
+              setExpandedAlertKey(null)
+              clearAlertFilters()
+            }}
+          />
+        </PartHead>
 
         {periodPreset === "custom" && invalidCustomRange && (
-          <div className="border-t border-border px-6 py-2">
-            <p className="text-xs font-medium text-destructive">
-              {tx(
-                "La date de début doit être antérieure ou égale à la date de fin.",
-                "The start date must be on or before the end date."
-              )}
-            </p>
-          </div>
+          <p role="alert" className="mt-3 text-sm font-medium text-destructive">
+            {tx(
+              "La date de début doit être antérieure ou égale à la date de fin.",
+              "The start date must be on or before the end date."
+            )}
+          </p>
         )}
 
         {activeFilterCount > 0 && (
-          <div className="flex flex-wrap items-center gap-2 border-t border-border px-6 py-2.5">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <span className="text-sm text-muted-foreground">
               {tx("Filtres actifs", "Active filters")}
             </span>
 
             {healthCat && healthPick && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-foreground/10 px-2.5 py-1 text-[11px] font-semibold text-foreground">
+              <span className="bg-muted px-2 py-1 text-[13px] font-semibold">
                 {priorityLabel("health", healthPick, tx)}
               </span>
             )}
 
             {statusFilter !== "all" && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-foreground/10 px-2.5 py-1 text-[11px] font-semibold text-foreground">
+              <span className="bg-muted px-2 py-1 text-[13px] font-semibold">
                 {statusFilter === "critical"
                   ? tx("Critiques", "Critical")
-                  : tx("Warnings", "Warnings")}
+                  : tx("Attention", "Warnings")}
               </span>
             )}
 
             {periodPreset !== "all" && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-foreground/10 px-2.5 py-1 text-[11px] font-semibold text-foreground">
+              <span className="bg-muted px-2 py-1 text-[13px] font-semibold">
                 {periodPreset === "7"
                   ? tx("7 derniers jours", "Last 7 days")
                   : periodPreset === "30"
@@ -4191,12 +4062,17 @@ export function DashboardView({
             )}
 
             {alertSearch.trim() && (
-              <span className="inline-flex max-w-[220px] items-center gap-1 truncate rounded-full bg-foreground/10 px-2.5 py-1 text-[11px] font-semibold text-foreground">
+              <span className="max-w-[220px] truncate bg-muted px-2 py-1 text-[13px] font-semibold">
                 {tx("Recherche :", "Search:")} {alertSearch}
               </span>
             )}
 
-            <span className="ml-auto text-[11px] font-medium text-muted-foreground">
+            <button type="button" onClick={clearAlertFilters} className={FLAT_LINK}>
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              {tx("Effacer les filtres", "Clear filters")} ({activeFilterCount})
+            </button>
+
+            <span className="ml-auto text-sm text-muted-foreground">
               {notMeasured(String(countAlerts(tableAlerts))) ? (
                 tx("Non mesuré", "Not measured")
               ) : (
@@ -4211,440 +4087,69 @@ export function DashboardView({
           </div>
         )}
 
-        <div
-          className={cn(
-            "grid gap-4 p-4 md:p-6",
-            expandedAlert
-              ? "grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(360px,0.75fr)]"
-              : "grid-cols-1"
-          )}
-        >
-          <div className="min-w-0 overflow-hidden rounded-3xl border border-border">
-            <div className="max-h-[600px] overflow-x-auto overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <table className="w-full border-separate border-spacing-0 text-sm">
-                <thead className="table-head sticky top-0 z-10">
-                  <tr className="text-left text-xs uppercase tracking-wider text-muted-foreground">
-                    <th className="border-b border-border px-4 py-3 font-medium">
-                      {tx("Actif", "Asset")}
-                    </th>
-
-                    <th className="border-b border-border px-4 py-3 font-medium">
-                      {tx("Message", "Message")}
-                    </th>
-
-                    <th className="border-b border-border px-4 py-3 font-medium">
-                      {tx("Secteur", "Sector")}
-                    </th>
-
-                    <th className="border-b border-border px-4 py-3 font-medium">
-                      {tx("Sévérité", "Severity")}
-                    </th>
-
-                    <th className="border-b border-border px-4 py-3 font-medium">
-                      {tx("Date", "Date")}
-                    </th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {tableAlerts.map((alert, i) => {
-                    const key = `${alert.equipment}-${alert.date}`
-                    const isSelected =
-                      expandedAlertKey === key
-
-                    return (
-                      <tr
-                        key={`${key}-${i}`}
-                        onClick={() =>
-                          setExpandedAlertKey(
-                            isSelected ? null : key
-                          )
-                        }
-                        className={cn(
-                          "cursor-pointer transition-colors",
-                          isSelected
-                            ? "bg-foreground text-background"
-                            : "hover:bg-accent/15"
-                        )}
-                      >
-                        <td
-                          className={cn(
-                            "px-4 py-4 font-semibold",
-                            isSelected
-                              ? "rounded-l-2xl"
-                              : "border-b border-border"
-                          )}
-                        >
-                          <div className="flex items-center gap-3">
-                            <AlertIcon alert={alert} />
-
-                            {alert.equipment}
-                          </div>
-                        </td>
-
-                        <td
-                          className={cn(
-                            "max-w-[280px] truncate px-4 py-4",
-                            isSelected
-                              ? "text-background/70"
-                              : "border-b border-border text-muted-foreground"
-                          )}
-                        >
-                          {alert.message}
-                        </td>
-
-                        <td
-                          className={cn(
-                            "px-4 py-4 capitalize",
-                            isSelected
-                              ? "text-background/70"
-                              : "border-b border-border text-muted-foreground"
-                          )}
-                        >
-                          {getSectorLabel(alert.sector, tx)}
-                        </td>
-
-                        <td
-                          className={cn(
-                            "px-4 py-4",
-                            !isSelected &&
-                              "border-b border-border"
-                          )}
-                        >
-                          <div className="flex items-center gap-1.5">
-                            <SeverityTag severity={alert.severity} tx={tx} size="sm" />
-                            <ValueTag params={alert.params} tx={tx} size="sm" />
-                            <LossTag params={alert.params} tx={tx} size="sm" />
-                            <DemotedTag params={alert.params} tx={tx} size="sm" />
-                          </div>
-                        </td>
-
-                        <td
-                          className={cn(
-                            "px-4 py-4",
-                            isSelected
-                              ? "rounded-r-2xl text-background/70"
-                              : "border-b border-border text-muted-foreground"
-                          )}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <RelativeTime
-                              date={alert.date}
-                              fullDate={new Date(alert.date).toLocaleString(dateLocale)}
-                            />
-
-                            <ChevronRight
-                              className={cn(
-                                "h-4 w-4 shrink-0 transition-all",
-                                isSelected
-                                  ? "rotate-90 text-brand"
-                                  : "text-muted-foreground"
-                              )}
-                            />
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })}
-
-                  {tableAlerts.length === 0 && (
-                    <tr>
-                      <td
-                        className="px-4 py-8 text-muted-foreground"
-                        colSpan={5}
-                      >
-                        {alertsError ? (
-                          <span
-                            role="alert"
-                            className="text-destructive"
-                          >
-                            {tx(
-                              "Impossible de charger les alertes",
-                              "Cannot load the alerts"
-                            )}
-                            {` (${alertsError}). `}
-                            {tx(
-                              "L'API est peut-être hors service : rechargez la page ou vérifiez la console du navigateur.",
-                              "The API may be down: reload the page, or check the browser console."
-                            )}
-                          </span>
-                        ) : (
-                          tx(
-                            "Aucune alerte pour ces filtres. Importez un CSV ou élargissez la période.",
-                            "No alerts match these filters. Import a CSV, or widen the period."
-                          )
-                        )}
-                      </td>
-                    </tr>
+        <div className={cn("mt-6 grid grid-cols-1 gap-6", expandedAlert && "@4xl:grid-cols-[minmax(0,1fr)_25rem]")}>
+          <AlertsTable
+            alerts={tableAlerts}
+            openKey={expandedAlertKey}
+            onOpen={setExpandedAlertKey}
+            sectorOf={(sector) => getSectorLabel(sector, tx)}
+            locale={dateLocale}
+            empty={
+              alertsError ? (
+                <span role="alert" className="text-destructive">
+                  {tx("Impossible de charger les alertes", "Cannot load the alerts")}
+                  {` (${alertsError}). `}
+                  {tx(
+                    "L'API est peut-être hors service : rechargez la page ou vérifiez la console du navigateur.",
+                    "The API may be down: reload the page, or check the browser console."
                   )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {expandedAlert && (
-            <div
-              data-alert-detail=""
-              className="squircle min-w-0 self-start rounded-[30px] bg-sidebar p-5 text-sidebar-foreground shadow-lg ring-1 ring-sidebar-border lg:sticky lg:top-6"
-            >
-              <div className="flex items-center gap-3.5">
-                <AlertIcon
-                  alert={expandedAlert}
-                  className="h-[46px] w-[46px] rounded-2xl bg-white/10 text-sidebar-foreground [&_svg]:h-[22px] [&_svg]:w-[22px]"
-                />
-
-                <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-sidebar-foreground/60">
-                    {tx("Détails de l'alerte", "Alert detail")}
-                  </p>
-
-                  <h4 className="truncate font-heading text-2xl font-bold leading-tight tracking-tight">
-                    {expandedAlert.equipment}
-                  </h4>
-
-                  <RelativeTime
-                    date={expandedAlert.date}
-                    fullDate={new Date(expandedAlert.date).toLocaleString(dateLocale)}
-                    className="text-[13px] text-sidebar-foreground/65"
-                  />
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setExpandedAlertKey(null)}
-                  aria-label={tx("Fermer les détails", "Close the detail")}
-                  className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-white/10 text-sidebar-foreground/70 transition-colors hover:bg-accent hover:text-accent-foreground"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </div>
-
-              <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
-                <SeverityTag severity={expandedAlert.severity} tx={tx} size="sm" />
-                <ValueTag params={expandedAlert.params} tx={tx} size="sm" />
-                <LossTag params={expandedAlert.params} tx={tx} size="sm" />
-                <DemotedTag params={expandedAlert.params} tx={tx} size="sm" />
-              </div>
-
-              {(() => {
-                const lowered = demotion(expandedAlert.params)
-
-                return lowered ? (
-                  <p className="mt-4 rounded-2xl bg-white/[0.06] px-4 py-3 text-xs leading-5 text-sidebar-foreground/80 ring-1 ring-white/10">
-                    {demotionSentence(lowered, tx)}
-                  </p>
-                ) : null
-              })()}
-
-              {/* Risk, confidence and category as three big light numbers
-                  with the lime line, like the Tracking board. */}
-              {(() => {
-                const risk = expandedRecommendation?.risk_score
-                const hasRisk = typeof risk === "number"
-                const confidence = expandedRecommendation
-                  ? estimateConfidence(
-                      expandedRecommendation,
-                      recurrenceOf(expandedRecommendation.equipment, alerts, expandedRecommendation.alert_key),
-                      trackRecordForCategory(expandedRecommendation.action_category, recommendations, taskMap),
-                      alerts
-                    )
-                  : null
-                const numeral = "relative pb-2.5 font-heading text-[44px] font-light leading-none tracking-tight tabular-nums"
-                const line = (on: boolean) => (
-                  <span className={cn("absolute bottom-0 left-0.5 h-1 w-[26px] rounded-full", on ? "bg-accent" : "bg-white/20")} />
+                </span>
+              ) : (
+                tx(
+                  "Aucune alerte pour ces filtres. Importez un CSV ou élargissez la période.",
+                  "No alerts match these filters. Import a CSV, or widen the period."
                 )
-                const caption = "mt-2 text-[11px] font-extrabold uppercase tracking-[0.1em] text-sidebar-foreground/55"
+              )
+            }
+          />
 
-                return (
-                  <div data-alert-numbers="" className="mt-5 grid grid-cols-[1fr_1fr_1.25fr] gap-2 px-1">
-                    <div
-                      title={
-                        hasRisk
-                          ? tx(
-                              "Gravité du problème lui-même, calculée à partir des mesures brutes",
-                              "How severe the problem itself is, computed from the raw measurements"
-                            )
-                          : tx(
-                              "Ce secteur ne calcule pas encore de score de risque pour cette alerte",
-                              "This sector does not compute a risk score for this alert yet"
-                            )
-                      }
-                    >
-                      <div className={cn(numeral, !hasRisk && "text-sidebar-foreground/40")}>
-                        {hasRisk ? risk : "—"}
-                        {hasRisk && <span className="ml-0.5 text-base font-semibold opacity-50">/100</span>}
-                        {line(hasRisk)}
-                      </div>
-                      <p className={caption}>{tx("Score de risque", "Risk score")}</p>
-                    </div>
+          {expandedAlert && (() => {
+            const rec = expandedRecommendation
+            const recurrence = rec ? recurrenceOf(rec.equipment, alerts, rec.alert_key) : 0
+            const taskKey = rec ? taskKeyFor(rec) : ""
 
-                    <div
-                      title={tx(
-                        "À quel point SentrIA est sûr que cette alerte mérite votre attention",
-                        "How sure SentrIA is that this alert deserves your attention"
-                      )}
-                    >
-                      <div className={cn(numeral, confidence === null && "text-sidebar-foreground/40")}>
-                        {confidence === null ? "—" : confidence}
-                        {confidence !== null && <span className="ml-0.5 text-base font-semibold opacity-50">%</span>}
-                        {line(confidence !== null)}
-                      </div>
-                      <p className={caption}>{tx("Confiance", "Confidence")}</p>
-                    </div>
-
-                    <div className="min-w-0">
-                      <p className="pt-3.5 text-xl font-bold capitalize leading-tight">
-                        {expandedRecommendation?.action_category?.replace(/_/g, " ") ?? "N/A"}
-                      </p>
-                      <p className={caption}>{tx("Catégorie", "Category")}</p>
-                    </div>
-                  </div>
-                )
-              })()}
-
-              {/* What happened, why, what to do: three steps down one line. */}
-              <ol data-alert-steps="" className="mt-6 px-1">
-                <li className="flex gap-3">
-                  <span className="flex flex-col items-center" aria-hidden="true">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-xs font-extrabold">1</span>
-                    <span className="my-1 w-0.5 flex-1 bg-white/15" />
-                  </span>
-                  <div className="min-w-0 flex-1 pb-4">
-                    <p className="text-[10px] font-extrabold uppercase tracking-widest text-sidebar-foreground/55">
-                      {tx("Ce qui s'est passé", "What happened")}
-                    </p>
-                    <p className="mt-1 text-base font-bold leading-snug">{expandedAlert.message}</p>
-                  </div>
-                </li>
-
-                {expandedRecommendation && (
-                  <li className="flex gap-3">
-                    <span className="flex flex-col items-center" aria-hidden="true">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-xs font-extrabold">2</span>
-                      <span className="my-1 w-0.5 flex-1 bg-white/15" />
-                    </span>
-                    <div className="min-w-0 flex-1 pb-4">
-                      <p className="text-[10px] font-extrabold uppercase tracking-widest text-sidebar-foreground/55">
-                        {tx("Pourquoi", "Why")}
-                      </p>
-                      <p className="mt-1 text-sm leading-6 text-sidebar-foreground/80">
-                        {reasoningFor(
-                          expandedRecommendation,
-                          recurrenceOf(expandedRecommendation.equipment, alerts, expandedRecommendation.alert_key),
-                          tx
-                        )}
-                      </p>
-                    </div>
-                  </li>
-                )}
-
-                <li className="flex gap-3">
-                  <span className="flex flex-col items-center" aria-hidden="true">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent text-xs font-extrabold text-accent-foreground">
-                      {expandedRecommendation ? 3 : 2}
-                    </span>
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[10px] font-extrabold uppercase tracking-widest text-sidebar-foreground/55">
-                      {tx("À faire maintenant", "Do this now")}
-                    </p>
-                    <div data-alert-action="" className="squircle mt-1.5 rounded-3xl bg-accent p-4 text-accent-foreground">
-                      <p className="text-base font-bold leading-snug">
-                        {expandedRecommendation?.recommended_action ??
-                          tx(
-                            "Analyse en cours, recommandation bientôt disponible.",
-                            "Analysis in progress, a recommendation is coming."
-                          )}
-                      </p>
-                      {wrongRecord(expandedAlert.alert_key, expandedAlert.params) && (
-                        <SoftwareFix
-                          key={expandedAlert.equipment}
-                          product={expandedAlert.equipment}
-                          counted={wrongRecord(expandedAlert.alert_key, expandedAlert.params)!.counted}
-                          tone="lime"
-                          className="mt-3"
-                        />
-                      )}
-                    </div>
-                  </div>
-                </li>
-              </ol>
-
-              <SupplierActions supplier={supplierFromParams(expandedAlert.params)} tone="dark" className="mt-3" />
-
-              <p className="mt-3 px-1 text-xs leading-5 text-sidebar-foreground/55">
-                {expandedRecommendation
-                  ? getRecommendationContext(expandedRecommendation, tx)
-                  : tx(
-                      "SentrIA analyse cette alerte afin d'identifier l'action opérationnelle la plus pertinente.",
-                      "SentrIA is working out the most useful operational action for this alert."
-                    )}
-              </p>
-
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                {expandedRecommendation &&
-                  (() => {
-                    const actionKey = taskKeyFor(expandedRecommendation)
-                    const row = taskMap[actionKey]
-
-                    return !row || row.status !== "done" ? (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          markHandled(actionKey, expandedRecommendation)
-                        }}
-                        className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-accent px-4 py-2.5 text-[13px] font-bold text-accent-foreground transition-opacity hover:opacity-90"
-                      >
-                        <Check className="h-3.5 w-3.5" />
-                        {tx("Marquer traité", "Mark handled")}
-                      </button>
-                    ) : (
-                      <div className="w-full rounded-2xl bg-emerald-500/10 px-3 py-2.5 ring-1 ring-emerald-500/30">
-                        <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-sidebar-foreground/60">
-                          {tx("Résultat", "Outcome")}
-                        </p>
-                        <p className="mt-1 text-[11px] leading-4 text-sidebar-foreground/80">
-                          {tx(
-                            "Traité. SentrIA continue de surveiller cet actif pour confirmer l'effet.",
-                            "Handled. SentrIA keeps watching this asset to confirm the effect."
-                          )}
-                        </p>
-                      </div>
-                    )
-                  })()}
-
-                <button
-                  type="button"
-                  disabled={!expandedRecommendation}
-                  onClick={(e) => {
-                    e.stopPropagation()
-
-                    if (expandedRecommendation) {
-                      setSelectedRecommendation(expandedRecommendation)
-                    }
-                  }}
-                  className={cn(
-                    "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-[13px] font-bold transition-colors",
-                    expandedRecommendation
-                      ? "bg-white/10 text-sidebar-foreground hover:bg-white/15"
-                      : "cursor-not-allowed bg-white/10 text-sidebar-foreground/40"
-                  )}
-                >
-                  {tx("Voir la recommandation", "See the recommendation")}
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
-
-              {actionError && (
-                <p role="alert" className="mt-2 text-[11px] leading-4 text-destructive">
-                  {actionError}
-                </p>
-              )}
-            </div>
-          )}
+            return (
+              <AlertDetail
+                key={expandedAlertKey}
+                alert={expandedAlert}
+                locale={dateLocale}
+                risk={riskPct(rec?.risk_score)}
+                confidence={
+                  rec
+                    ? estimateConfidence(rec, recurrence, trackRecordForCategory(rec.action_category, recommendations, taskMap), alerts)
+                    : null
+                }
+                category={rec?.action_category ? px(CATEGORY_LABEL[rec.action_category] ?? CATEGORY_LABEL.other) : undefined}
+                why={rec ? reasoningFor(rec, recurrence, tx) : undefined}
+                action={rec?.recommended_action}
+                context={
+                  rec
+                    ? getRecommendationContext(rec, tx)
+                    : tx(
+                        "SentrIA analyse cette alerte afin d'identifier l'action opérationnelle la plus pertinente.",
+                        "SentrIA is working out the most useful operational action for this alert."
+                      )
+                }
+                handled={taskMap[taskKey]?.status === "done"}
+                onHandled={rec ? () => markHandled(taskKey, rec) : undefined}
+                onRecommendation={rec ? () => setSelectedRecommendation(rec) : undefined}
+                onClose={() => setExpandedAlertKey(null)}
+                error={actionError}
+              />
+            )
+          })()}
         </div>
-      </div>
+      </section>
 
       {selectedRecommendation && (
         <div

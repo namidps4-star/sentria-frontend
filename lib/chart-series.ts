@@ -384,6 +384,9 @@ export function gaugeScale(g: { reading: number; limit: number; side: LimitSide;
 
 export type StockRow = {
   equipment: string
+  severity: string
+  sector?: string | null
+  alert_key?: string | null
   stock: number
   min: number
   /** stock / min: under 1 is below the minimum. */
@@ -402,7 +405,7 @@ export function stockRows(alerts: ChartAlert[], max = 6): { shown: StockRow[]; t
     const stock = asNumber(params.stock)
     const min = asNumber(params.min_stock)
     if (stock === null || min === null || min <= 0 || stock < 0) continue
-    rows.push({ equipment: alert.equipment ?? "", stock, min, ratio: stock / min, date: alert.date })
+    rows.push({ equipment: alert.equipment ?? "", severity: alert.severity ?? "WARNING", sector: alert.sector, alert_key: alert.alert_key, stock, min, ratio: stock / min, date: alert.date })
   }
 
   const latest = newestBy(rows, (r) => r.equipment).sort((a, b) => a.ratio - b.ratio || time(b.date) - time(a.date))

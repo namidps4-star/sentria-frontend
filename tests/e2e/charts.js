@@ -120,11 +120,11 @@ async function open(browser, { alerts, theme = 'light', width = 1440, scheme = '
   await signedIn(p, 'u', 'a@b.c', { plan: 'entreprise' });
   await p.goto(APP_URL); await p.waitForTimeout(1800);
   if (pill) { await p.getByRole('button', { name: new RegExp('^' + pill + '\\s*\\d*$') }).first().click(); await p.waitForTimeout(500); }
-  await p.locator('[data-chart="line"]').first().evaluate(el => el.closest('.rounded-3xl').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300);
+  await p.locator('[data-tour="trend"] [data-chart]').first().evaluate(el => el.closest('[data-tour="trend"]').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300);
   return { ctx, p, errs };
 }
 const lines = p => p.locator('[data-chart="line"] path[data-series]');
-const seriesKeys = p => lines(p).evaluateAll(els => els.map(e => e.getAttribute('data-series')));
+const seriesKeys = p => p.locator('[data-chart] [data-series]').evaluateAll(els => els.map(e => e.getAttribute('data-series')));
 const legendOf = p => p.locator('[data-chart="line"] ~ ul[data-legend] li');
 // The anchors of a series' path ("M x y C c1 c2 x y C …"): every sixth number after the start.
 const anchorsOf = d => { const n = d.match(/-?\d+(\.\d+)?/g).map(Number); const out = [[n[0], n[1]]]; for (let i = 2; i + 5 < n.length + 1; i += 6) out.push([n[i + 4], n[i + 5]]); return out; };
@@ -176,9 +176,15 @@ const menu = p => p.getByRole('dialog', { name: 'Chart options' });
     await p.getByRole('button', { name: 'Chart options' }).click(); await p.waitForTimeout(250);
     for (const s of SECTORS.filter(s => s !== 'health')) await p.getByRole('dialog', { name: 'Chart options' }).locator(`input[data-sector="${s}"]`).uncheck();
     await p.waitForTimeout(200);
-    const one = await p.locator('[data-chart="line"] svg path').evaluateAll(els => els.map(e => e.getAttribute('d')));
-    const area = one.find(d => /Z$/.test(d || ''));
-    pass(!!area && /^M [\d.]+ [\d.]+ C /.test(area) && / L [\d.]+ [\d.]+ L [\d.]+ [\d.]+ Z$/.test(area), 'a single sector\'s soft area follows the same curve, closed along the bottom');
+    const one = await p.locator('[data-chart="bars"] rect[data-bar]').evaluateAll(els => els.map(e => ({ n: +e.dataset.bar, h: e.getBoundingClientRect().height, fill: getComputedStyle(e).fill })));
+    const si = SECTORS.indexOf('health'), days = Array.from({ length: 7 }, (_, i) => expectedAt(si, 6 - i));
+    pass(eq(one.map(o => o.n), days) && await p.locator('[data-chart="line"]').count() === 0, `one sector alone is a bar a day (${one.map(o => o.n)})`);
+    const unit = one.find(o => o.n > 0); pass(one.every(o => Math.abs(o.h - o.n * unit.h / unit.n) < 0.6), '…each as tall as its count, from zero');
+    pass(one.at(-1).fill === await rgbOf(p, '--brand') && one.slice(0, -1).every(o => o.fill === one[0].fill && o.fill !== one.at(-1).fill), '…and only today is lime');
+    pass((await p.locator('[data-bar-figure]').textContent().catch(() => '0')) === String(days[6]) , '…with its number above');
+    const plotBox = await p.locator('[data-chart="bars"] rect[data-bar]').nth(2).evaluate(e => { const r = e.getBoundingClientRect(), s = e.ownerSVGElement.getBoundingClientRect(); return [r.left + r.width / 2, s.top + s.height / 2]; });
+    await p.mouse.move(...plotBox); await p.waitForTimeout(150);
+    pass(eq(await tipRows(p), [`${NAMES.health} ${days[2]}`]) && await p.locator('[data-crosshair]').count() === 0, 'pointing at a bar reads that day');
     await ctx.close();
   }
 
@@ -230,15 +236,15 @@ const menu = p => p.getByRole('dialog', { name: 'Chart options' });
     for (const s of SECTORS.filter(s => !['health'].includes(s) && s !== 'industry' && s !== 'logistics')) await menu(p).locator(`input[data-sector="${s}"]`).uncheck();
     await p.waitForTimeout(150);
     pass(eq(await seriesKeys(p), ['health']) && await menu(p).locator('input[data-sector="health"]').isDisabled(), 'the last sector cannot be unchecked');
-    pass(await p.locator('[data-chart="line"] ~ ul[data-legend]').count() === 0, 'a single line has no legend');
-    pass(await p.locator('[data-chart="line"] svg linearGradient').count() === 1, '…and keeps the soft area under it');
+    pass(await p.locator('[data-chart="bars"]').count() === 1 && await p.locator('[data-chart] ~ ul[data-legend] li', { hasText: NAMES.health + ' ' }).count() === 0, 'a single sector has no legend');
+    pass(await p.locator('[data-tour="trend"] svg linearGradient').count() === 0, '…and no gradient');
 
     await menu(p).getByRole('button', { name: 'Reset' }).click(); await p.waitForTimeout(150);
     pass(eq(await seriesKeys(p), SECTORS), 'Reset puts every sector back');
     pass(await menu(p).getByRole('button', { name: 'Reset' }).isDisabled(), 'Reset is off when nothing is changed');
 
     await menu(p).locator('label', { hasText: '30 d' }).click(); await p.waitForTimeout(200);
-    pass((await p.locator('[data-chart="line"]').evaluate(el => el.closest('.rounded-3xl').innerText)).includes('Last 30 days'), 'period 30 d: the subtitle says so');
+    pass((await p.locator('[data-chart="line"]').evaluate(el => el.closest('[data-tour="trend"]').innerText)).includes('Last 30 days'), 'period 30 d: the subtitle says so');
     const g = await plotXs(p);
     pass(g.n === 30, `…and the lines have 30 points (${g.n})`);
     const labels = await p.evaluate(() => [...document.querySelectorAll('[data-chart="line"] svg text')].filter(t => t.getAttribute('y') && !t.getAttribute('dy')).map(t => ({ x: +t.getAttribute('x'), t: t.textContent })));
@@ -252,7 +258,7 @@ const menu = p => p.getByRole('dialog', { name: 'Chart options' });
 
     await menu(p).locator('label', { hasText: '7 d' }).click();
     await menu(p).locator('input[data-metric="value"]').check(); await p.waitForTimeout(200);
-    const sub = await p.locator('[data-chart="line"]').evaluate(el => el.closest('.rounded-3xl').innerText);
+    const sub = await p.locator('[data-chart="line"]').evaluate(el => el.closest('[data-tour="trend"]').innerText);
     pass(/value at risk/i.test(sub) && sub.includes('€'), 'measure: value at risk: the subtitle says what is plotted, with its currency');
     await hoverDay(p, 2, 7); // left of the open panel, which covers the right of the chart
     const money = await tipRows(p);
@@ -275,7 +281,7 @@ const menu = p => p.getByRole('dialog', { name: 'Chart options' });
     await p.locator('[data-chart="line"]').click({ position: { x: 40, y: 12 } }); await p.waitForTimeout(300);
     await p.getByRole('button', { name: /^Health\s*\d+$/ }).click(); await p.waitForTimeout(400);
     pass(eq(await seriesKeys(p), ['health']), 'the Health pill shows Health only');
-    pass(eq(await lines(p).evaluateAll(els => els.map(e => e.getAttribute('stroke'))), ['var(--series-2)']), '…in Health\'s colour, the same as on the overlay');
+    pass(await p.locator('[data-chart="bars"] rect[data-bar]').count() === 7 && await lines(p).count() === 0, '…as seven bars');
     await p.getByRole('button', { name: /^All\s*\d+$/ }).click(); await p.waitForTimeout(400);
     pass(eq(await seriesKeys(p), SECTORS.filter(s => s !== 'industry' && s !== 'logistics')), 'back on All: the pick made there is still there');
     await menuBtn(p).click(); await p.waitForTimeout(250); await menu(p).locator('input[data-sector="industry"]').check(); await p.waitForTimeout(100);
@@ -325,12 +331,12 @@ const menu = p => p.getByRole('dialog', { name: 'Chart options' });
   {
     const old = fixture(60, s => (s === 'energy' ? '$' : '€')).filter(a => new Date(a.date) < at(40));
     const { ctx, p, errs } = await open(b, { alerts: old });
-    pass(!(await p.locator('[data-chart="line"]').getByText('No alerts in this period.').isVisible()) && await lines(p).count() > 0, 'only old alerts: the chart widens to the range that has them, no empty note');
+    pass(!(await p.locator('[data-tour="trend"] [data-chart]').getByText('No alerts in this period.').isVisible()) && (await seriesKeys(p)).length > 0, 'only old alerts: the chart widens to the range that has them, no empty note');
     await menuBtn(p).click(); await p.waitForTimeout(250);
     const value = menu(p).locator('input[data-metric="value"]');
     pass(await value.isDisabled() && await menu(p).getByText('Mixed currencies', { exact: false }).isVisible(), 'two currencies: value at risk is off, and says why');
     await menu(p).locator('label', { hasText: '90 d' }).click(); await p.waitForTimeout(200);
-    pass(await lines(p).count() > 0 && await p.locator('[data-chart="line"]').getByText('No alerts in this period.').count() === 0, '90 d reaches them');
+    pass((await seriesKeys(p)).length > 0 && await p.locator('[data-tour="trend"] [data-chart]').getByText('No alerts in this period.').count() === 0, '90 d reaches them');
     pass(errs.length === 0, 'no page errors');
     await ctx.close();
   }
@@ -341,7 +347,7 @@ const menu = p => p.getByRole('dialog', { name: 'Chart options' });
     await p.getByRole('button', { name: 'Options du graphique' }).click(); await p.waitForTimeout(250);
     const t = await p.getByRole('dialog', { name: 'Options du graphique' }).innerText();
     pass(/Secteurs superposés/i.test(t) && /Mesure/i.test(t) && /Période/i.test(t) && /Valeur à risque/.test(t) && /Réinitialiser/.test(t) && /30 j/.test(t), `the menu is in French (${t.replace(/\n+/g, ' | ').slice(0, 200)})`);
-    pass((await p.locator('[data-chart="line"]').evaluate(el => el.closest('.rounded-3xl').innerText)).includes('7 derniers jours'), 'the subtitle too');
+    pass((await p.locator('[data-chart="line"]').evaluate(el => el.closest('[data-tour="trend"]').innerText)).includes('7 derniers jours'), 'the subtitle too');
     pass(/Légende/.test(await p.locator('[data-chart="line"] ~ ul[data-legend]').getAttribute('aria-label')), 'and the legend\'s name');
     await ctx.close();
   }

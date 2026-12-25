@@ -35,8 +35,8 @@ const RECS = [R('Doliprane', 'health', 'pharmacie', 'health.stock.low'), R('Riz'
 
   console.log('== a lowered alert says so');
   const row = n => p.locator('tbody tr', { hasText: n }).first();
-  const rice = (await row('Rice').locator('td').nth(3).innerText()).replace(/\s+/g, ' ');
-  const beans = (await row('Beans').locator('td').nth(3).innerText()).replace(/\s+/g, ' ');
+  const rice = (await row('Rice').locator('td').nth(2).innerText()).replace(/\s+/g, ' ');
+  const beans = (await row('Beans').locator('td').nth(2).innerText()).replace(/\s+/g, ' ');
   pass(/Lowered/.test(rice), 'Rice (dismissed 5 of 6) carries a "Lowered" tag: ' + rice);
   pass(!/Lowered/.test(beans), 'Beans has none: ' + beans);
   pass(await row('Rice').getByText('Lowered from Critical to Warning: dismissed 5 of its last 6 times', { exact: false }).count() === 1, 'screen readers hear the reason');

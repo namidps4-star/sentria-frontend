@@ -68,7 +68,7 @@ const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x
     const ds = await segs(p).evaluateAll(els => els.map(e => e.getAttribute('d')));
     pass(ds.every(d => !/NaN|undefined|Infinity/.test(d)), 'every path is finite');
     const arcs = d => (d.match(/ A /g) || []).length;
-    pass(ds.slice(0, 3).every(d => arcs(d) === 6), 'a big slice is a ring segment with four rounded corners (six arcs: two edges of the ring, four corners)');
+    pass(ds.slice(0, 3).every(d => arcs(d) === 2 && / L /.test(d) && /Z$/.test(d)), 'a big slice is a flat ring segment (two arcs, two straight ends)');
     pass(ds.every(d => arcs(d) >= 2), 'every slice, even the thin ones, is a closed shape');
     // geometry in the browser: the gaps are empty, each slice's middle belongs to it alone
     const geo = await p.evaluate(() => {
@@ -100,7 +100,7 @@ const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x
   {
     const { ctx, p } = await open(b, THREE);
     const ds = await segs(p).evaluateAll(els => els.map(e => e.getAttribute('d')));
-    pass(ds.length === 3 && ds.every(d => (d.match(/ A /g) || []).length === 6), 'three families: three big rounded segments');
+    pass(ds.length === 3 && ds.every(d => (d.match(/ A /g) || []).length === 2), 'three families: three big flat segments');
     await p.screenshot({ path: 'donut-three.png', clip: await card(p).boundingBox() });
     await ctx.close();
   }

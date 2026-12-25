@@ -1,5 +1,5 @@
 // Mark handled / Resolved: one task, one save. Moving a task to Resolved on the
-// board, or pressing "Mark handled" on the dashboard's top priority, saves the
+// board, or pressing "Handled" on the dashboard's top priority, saves the
 // status on the server under the same task key the other screen uses. A refused
 // save is rolled back and said out loud. A resolved board card asks "What happened?".
 // Checked in light, dark and 390 px.
@@ -59,12 +59,12 @@ const LS = { sentria_language: 'en', sentria_onboarded: 'true', sentria_company_
     await ctx.close();
   }
 
-  console.log('== dashboard: Mark handled on the top priority');
+  console.log('== dashboard: Handled on the top priority');
   for (const [theme, width] of [['light', 1280], ['dark', 1280], ['light', 390]]) {
     const { ctx, p, patches } = await open({ theme, width });
     await p.getByRole('button', { name: /Back to dashboard/ }).first().click().catch(() => {});
     await p.waitForTimeout(1500);
-    const btn = p.getByRole('button', { name: /Mark handled/ }).first();
+    const btn = p.getByTestId('top5-lead').getByRole('button', { name: 'Handled', exact: true });
     await btn.evaluate(el => el.scrollIntoView({ block: 'center' }));
     await btn.click();
     await p.waitForTimeout(2000);
@@ -81,11 +81,11 @@ const LS = { sentria_language: 'en', sentria_onboarded: 'true', sentria_company_
     const { ctx, p } = await open({ theme: 'light', width: 1280, refuse: true });
     await p.getByRole('button', { name: /Back to dashboard/ }).first().click().catch(() => {});
     await p.waitForTimeout(1500);
-    const btn = p.getByRole('button', { name: /Mark handled/ }).first();
+    const btn = p.getByTestId('top5-lead').getByRole('button', { name: 'Handled', exact: true });
     await btn.evaluate(el => el.scrollIntoView({ block: 'center' }));
     await btn.click();
     await p.waitForTimeout(2000);
-    const still = await p.getByRole('button', { name: /Mark handled/ }).count();
+    const still = await p.getByTestId('top5-lead').getByRole('button', { name: 'Handled', exact: true }).count();
     pass(still > 0, 'refused save: the task is not shown as handled');
     pass(p._errs.length === 0, 'refused save: no page errors');
     await ctx.close();

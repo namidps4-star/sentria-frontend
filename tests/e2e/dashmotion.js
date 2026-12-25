@@ -118,10 +118,10 @@ const node = (animations, parent = null, sub = []) => ({ parentElement: parent, 
     for (const c of ['.t-enter', '.t-grow-y', '.t-draw', '.t-sweep', '.t-reveal-x', '.t-pop']) pass(reduce.includes(c), `"reduce motion" switches off ${c}`);
     pass(/\.t-count-live\s*\{\s*display:\s*none/.test(reduce) && /\.t-count-final\s*\{\s*color:\s*inherit/.test(reduce), '…and shows the plain number');
     pass(/\.t-modal-backdrop\.is-open\s*\{[^}]*backdrop-filter:\s*blur\(6px\)/.test(css), 'a dialog blurs what is behind it');
-    const files = ['components/sentria/count-number.tsx', 'lib/motion.ts', 'components/sentria/charts.tsx', 'components/sentria/priority-nav.tsx', 'components/sentria/dashboard-view.tsx'];
+    const files = ['components/sentria/count-number.tsx', 'lib/motion.ts', 'components/sentria/charts.tsx', 'components/sentria/stock-bars.tsx', 'components/sentria/priority-nav.tsx', 'components/sentria/dashboard-view.tsx'];
     pass(files.every(f => !/\bdark:/.test(read(f))), 'theme tokens, never dark:');
     pass(['components/sentria/count-number.tsx', 'lib/motion.ts'].every(f => !/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(read(f))), 'no colour literal in the new files');
-    const charts = read('components/sentria/charts.tsx');
+    const charts = read('components/sentria/charts.tsx') + read('components/sentria/stock-bars.tsx');
     pass((charts.match(/ref=\{waitForEntrance\}/g) || []).length === 6, 'the six animated marks (plot, end dots, ring, gauge, bars, sparkline) wait for their block');
     pass(/const sweepKey = slices\.map\(\(s\) => s\.key\)/.test(charts), 'the ring sweeps again for other parts, not for the same parts in another language');
     pass(/entranceWait\(root\.current\)/.test(read('components/sentria/count-number.tsx')), 'a counter waits for its block too');

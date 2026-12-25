@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react"
 
 import { alertIconName } from "@/lib/alert-icons"
+import { entrancePlaying } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
 /* The icon at the start of an alert row: a bold single-colour glyph (Solar)
- * in a soft grey circle. The glyph carries the severity, in the tag tokens'
+ * in a soft grey circle, or a square where the caller asks. The glyph carries the severity, in the tag tokens'
  * text colours, so light and dark follow the theme.
  *
  * The icons load in their own chunk the first time a table is drawn. Until
@@ -51,7 +52,7 @@ export function AlertIcon({
 
     const timer = window.setTimeout(() => {
       void loadIcons().then(setData)
-    }, loaded ? ICON_REVISIT_DELAY_MS : ICON_DELAY_MS)
+    }, !entrancePlaying() ? 0 : loaded ? ICON_REVISIT_DELAY_MS : ICON_DELAY_MS)
 
     return () => window.clearTimeout(timer)
   }, [data])

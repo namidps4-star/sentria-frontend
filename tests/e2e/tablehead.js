@@ -1,6 +1,5 @@
-// Data-table headers: soft lime with a lime line in light, the full lime bar
-// in dark, text from the theme tokens. Dashboard alert table is checked in the
-// browser; the other tables are checked to carry the same class.
+// Data-table headers. The dashboard's alert table is plain: a 2px lime line under quiet words, in light and dark
+// (checked in the browser). The other tables keep the lime header and are checked to carry its class.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -37,11 +36,10 @@ const ALERTS = [A('Cold room 2', 'CRITICAL', 'Temperature above 8 C', 0.2), A('C
   console.log('== light');
   { const { p, ctx } = await open('light', 1440);
     const c = await probe(p);
-    pass(c.bg !== c.card && c.bg !== 'rgba(0, 0, 0, 0)', 'the header is tinted, not the plain card colour');
-    pass(c.bg !== c.brand, 'in light it is the soft lime, not the full lime bar');
+    pass(c.bg === 'rgba(0, 0, 0, 0)', 'the header has no fill');
     pass(c.line === c.brand && c.lineW === '2px', 'a 2px lime line sits under the header');
-    pass(c.fg === c.fgTok && c.fg !== c.muted, 'header text uses the foreground token');
-    pass(await p.locator('thead th').count() === 5, 'five columns: asset, message, sector, severity, date');
+    pass(c.fg === c.muted, 'header text uses the muted token');
+    pass(await p.locator('thead th').count() === 4 && /Logistics/.test(await p.locator('tbody tr').first().locator('td').first().innerText()), 'four columns: asset (with its sector under it), message, severity, date');
     await p.locator('table').first().scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
     await p.screenshot({ path: 'tablehead-light.png' });
     pass(p._errors.length === 0, 'no page errors'); await ctx.close(); }
@@ -49,23 +47,22 @@ const ALERTS = [A('Cold room 2', 'CRITICAL', 'Temperature above 8 C', 0.2), A('C
   console.log('== dark');
   { const { p, ctx } = await open('dark', 1440);
     const c = await probe(p);
-    pass(c.bg === c.brand, 'in dark the header is the full lime bar');
-    pass(c.fg === c.brandFg, 'its text is the brand foreground (dark on lime)');
+    pass(c.line === c.brand && c.lineW === '2px', 'in dark the same lime line');
+    pass(c.fg === c.muted, 'and the same quiet words');
     await p.locator('table').first().scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
     await p.screenshot({ path: 'tablehead-dark.png' });
     pass(p._errors.length === 0, 'no page errors'); await ctx.close(); }
 
   console.log('== phone 390');
   { const { p, ctx } = await open('light', 390);
-    const c = await probe(p);
-    pass(c.bg !== c.card, 'the tint holds at phone width');
+    pass(await p.locator('#alerts-table thead').evaluate(e => e.getBoundingClientRect().height <= 1), 'on a phone the rows stack, so the header is for screen readers only');
     pass(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'the page does not scroll sideways');
     await p.locator('table').first().scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
     await p.screenshot({ path: 'tablehead-phone.png' }); await ctx.close(); }
 
   console.log('== every data table carries the class');
   const root = path.join(__dirname, '..', '..', 'components', 'sentria');
-  for (const f of ['dashboard-view', 'report-view', 'logistics-cost-view', 'admin-view']) {
+  for (const f of ['report-view', 'logistics-cost-view', 'admin-view']) {
     const src = fs.readFileSync(path.join(root, f + '.tsx'), 'utf8');
     pass(/<thead className="table-head/.test(src), `${f} header uses table-head`);
   }

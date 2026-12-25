@@ -21,17 +21,17 @@ const al = (eq, d) => ({ id: eq, equipment: eq, sector: 'health', business_type:
     await signedIn(p); await p.goto(APP_URL, { waitUntil: 'networkidle' }); await p.waitForTimeout(1500);
     return { p, ctx };
   };
-  const card = p => p.locator('h3', { hasText: /alerts · \d+ days/ }).locator('xpath=ancestor::div[contains(@class,"rounded-3xl")][1]');
+  const card = p => p.locator('[data-tour="trend"]');
 
   console.log('== alerts from this week');
   { const { p, ctx } = await run([0, 1, 3]);
-    pass(await p.locator('h3', { hasText: 'alerts · 7 days' }).count() === 1, 'stays on 7 days');
-    pass(!(await card(p).innerText()).includes('No alerts in this period'), 'and draws the line');
+    pass((await card(p).innerText()).includes('Last 7 days'), 'stays on 7 days');
+    pass(!(await card(p).innerText()).includes('No alerts in this period'), 'and draws the bars');
     await ctx.close(); }
 
   console.log('== alerts from 20 days ago');
   { const { p, ctx } = await run([20, 22]);
-    pass(await p.locator('h3', { hasText: 'alerts · 30 days' }).count() === 1, 'the title says 30 days');
+    pass(await card(p).locator('rect[data-bar]').count() === 30, 'thirty bars, one a day');
     const t = await card(p).innerText();
     pass(t.includes('Last 30 days') && !t.includes('No alerts in this period'), 'the chart shows them: ' + t.replace(/\s+/g, ' ').slice(0, 60));
     const flat = async i => { const d = await p.locator('[data-sparkline] path').nth(i).getAttribute('d'); const n = d.match(/-?\d+(\.\d+)?/g).map(Number); return new Set(n.filter((_, k) => k % 2 === 1).map(v => v.toFixed(1))).size <= 1; };
@@ -42,7 +42,7 @@ const al = (eq, d) => ({ id: eq, equipment: eq, sector: 'health', business_type:
 
   console.log('== alerts from 60 days ago, and a phone');
   { const { p, ctx } = await run([60], 390);
-    pass(await p.locator('h3', { hasText: 'alerts · 90 days' }).count() === 1, 'widens to 90 days');
+    pass((await card(p).innerText()).includes('Last 90 days'), 'widens to 90 days');
     await ctx.close(); }
 
   await browser.close();
