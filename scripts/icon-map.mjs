@@ -48,6 +48,8 @@ export const ICONS = {
   EyeOff: "solar:eye-closed-linear",
   Factory: "tabler:building-factory-2",
   FileBarChart: "solar:file-chart-linear",
+  Copy: "tabler:copy",
+  Download: "tabler:download",
   FileDown: "solar:file-download-linear",
   FileUp: "solar:file-send-linear",
   FileWarning: "solar:file-corrupted-linear",

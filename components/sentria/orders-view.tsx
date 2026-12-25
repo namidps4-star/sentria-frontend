@@ -105,18 +105,16 @@ function OrderPage({ onNavigate, example = null }: Props & { example?: Example |
       "order-stale"
     )
   } else {
-    body = (
-      <>
-        <p className="mb-6 text-[15px] leading-6">
-          {tx(
-            "Comparez avec la commande de votre logiciel avant de l'envoyer. SentrIA n'envoie pas de commande.",
-            "Compare with the order in your software before you send it. SentrIA does not send orders."
-          )}{" "}
-          <span className="text-muted-foreground">{tx(`Liste du ${dayName(check.list_date ?? "", tx)}.`, `List from ${dayName(check.list_date ?? "", tx)}.`)}</span>
-        </p>
-        <OrderReadyList mark={example ? exampleMark : markOrdered} note={example ? exampleSave : saveFacts} madeUp={example ? examplePlaces(tx) : undefined} check={check} onChange={setCheck} onAddSite={() => onNavigate("wholesalers")} />
-      </>
+    const intro = (
+      <p className="mb-6 text-[15px] leading-6">
+        {tx(
+          "Comparez avec la commande de votre logiciel avant de l'envoyer. SentrIA n'envoie pas de commande.",
+          "Compare with the order in your software before you send it. SentrIA does not send orders."
+        )}{" "}
+        <span className="text-muted-foreground">{tx(`Liste du ${dayName(check.list_date ?? "", tx)}.`, `List from ${dayName(check.list_date ?? "", tx)}.`)}</span>
+      </p>
     )
+    return <OrderReadyList intro={intro} mark={example ? exampleMark : markOrdered} note={example ? exampleSave : saveFacts} madeUp={example ? examplePlaces(tx) : undefined} check={check} onChange={setCheck} onAddSite={() => onNavigate("wholesalers")} />
   }
 
   return (

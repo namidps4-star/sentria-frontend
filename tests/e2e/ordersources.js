@@ -1,38 +1,15 @@
-// F-SOURCE: one wholesaler at a time. What one does not have moves to the next, what was found is remembered and tagged.
+// F-SOURCE: the order list, cut by wholesaler. What one does not have moves to the next, what was found is remembered and tagged.
+// What comes after "Order" is in ordercarts.js.
 const { chromium } = require('playwright');
-const { LAUNCH, APP_URL } = require('./env');
-const { openPage, tab } = require('./open-page');
-const { signedIn } = require('./auth-mock');
+const { LAUNCH } = require('./env');
+const { tab } = require('./open-page');
+const { line, src, opener } = require('./order-setup');
 let fails = 0;
 const pass = (ok, l) => { fails += !ok; console.log(`   ${ok ? 'PASS' : 'FAIL'} ${l}`); };
-const TODAY = new Date().toISOString().slice(0, 10);
-const line = (product, left, need, sources = []) => ({ product, left, per_day: 2, lasts_days: left / 2, need, order: need - left, sources });
-const src = (wholesaler, has) => ({ wholesaler, has, on: '2026-12-01' });
-const LIST = () => [line('Amoxicillin 250 mg', 0, 14), line('Paracetamol 500 mg', 2, 14), line('Zinc 20 mg', 1, 14, [src('ubipharm', false), src('gapob', true)])];
-const W = (names) => JSON.stringify({ pharmacie: names.map((name, i) => ({ id: `w-${i}`, name, site: name === 'PromoPharma' ? null : `https://www.${name.toLowerCase()}.test/order` })) });
 
 (async () => {
   const b = await chromium.launch(LAUNCH);
-  const open = async ({ names = ['UbiPharm', 'GAPOB', 'PromoPharma'], order = LIST(), can_source = true, lang = 'en', vw = 1440, theme = 'light' } = {}) => {
-    const ctx = await b.newContext({ viewport: { width: vw, height: 900 }, locale: lang === 'fr' ? 'fr-FR' : 'en-US' });
-    const p = await ctx.newPage(); p._errors = []; p._facts = []; p._marks = []; p._status = 200; p.on('pageerror', (e) => p._errors.push(e.message));
-    const json = (r, body, code = 200) => r.fulfill({ status: code, contentType: 'application/json', body: JSON.stringify(body) });
-    const check = { list_date: TODAY, learned_days: 14, learn_days: 14, cover_days: 7, at_days: 3, can_mark: true, can_source, state: 'ready', order, order_count: order.length, on_way: [], enough: [], enough_count: 0, fix: [], fix_count: 0, learning_count: 0 };
-    await p.route(/onrender\.com\//, (r) => {
-      const url = new URL(r.request().url()).pathname;
-      if (url === '/orders/check') return json(r, check);
-      if (url === '/orders/sources') { p._facts.push(r.request().postDataJSON().items); return json(r, { saved: 1 }, p._status); }
-      if (url === '/orders/marks') { const body = r.request().postDataJSON(); p._marks.push(body); return json(r, { items: body.items.map((i) => ({ product: i.product, ordered: i.qty, ordered_on: TODAY })) }); }
-      return json(r, url === '/alerts' ? [] : { recommendations: [], assignments: [], contractors: [] });
-    });
-    await p.addInitScript((v) => { if (!sessionStorage.x) { sessionStorage.x = 1; localStorage.clear(); for (const [k, val] of Object.entries(v)) localStorage.setItem(k, val); } },
-      { sentria_onboarded: 'true', sentria_company_name: 'Atlantis', sentria_sector: 'health', sentria_sectors: '["health"]', sentria_business_type: 'pharmacie', sentria_language: lang, sentria_theme: theme, sentria_guide_done: '1', sentria_wholesalers: W(names) });
-    await signedIn(p, 'u-1', 'ama@pharma.test', { plan: 'pro' });
-    await p.goto(APP_URL); await p.waitForTimeout(1300);
-    if (vw < 1024) { await p.getByRole('button', { name: /menu/i }).first().click(); await p.waitForTimeout(400); }
-    await openPage(p, lang === 'fr' ? 'À commander' : 'What to order'); await p.waitForTimeout(600);
-    return { p, ctx };
-  };
+  const open = opener(b);
   const steps = async (p) => (await p.getByTestId('order-place').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim()).join(' | ');
   const rows = (p) => p.getByTestId('order-line').evaluateAll((e) => e.map((x) => x.querySelector('button').innerText.split('\n')[0]).join());
   const row = (p, name) => p.getByTestId('order-line').filter({ hasText: name });
@@ -43,7 +20,7 @@ const W = (names) => JSON.stringify({ pharmacie: names.map((name, i) => ({ id: `
   console.log('== one wholesaler at a time');
   { const { p, ctx } = await open();
     pass(await steps(p) === 'UbiPharm 2 | GAPOB 1 | PromoPharma 0' && await rows(p) === 'Amoxicillin 250 mg,Paracetamol 500 mg', `the first one gets what is not known elsewhere: ${await steps(p)}`);
-    pass(/Your order from UbiPharm/.test(await basket(p)) && /26 boxes/.test(await basket(p)) && await p.getByTestId('order-site').allInnerTexts().then((t) => t.join()) === 'UbiPharm', 'its own order, and its own site');
+    pass(/Your whole order/.test(await basket(p)) && /39 boxes/.test(await basket(p)) && /3 medicines, 2 wholesalers/.test(await basket(p)) && await p.getByTestId('order-split').innerText() === 'Order', 'the black box counts the whole order, with one button');
     pass(await p.getByTestId('order-tag').count() === 0, 'nothing is claimed about a product never ordered');
     await go(p, 1);
     pass(await rows(p) === 'Zinc 20 mg' && /Get it from GAPOB/.test(await p.getByTestId('order-tag').innerText()) && /Not found at UbiPharm/.test(await p.getByTestId('order-notat').innerText()), 'zinc was only at GAPOB: it is there at once, with the tag');
@@ -53,24 +30,18 @@ const W = (names) => JSON.stringify({ pharmacie: names.map((name, i) => ({ id: `
     console.log('== not found: the next one');
     await miss(p, 'Amoxicillin');
     pass(JSON.stringify(p._facts[0]) === '[{"product":"Amoxicillin 250 mg","wholesaler":"UbiPharm","has":false}]' && await steps(p) === 'UbiPharm 1 | GAPOB 2 | PromoPharma 0', 'one tap moves it to GAPOB, and SentrIA is told');
-    pass(/Amoxicillin 250 mg: order it from GAPOB/.test(await p.getByTestId('order-moved').innerText()) && /12 boxes/.test(await basket(p)), 'it says where, and the order follows');
+    pass(/Amoxicillin 250 mg: order it from GAPOB/.test(await p.getByTestId('order-moved').innerText()) && /39 boxes/.test(await basket(p)), 'it says where, and no box is lost');
     await p.screenshot({ path: 'ordersources-moved.png' });
     await p.getByTestId('order-moved').getByRole('button').click(); await p.waitForTimeout(300);
     pass(p._facts[1][0].has === null && await steps(p) === 'UbiPharm 2 | GAPOB 1 | PromoPharma 0' && await rows(p) === 'Amoxicillin 250 mg,Paracetamol 500 mg', 'Undo puts it back');
     await miss(p, 'Amoxicillin');
 
-    console.log('== ordered: remembered');
-    await p.getByTestId('order-done').click(); await p.waitForTimeout(400);
-    pass(p._marks[0].wholesaler === 'UbiPharm' && p._marks[0].items.length === 1 && await steps(p) === 'UbiPharm 0 | GAPOB 2 | PromoPharma 0' && await rows(p) === 'Amoxicillin 250 mg,Zinc 20 mg', 'UbiPharm is done: the page goes on to GAPOB');
-    await p.getByRole('button', { name: 'Undo Paracetamol 500 mg' }).click(); await p.waitForTimeout(400);
-    pass(!('wholesaler' in p._marks[1]) && await steps(p) === 'UbiPharm 1 | GAPOB 2 | PromoPharma 0', 'taken back: it returns to UbiPharm');
-    await go(p, 0); pass(await p.getByTestId('order-tag').count() === 0, 'without a tag for an order that did not happen');
-
+    await go(p, 0);
     console.log('== nobody has it');
     await miss(p, 'Paracetamol'); await go(p, 1); await miss(p, 'Paracetamol'); await go(p, 2); await miss(p, 'Paracetamol');
     pass(/none of your wholesalers had it/.test(await p.getByTestId('order-moved').innerText()) && / Not found 1$/.test(await steps(p)), 'after the last one it is under Not found');
     await go(p, 3);
-    pass(await rows(p) === 'Paracetamol 500 mg' && await p.getByTestId('order-basket').count() === 0 && /Not found at UbiPharm, GAPOB, PromoPharma/.test(await p.getByTestId('order-notat').innerText()), 'it says who was asked, and there is nothing to order');
+    pass(await rows(p) === 'Paracetamol 500 mg' && /27 boxes/.test(await basket(p)) && /Not found at UbiPharm, GAPOB, PromoPharma/.test(await p.getByTestId('order-notat').innerText()), 'it says who was asked, and it is out of the order');
     await p.screenshot({ path: 'ordersources-nowhere.png' });
     await row(p, 'Paracetamol').getByTestId('order-missing').click(); await p.waitForTimeout(300);
     pass(p._facts.at(-1).length === 3 && p._facts.at(-1).every((f) => f.has === null) && (await steps(p)).startsWith('UbiPharm 1'), 'Look again starts from the first');
@@ -82,9 +53,6 @@ const W = (names) => JSON.stringify({ pharmacie: names.map((name, i) => ({ id: `
   { const { p, ctx } = await open({ order: [line('Zinc 20 mg', 1, 14, [src('gapob', true)])] });
     await miss(p, 'Zinc'); await p.getByTestId('order-moved').getByRole('button').click(); await p.waitForTimeout(300);
     pass(p._facts[1][0].has === true && await p.getByTestId('order-tag').count() === 1, 'Undo on a known place keeps what was known'); await ctx.close(); }
-  { const { p, ctx } = await open({ order: [line('Zinc 20 mg', 1, 14)], names: ['UbiPharm', 'PromoPharma'] });
-    await miss(p, 'Zinc');
-    pass(/PromoPharma/.test(await basket(p)) && await p.getByTestId('order-site').count() === 0 && /Add your wholesaler's website/.test(await basket(p)), 'a wholesaler without a website still gets its order'); await ctx.close(); }
 
   console.log('== as before, when there is nothing to choose');
   for (const [name, set] of [['one wholesaler', { names: ['UbiPharm'] }], ['before migration 041', { can_source: false }]]) {
@@ -107,7 +75,7 @@ const W = (names) => JSON.stringify({ pharmacie: names.map((name, i) => ({ id: `
   for (const [name, set] of [['fr', { lang: 'fr' }], ['fr-dark', { lang: 'fr', theme: 'dark' }], ['390', { lang: 'fr', vw: 390 }], ['390-dark', { lang: 'fr', vw: 390, theme: 'dark' }]]) {
     const { p, ctx } = await open(set); await miss(p, 'Amoxicillin'); await p.screenshot({ path: `ordersources-${name}-moved.png` }); await go(p, 1);
     const t = await p.locator('main').innerText(); const wide = await p.evaluate(() => { const m = document.querySelector('main'); return m.scrollWidth - m.clientWidth; });
-    pass(/Commandez chez/.test(t) && /À prendre chez GAPOB/.test(t) && /Pas trouvé chez UbiPharm/.test(t) && /Votre commande chez GAPOB/.test(t) && !/\b(Order|Not found|Not at|Get it)\b/.test(t) && wide <= 0 && !p._errors.length, `${name}: in French, nothing sticks out (${wide})`);
+    pass(/Commandez chez/.test(t) && /À prendre chez GAPOB/.test(t) && /Pas trouvé chez UbiPharm/.test(t) && /Toute votre commande/.test(t) && !/\b(Order|Not found|Not at|Get it)\b/.test(t) && wide <= 0 && !p._errors.length, `${name}: in French, nothing sticks out (${wide})`);
     await p.screenshot({ path: `ordersources-${name}.png` }); await ctx.close(); }
   await b.close();
   console.log(fails ? `\n${fails} FAILED` : '\nAll good');

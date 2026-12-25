@@ -10,7 +10,8 @@ import type { Source } from "@/lib/order-sources"
 export type Why = { way: "up" | "down" | "same" | null; this_week: number | null; last_week: number | null; out_days: number }
 export type OrderLine = { product: string; left: number; per_day: number; lasts_days: number; need: number; why?: Why; sources?: Source[] }
 export type ToOrder = OrderLine & { order: number }
-export type OnWay = OrderLine & { ordered: number; ordered_on: string }
+/** `wholesaler`: who it was ordered from (`placeKey` of the name), when it was said. */
+export type OnWay = OrderLine & { ordered: number; ordered_on: string; wholesaler?: string | null }
 
 type Common = { list_date: string | null; learned_days: number; learn_days: number; cover_days: number; at_days: number; can_mark: boolean; /** False or absent: the API cannot remember which wholesaler had what (migration 041). */ can_source?: boolean }
 export type OrderReady = Common & {
@@ -72,13 +73,13 @@ export function basketCsv(basket: Basket, tx: Tx): string {
 }
 
 /** After "I ordered it" (or its undo), without reading the whole check again. */
-export function moveLine(check: OrderReady, line: OrderLine, mark: Pick<Marked, "ordered" | "ordered_on"> | null): OrderReady {
+export function moveLine(check: OrderReady, line: OrderLine, mark: Pick<OnWay, "ordered" | "ordered_on" | "wholesaler"> | null): OrderReady {
   const base: OrderLine = { product: line.product, left: line.left, per_day: line.per_day, lasts_days: line.lasts_days, need: line.need, why: line.why, sources: line.sources }
   const order = check.order.filter((l) => l.product !== line.product)
   const on_way = check.on_way.filter((l) => l.product !== line.product)
   const was = check.order.length - order.length
 
-  if (mark) return { ...check, order, order_count: check.order_count - was, on_way: [...on_way, { ...base, ordered: mark.ordered, ordered_on: mark.ordered_on }] }
+  if (mark) return { ...check, order, order_count: check.order_count - was, on_way: [...on_way, { ...base, ordered: mark.ordered, ordered_on: mark.ordered_on, wholesaler: mark.wholesaler }] }
   return {
     ...check,
     on_way,
