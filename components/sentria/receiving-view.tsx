@@ -26,6 +26,7 @@ import {
 import { useCanSeeAmounts } from "@/lib/use-plan"
 import { cn } from "@/lib/utils"
 import { ScanDesk } from "./scan-desk"
+import { ScannedList } from "./scanned-list"
 import { StatusTag, type TagTone } from "./status-tag"
 
 /* The goods-receiving check (PH-RECEIVE). The pharmacy sends the file from its
@@ -814,6 +815,8 @@ export function ReceivingView() {
           </button>
         </div>
       )}
+
+      {saved.name.startsWith("scan-") && <ScannedList list={list} ticks={ticks} />}
 
       {list.flagged === 0 ? (
         <div data-testid="receiving-clean" className="rounded-3xl border border-border bg-card p-8 text-center">
