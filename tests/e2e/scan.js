@@ -183,6 +183,7 @@ function standIn() {
 
   console.log('== the end');
   await onList(p, () => p.getByTestId('scan-finish').click({ timeout: 800 })); await p.getByTestId('scan-done').waitFor({ timeout: 8000 });
+  pass(await p.getByTestId('scan-done-line').count() >= 1 && /Doliprane/.test(await p.getByTestId('scan-done-list').innerText()), 'the phone still lists what was scanned after the delivery is done');
   await p.screenshot({ path: 'scan-phone-done.png' });
   await c.getByTestId('receiving').waitFor({ timeout: 10000 });
   pass((real ? /0 of 0 checked/ : /0 of 1 checked/).test(await c.getByTestId('receiving-progress').innerText()), 'the check starts by itself on the computer, with the rows to look at');
