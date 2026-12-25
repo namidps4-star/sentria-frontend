@@ -32,7 +32,7 @@ import { ReportView } from "./report-view"
 import { ContractorsView } from "./contractors-view"
 import { OrdersView } from "./orders-view"
 import { ViewTabs } from "./view-tabs"
-import { WholesalerLinksView } from "./wholesaler-links-view"
+import { WholesalersPage } from "./buyback-example-view"
 import { InventoryView } from "./inventory-view"
 import { ReceivingView } from "./receiving-view"
 import { TrackingView } from "./tracking-view"
@@ -488,7 +488,7 @@ export function AppShell({
               <ContractorsView onNavigate={setView} />
             )}
             {view === "orders" && <OrdersView onNavigate={setView} />}
-            {view === "wholesalers" && <WholesalerLinksView />}
+            {view === "wholesalers" && <WholesalersPage />}
             {view === "receiving" && <ReceivingView />}
             {view === "inventory" && <InventoryView onNavigate={setView} />}
             {view === "admin" && isAdmin && <AdminView />}

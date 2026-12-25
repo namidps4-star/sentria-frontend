@@ -500,6 +500,12 @@ Rule: keep the `@supports not (corner-shape: squircle)` fallback in app/globals.
 **Rule:** Never compute the quantity in the app. `can_mark: false` hides "I ordered it" (the backend's migration 039 is not run). SentrIA sends no order, and the page says so. `tests/e2e/orders.js` guards it.
 **Example:** on a test link (`isTestLink`, by the address) or localhost, `example-bar.tsx` offers made-up answers from `lib/order-example.ts`. It is never on by itself, never on the app's own address, and sends nothing.
 
+## "Buy back and resell" is an example, not a feature (F-BUYBACK)
+**Problem:** The Wholesalers tab can show a wholesaler buying slow boxes from one pharmacy and selling them to another, with money and a yes from each. It looks finished.
+**Reality:** `lib/buyback-example.ts` holds made-up pharmacies. It shows only on a test link (`isTestLink`) or localhost, after a tap, and sends nothing. No pharmacy can share its stock with a wholesaler yet, and an account sees its own company only. Nobody has confirmed that the law of the first country (Benin) allows a returned medicine to be sold again.
+**Risk:** Showing it on the app's own address, or telling a customer it works.
+**Rule:** Before it goes live: the law, a yes of each pharmacy to share, a box check by the wholesaler, and dates known for every box (Meditect gives the nearest date only). The percentages (70, 90, 10) are examples. `tests/unit/buyback-example.test.ts` and `tests/e2e/buyback.js` guard it.
+
 ## A radio reader is a keyboard to the page (PH-RFID)
 **Problem:** A label reader looks like it needs a driver, a browser API or its maker's kit.
 **Reality:** The stock count (`components/sentria/inventory-view.tsx`, `tag-*.tsx`, `lib/tag-reader.ts`, `lib/rfid.ts`) listens to keys: the reader types the 24 or 32 hex characters of a label, then Enter. The reader types as if the keyboard were American, so on a French one "1" arrives as "&": `TagKeys` keeps what was written and which key was hit, and takes the one that is a number. `TagReaderBox` swallows the reader's Enter, which would press the button touched last, but leaves a field a person types in alone. So no text field sits on a page while it listens: the shelf name pauses the reader. A phone that hands over text with no key is heard through a hidden field; a reader with no keyboard mode gives a file. Labels read are kept in `localStorage` (`sentria_rfid_<count>`) before they are sent.
