@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SentrIA Commande",
   "version": "0.1.0",
-  "description": "Met la commande SentrIA dans le panier du grossiste. Vous vérifiez, vous envoyez.",
+  "description": "Charge la commande SentrIA sur le site du grossiste. Vous vérifiez, vous envoyez.",
   "icons": { "32": "icon-32.png", "128": "icon-128.png" },
   "permissions": ["storage"],
   "content_scripts": [

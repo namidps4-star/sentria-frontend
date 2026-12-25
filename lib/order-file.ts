@@ -1,8 +1,8 @@
 import type { Basket } from "@/lib/order-check"
 
-/* The order file a wholesaler's website takes (F-SITEFILE). The site fills its cart from it, so nobody types the order
- * again. A product goes in by its short code (CIP, 7 digits) only: a name alone could bring the wrong medicine, so a product
- * without a code is named on the screen instead. SentrIA sends no order: the person checks the cart and sends it. */
+/* The order file a wholesaler's website takes (F-SITEFILE). The site lists it, with what it has and has not, and
+ * one button there puts it in the cart, so nobody types the order again. A product goes in by its short code (CIP, 7 digits) only: a name alone could bring the wrong medicine, so a product
+ * without a code is named on the screen instead. SentrIA sends no order: the person does. */
 
 /** The sites whose file is known, by address. U.B.PHAR: read on its own page and its example file, 2026-12-25. */
 const SITES: Record<string, { page: string }> = { "ubphar.com": { page: "https://www.ubphar.com/recherche/" } }

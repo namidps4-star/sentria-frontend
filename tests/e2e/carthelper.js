@@ -30,7 +30,7 @@ async function site(ctx, { signed = true, inCart = 0, form = FORM } = {}) {
     if (at.endsWith('.js') || at.endsWith('.download')) { const file = process.env.SITE_JS && path.join(process.env.SITE_JS, path.basename(at).replace('.download', '')); return file && fs.existsSync(file) ? r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(file) }) : r.fulfill({ status: 404, body: '' }); }
     if (!s.signed) return html(page('<h1>Connexion</h1>'));
     if (at === '/recherche/') return process.env.SITE_HTML ? r.fulfill({ contentType: 'text/html; charset=windows-1252', body: fs.readFileSync(process.env.SITE_HTML) }) : html(page(form));
-    return html(page(at === '/order_loaded/' ? '<h1>Votre panier</h1><button id="valider">Valider la commande</button>' : '<h1>Accueil</h1>'));
+    return html(page(at === '/order_loaded/' ? '<h1>Panier téléchargé</h1><form action="/confirm/"><button>Ajouter au panier</button></form>' : '<h1>Accueil</h1>'));
   });
   return s;
 }
@@ -66,7 +66,7 @@ const order = async (t) => (await Promise.all([t.ctx.waitForEvent('page'), t.car
       pass(/^sentria-ubphar-\d{4}-\d\d-\d\d\.csv$/.test(file.suggestedFilename()) && JSON.stringify(rows(text)) === JSON.stringify(WANT) && text.includes(0xe9) && !text.includes(0xc3), 'Order saves the file the site takes: code, name, boxes, in its own alphabet');
       pass(tab.url() === 'https://www.ubphar.com/recherche/' && s.got.length === 0, 'and opens the page of the site that takes it');
       const says = await cart.getByTestId('site-file').innerText();
-      pass(/Télécharger une commande/.test(says) && says.includes(file.suggestedFilename()) && /Check the cart/.test(says), 'the cart says the three steps');
+      pass(/Télécharger une commande/.test(says) && says.includes(file.suggestedFilename()) && /red cross/.test(says) && /Ajouter au panier/.test(says), 'the cart says the steps, up to the button that fills the cart');
       pass(/Sels de réhydratation/.test(await cart.getByTestId('site-file-missing').innerText()) && !text.toString('latin1').includes('Sels'), 'a product without a code is named, and is not in the file');
       const [again] = await Promise.all([p.waitForEvent('download'), cart.getByTestId('cart-download').click()]);
       pass(again.suggestedFilename() === file.suggestedFilename(), 'the download button gives the same file');
@@ -88,8 +88,8 @@ const order = async (t) => (await Promise.all([t.ctx.waitForEvent('page'), t.car
       pass(t.s.got.length === 1 && JSON.stringify(rows(t.s.got[0])) === JSON.stringify(WANT), 'with the helper: the site gets the file by itself, once ' + JSON.stringify(t.s.got[0] && rows(t.s.got[0])));
       const says = await note(tab).innerText();
       pass(/2 products given to the site/.test(says) && /send the order yourself/.test(says) && /Sels de réhydratation/.test(says), 'it says what went in and what did not');
-      pass(t.s.sent === 0 && t.s.seen.at(-1) === '/order_loaded/', 'it stops at the cart: nothing is confirmed');
-      pass(/SentrIA fills the cart/.test(await t.cart.getByTestId('site-file').innerText()), 'and SentrIA says the cart fills itself, without steps');
+      pass(t.s.sent === 0 && t.s.seen.at(-1) === '/order_loaded/', 'it stops at the list: the person presses the button');
+      pass(/SentrIA loads the list/.test(await t.cart.getByTestId('site-file').innerText()), 'and SentrIA says the list loads itself, without steps');
       await tab.screenshot({ path: 'carthelper-cart.png' });
       await tab.goto('https://www.ubphar.com/recherche/'); await tab.waitForTimeout(2500);
       pass(t.s.got.length === 1, 'the page opened again does not order twice'); await t.close(); },
@@ -110,7 +110,7 @@ const order = async (t) => (await Promise.all([t.ctx.waitForEvent('page'), t.car
     async () => { // the site changed, and a page that hands over something else
       if (process.env.SITE_HTML) return;
       const t = await withHelper({ form: '<h1>New look</h1>' }); const tab = await order(t);
-      await note(tab).filter({ hasText: 'could not be filled' }).waitFor({ timeout: 15000 });
+      await note(tab).filter({ hasText: 'could not be loaded' }).waitFor({ timeout: 15000 });
       pass(t.s.got.length === 0, 'the form is gone: it says so');
       for (const text of [`${HEAD}\r\n;8054024;A;5\r\n;;No code;5\r\n`, `${HEAD}\r\n;8054024;A;0\r\n`, `${HEAD}\r\n`, 'x'])
         await t.p.evaluate((v) => window.postMessage({ type: 'sentria-cart', page: 'https://www.ubphar.com/recherche/', name: 'a.csv', text: v }, location.origin), text);
