@@ -2,10 +2,10 @@
 // steps are said; with it (chrome-helper/) the file goes through the site's own form. The site here is a stand-in for
 // www.ubphar.com: nothing reaches the real one. SITE_HTML and SITE_JS point at a saved page and its scripts, to try those.
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { chromium } = require('playwright');
-const { LAUNCH, APP_URL } = require('./env');
+const { LAUNCH } = require('./env');
+const { helper } = require('./helper-setup');
 const { line, opener } = require('./order-setup');
 let fails = 0;
 const pass = (ok, l) => { fails += !ok; console.log(`   ${ok ? 'PASS' : 'FAIL'} ${l}`); };
@@ -35,19 +35,7 @@ async function site(ctx, { signed = true, inCart = 0, form = FORM } = {}) {
   return s;
 }
 
-/** SentrIA with the helper. Its list of addresses gets this machine's, for the test only. */
-async function withHelper(set) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'helper-'));
-  fs.cpSync(path.join(__dirname, '../../chrome-helper'), dir, { recursive: true });
-  const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json')));
-  manifest.content_scripts[0].matches.push(`${new URL(APP_URL).protocol}//${new URL(APP_URL).hostname}/*`);
-  fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(manifest));
-  const ctx = await chromium.launchPersistentContext('', { ...LAUNCH, channel: 'chromium', headless: true, args: [...(LAUNCH.args ?? []), `--disable-extensions-except=${dir}`, `--load-extension=${dir}`], viewport: { width: 1440, height: 900 }, acceptDownloads: true });
-  const s = await site(ctx, set);
-  const { p } = await opener({ newContext: async () => ctx })({ names: [], order: ORDER(), sites: SITES, lang: set?.lang ?? 'en' });
-  await p.getByTestId('order-split').click(); await p.waitForTimeout(300);
-  return { ctx, s, p, cart: p.locator('[data-testid=order-cart][aria-label="U.B.PHAR"]'), close: async () => { await ctx.close(); fs.rmSync(dir, { recursive: true, force: true }); } };
-}
+const withHelper = (set) => helper({ order: ORDER(), sites: SITES, lang: set?.lang ?? 'en', cart: 'U.B.PHAR', site: (ctx) => site(ctx, set) });
 const note = (page) => page.locator('#sentria-note section');
 const rows = (buffer) => { const t = buffer.toString('latin1'); return t.slice(t.indexOf('Code Article')).split('\r\n').slice(0, 3); };
 const WANT = [HEAD, ';8054024;Amoxicilline 500 mg gélules;14', ';3595583;Paracétamol 500 mg;15'];
@@ -113,7 +101,7 @@ const order = async (t) => (await Promise.all([t.ctx.waitForEvent('page'), t.car
       await note(tab).filter({ hasText: 'could not be loaded' }).waitFor({ timeout: 15000 });
       pass(t.s.got.length === 0, 'the form is gone: it says so');
       for (const text of [`${HEAD}\r\n;8054024;A;5\r\n;;No code;5\r\n`, `${HEAD}\r\n;8054024;A;0\r\n`, `${HEAD}\r\n`, 'x'])
-        await t.p.evaluate((v) => window.postMessage({ type: 'sentria-cart', page: 'https://www.ubphar.com/recherche/', name: 'a.csv', text: v }, location.origin), text);
+        await t.p.evaluate((v) => window.postMessage({ type: 'sentria-cart', page: 'https://www.ubphar.com/recherche/', name: 'sentria-ubphar-1.csv', letters: 'latin1', count: Math.max(v.trim().split('\r\n').length - 1, 1), missing: [], text: v }, location.origin), text);
       await t.p.waitForTimeout(300); await tab.reload(); await tab.waitForTimeout(2200);
       pass(await note(tab).count() === 0, 'a line without a code, no boxes or an empty file is refused'); await t.close(); },
   ];

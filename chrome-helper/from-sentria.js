@@ -2,22 +2,35 @@
 // Only the order file and the names without a code are kept: no login, no price, nothing about the person.
 document.documentElement.dataset.sentriaCart = "1"
 
+const UBPHAR = "https://www.ubphar.com/recherche/"
 const HEAD = "Code Article;Code CIP;Nom;Quantité"
 const ROW = /^;\d{7};[^;"\r\n\u0100-\uffff]{0,120};[1-9]\d{0,4}$/
 
-/** The file must be exactly what SentrIA writes: a 7-digit code, a name, a whole number of boxes. */
-function readOrder(data) {
-  if (data?.type !== "sentria-cart" || data.page !== "https://www.ubphar.com/recherche/") return null
-  if (typeof data.text !== "string" || typeof data.name !== "string" || !/^[a-z0-9-]{1,60}\.csv$/.test(data.name)) return null
-  const lines = data.text.split("\r\n")
+/** For U.B.PHAR the file must be exactly what SentrIA writes: a 7-digit code, a name, a whole number of boxes. */
+function goodForUbphar(text, count) {
+  const lines = text.split("\r\n")
   const rows = lines.slice(1, -1)
-  if (lines[0] !== HEAD || lines.at(-1) !== "" || rows.length < 1 || rows.length > 200 || !rows.every((row) => ROW.test(row))) return null
-  const missing = Array.isArray(data.missing) ? data.missing.filter((name) => typeof name === "string").slice(0, 200).map((name) => name.slice(0, 200)) : []
-  return { name: data.name, text: data.text, count: rows.length, missing, lang: data.lang === "en" ? "en" : "fr", at: Date.now() }
+  return lines[0] === HEAD && lines.at(-1) === "" && rows.length === count && rows.every((row) => ROW.test(row))
 }
 
-window.addEventListener("message", (event) => {
+function readOrder(data) {
+  if (data?.type !== "sentria-cart" || typeof data.page !== "string" || typeof data.text !== "string" || typeof data.name !== "string") return null
+  const page = URL.canParse(data.page) ? new URL(data.page) : null
+  if (!page || page.protocol !== "https:" || !/^[a-z0-9.-]+\.[a-z0-9-]+$/.test(page.hostname) || /^[\d.]+$/.test(page.hostname)) return null
+  if (!/^sentria-[a-z0-9-]{1,60}\.(csv|txt)$/.test(data.name) || !["ascii", "latin1", "utf8", "utf8-bom"].includes(data.letters)) return null
+  const lines = data.text.split(/\r?\n/).filter(Boolean).length
+  if (!Number.isInteger(data.count) || data.count < 1 || data.count > 200 || lines < data.count || lines > data.count + 1 || data.text.length > 100_000) return null
+  const site = page.hostname.replace(/^www\./, "")
+  if (site === "ubphar.com" && (page.href !== UBPHAR || !goodForUbphar(data.text, data.count))) return null
+  const missing = Array.isArray(data.missing) ? data.missing.filter((name) => typeof name === "string").slice(0, 200).map((name) => name.slice(0, 200)) : []
+  return { site, page: page.href, name: data.name, text: data.text, letters: data.letters, count: data.count, missing, lang: data.lang === "en" ? "en" : "fr", at: Date.now() }
+}
+
+window.addEventListener("message", async (event) => {
   if (event.source !== window || event.origin !== window.location.origin) return
   const order = readOrder(event.data)
-  if (order) chrome.storage.local.set({ order, sent: null })
+  if (!order) return
+  await chrome.storage.local.set({ [`order:${order.site}`]: order, [`sent:${order.site}`]: null })
+  // The first time at a wholesaler, this opens the page that asks if its site may be reached.
+  await chrome.runtime.sendMessage({ type: "order", site: order.site })
 })

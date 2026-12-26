@@ -19,7 +19,7 @@ export type Target = { name: string; site: string | null; file?: OrderFormat | n
 export type SiteFile = {
   /** Where the file goes, or null for a wholesaler without a website. */
   page: string | null
-  /** The site and its buttons are known: the steps name them, and the Chrome helper can do them. */
+  /** The site and its buttons are known: the steps name them, and the Chrome helper presses the first of them. */
   known: boolean
   name: string
   text: string
@@ -64,9 +64,9 @@ export function siteFile(to: Target, basket: Basket, codes: Codes, today = new D
 /** The Chrome helper (chrome-helper/) marks the page it can hear. */
 export const helperIsThere = () => document.documentElement.dataset.sentriaCart === "1"
 
-/** Hands the file to the helper, which loads it on the site. */
+/** Hands the file to the helper, which puts it on the site: U.B.PHAR, or any other the person allowed there. */
 export const giveToHelper = (file: SiteFile, lang: "fr" | "en") =>
-  window.postMessage({ type: "sentria-cart", page: file.page, name: file.name, text: file.text, missing: file.missing, lang }, window.location.origin)
+  window.postMessage({ type: "sentria-cart", page: file.page, name: file.name, text: file.text, letters: file.letters, count: file.count, missing: file.missing, lang }, window.location.origin)
 
 export function saveFile(file: SiteFile) {
   const url = URL.createObjectURL(new Blob([orderBytes(file.text, file.letters)], { type: "text/csv" }))
