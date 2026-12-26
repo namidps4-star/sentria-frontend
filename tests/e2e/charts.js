@@ -47,7 +47,7 @@ const expectedAt = (si, d) => perDay(si, d);
 
 console.log('== data layer: lib/chart-series.ts');
 {
-  const C = load('lib/chart-series.ts');
+  const C = load('lib/chart-series.ts'), D = load('lib/alert-days.ts');
   pass(eq(C.SERIES_ORDER, SECTORS), 'the sector order is fixed: ' + C.SERIES_ORDER.join(', '));
   pass(C.seriesKeyOf({ sector: 'health' }) === 'health' && C.seriesKeyOf({ sector: 'mystery' }) === 'other' && C.seriesKeyOf({ sector: null }) === 'other' && C.seriesKeyOf({}) === 'other', 'a sector keeps its key; an unknown or missing one goes to "other"');
   pass(SECTORS.every((s, i) => C.seriesColor(s) === `var(--series-${i + 1})`) && C.seriesColor('other') === 'var(--series-other)', 'each sector has its own theme token (position in the order), "other" the neutral');
@@ -58,9 +58,9 @@ console.log('== data layer: lib/chart-series.ts');
   pass(days.length === 30 && days[29].getDate() === 30 && days[0].getDate() === 1 && days[0].getMonth() === 2, '30 days end today (30 Mar) and start on 1 Mar');
   pass(days.every((d, i) => i === 0 || (d.getDate() - days[i - 1].getDate() === 1 || d.getDate() === 1)) && days.every(d => d.getHours() === 0), 'one calendar day at a time, all at local midnight, across the daylight-saving change');
   const dst = [new Date(2026, 2, 28, 23, 59), new Date(2026, 2, 29, 0, 0), new Date(2026, 2, 29, 23, 30), new Date(2026, 2, 30, 0, 5)].map((d, i) => ({ date: d.toISOString(), sector: 'health', equipment: 'Asset ' + i }));
-  const b = C.bucketAlerts(dst, { keys: ['health'], days: 3, metric: 'count', now });
+  const b = D.bucketDays(D.dayRowsOf(dst), { keys: ['health'], days: 3, metric: 'count', now });
   pass(eq(b.series[0].values, [1, 2, 1]), `alerts either side of midnight land on the right day, on the 23-hour day too (${b.series[0].values})`);
-  const edge = C.bucketAlerts([{ date: at(0).toISOString(), sector: 'health' }, { date: at(7).toISOString(), sector: 'health' }, { date: at(-1).toISOString(), sector: 'health' }, { date: 'not a date', sector: 'health' }, { date: at(1).toISOString(), sector: 'industry' }], { keys: ['health'], days: 7, metric: 'count' });
+  const edge = D.bucketDays(D.dayRowsOf([{ date: at(0).toISOString(), sector: 'health' }, { date: at(7).toISOString(), sector: 'health' }, { date: at(-1).toISOString(), sector: 'health' }, { date: 'not a date', sector: 'health' }, { date: at(1).toISOString(), sector: 'industry' }]), { keys: ['health'], days: 7, metric: 'count' });
   pass(eq(edge.series[0].values, [0, 0, 0, 0, 0, 0, 1]) && edge.series[0].total === 1, 'older than the window, in the future, unreadable, or another sector: not counted');
 
   const money = [
@@ -69,18 +69,18 @@ console.log('== data layer: lib/chart-series.ts');
     { date: at(0).toISOString(), sector: 'health', equipment: 'Asset 3', params: [['value', 7]] }, // a bare value is a rate, never money
     { date: at(0).toISOString(), sector: 'health', equipment: 'Asset 4' },
   ];
-  const v = C.bucketAlerts(money, { keys: ['health'], days: 7, metric: 'value' });
+  const v = D.bucketDays(D.dayRowsOf(money), { keys: ['health'], days: 7, metric: 'value' });
   pass(v.series[0].values[6] === 150.5 && v.series[0].approx === true, 'value at risk sums only alerts with a currency, and flags estimates');
-  pass(C.bucketAlerts(money, { keys: ['health'], days: 7, metric: 'count' }).series[0].values[6] === 4, 'the count metric counts every alert');
+  pass(D.bucketDays(D.dayRowsOf(money), { keys: ['health'], days: 7, metric: 'count' }).series[0].values[6] === 4, 'the count metric counts every alert');
   const replaced = [
     { date: at(0).toISOString(), sector: 'health', equipment: 'Asset 1', alert_key: 'k', params: [['value', 50.5], ['currency', '€'], ['basis', 'sales']] },
     { date: new Date(at(0).getTime() + 60e3).toISOString(), sector: 'health', equipment: 'Asset 1', alert_key: 'k', params: [['value', 100], ['currency', '€']] },
   ];
-  const rep = C.bucketAlerts(replaced, { keys: ['health'], days: 7, metric: 'value' }).series[0];
+  const rep = D.bucketDays(D.dayRowsOf(replaced), { keys: ['health'], days: 7, metric: 'value' }).series[0];
   pass(rep.values[6] === 100 && rep.approx === false, 'a newer exact row replaces an older estimate: 100, and the chart is not flagged as an estimate');
-  pass(C.valueMetric(money).available === true && C.valueMetric(money).symbol === '€', 'one currency: the value metric is available');
-  pass(C.valueMetric([...money, { date: '', sector: 'x', params: [['value', 1], ['currency', '$']] }]).reason === 'mixed', 'two currencies: not on one axis');
-  pass(C.valueMetric([{ date: '', params: [['value', 5]] }]).reason === 'none', 'no money anywhere: unavailable');
+  pass(D.valueMetric(D.dayRowsOf(money)).available === true && D.valueMetric(D.dayRowsOf(money)).symbol === '€', 'one currency: the value metric is available');
+  pass(D.valueMetric(D.dayRowsOf([...money, { date: at(0).toISOString(), sector: 'x', params: [['value', 1], ['currency', '$']] }])).reason === 'mixed', 'two currencies: not on one axis');
+  pass(D.valueMetric(D.dayRowsOf([{ date: at(0).toISOString(), params: [['value', 5]] }])).reason === 'none', 'no money anywhere: unavailable');
 
   const s0 = C.niceScale(0), s3 = C.niceScale(3, { integer: true }), s7 = C.niceScale(7, { integer: true }), s10 = C.niceScale(10, { integer: true }), sm = C.niceScale(12400);
   pass(eq(s0, { max: 1, ticks: [0, 1] }), 'an empty axis still has a scale');

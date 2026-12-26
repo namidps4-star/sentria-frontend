@@ -503,7 +503,7 @@ export const METRICS: Record<string, MetricDef> = {
   },
 }
 
-export function metricFor(alert: LogisticsAlert): MetricDef | undefined {
+export function metricFor(alert: Pick<LogisticsAlert, "alert_key">): MetricDef | undefined {
   return alert.alert_key ? METRICS[alert.alert_key] : undefined
 }
 
@@ -1177,34 +1177,6 @@ export function deriveQueues(
   return lines.sort((a, b) => b.hours - a.hours)
 }
 
-/* ------------------------------------------------------------------ */
-/*  Trend: real daily counts                                         */
-/* ------------------------------------------------------------------ */
-
-/** Alert counts per day over the last `days` days, oldest first. */
-export function dailyCounts(
-  alerts: LogisticsAlert[],
-  days = 7,
-  match?: (alert: LogisticsAlert) => boolean
-): number[] {
-  const counts = new Array(days).fill(0)
-  const now = Date.now()
-
-  for (const alert of alerts) {
-    if (match && !match(alert)) continue
-
-    const then = new Date(alert.date).getTime()
-
-    if (!Number.isFinite(then)) continue
-
-    const dayIndex = days - 1 - Math.floor((now - then) / 864e5)
-
-    if (dayIndex >= 0 && dayIndex < days) counts[dayIndex] += 1
-  }
-
-  return counts
-}
-
 /** Grouped thousands in the reader's own convention. The name is
  *  historical: no currency is applied here, because the caller knows the
  *  operator's symbol and appends it. */
@@ -1279,7 +1251,7 @@ export const STATUS_WORDS: Record<StageStatus, Localized> = {
  *  score before any single metric crossed its own threshold
  *  (logistics.risk.elevated). Those are the rows where SentrIA spoke
  *  first, so they are the only honest basis for a lead-time claim. */
-export function isPredictive(alert: LogisticsAlert): boolean {
+export function isPredictive(alert: Pick<LogisticsAlert, "alert_key">): boolean {
   return alert.alert_key === "logistics.risk.elevated"
 }
 

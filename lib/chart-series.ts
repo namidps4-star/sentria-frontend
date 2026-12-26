@@ -4,8 +4,7 @@
    in app/globals.css (--series-N, --slice-N), validated by
    scripts/validate-palette.mjs. */
 
-import { alertKey } from "@/lib/alert-count"
-import { asRecord, valueAtRisk, type AlertParams } from "@/lib/value-at-risk"
+import { asRecord, type AlertParams } from "@/lib/value-at-risk"
 
 /** Each sector keeps its colour everywhere in the app: its place in this
  *  list is its `--series-N`. Append, never reorder or insert, or every
@@ -49,14 +48,12 @@ export function seriesColor(key: string): string {
 }
 
 /** The series present in these alerts, in the fixed order ("other" last). */
-export function availableSeries(alerts: ChartAlert[]): string[] {
+export function availableSeries(alerts: { sector?: string | null }[]): string[] {
   const seen = new Set(alerts.map(seriesKeyOf))
   return [...SERIES_ORDER, OTHER_KEY].filter((key) => seen.has(key))
 }
 
 /* ------------------------------- the days -------------------------------- */
-
-const MS_PER_DAY = 86_400_000
 
 const startOfDay = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate())
@@ -71,15 +68,7 @@ export function dayStarts(days: number, now: Date = new Date()): Date[] {
   })
 }
 
-/** Which of the `days` buckets a date falls in (0 = oldest), or -1. A
- *  rounded difference, so a daylight-saving day of 23 or 25 hours still
- *  lands on the right day. */
-function bucketOf(date: Date, first: Date, days: number): number {
-  const at = Math.round((startOfDay(date).getTime() - first.getTime()) / MS_PER_DAY)
-  return at >= 0 && at < days ? at : -1
-}
-
-/* ------------------------------ the series ------------------------------- */
+/* --------------- the series: filled in lib/alert-days.ts ---------------- */
 
 export type SeriesData = {
   key: string
@@ -91,84 +80,9 @@ export type SeriesData = {
 
 export type Bucketed = { days: Date[]; series: SeriesData[] }
 
-/** One series per requested key, one value per day. "count" is alerts per
- *  day; "value" is the value at risk per day, which means nothing across
- *  currencies: see `valueMetric`. */
-export function bucketAlerts(
-  alerts: ChartAlert[],
-  opts: { keys: string[]; days: number; metric: ChartMetric; now?: Date }
-): Bucketed {
-  const days = dayStarts(opts.days, opts.now)
-  const wanted = new Set(opts.keys)
-  const rows = new Map<string, SeriesData>(
-    opts.keys.map((key) => [key, { key, values: Array(opts.days).fill(0), total: 0, approx: false }])
-  )
-
-  type Cell = Map<string, { time: number; value: number; estimate: boolean }>
-  const cells = new Map<string, Cell>()
-  const cellOf = (serKey: string, at: number) => {
-    const id = `${serKey}|${at}`
-    let c = cells.get(id)
-    if (!c) { c = new Map(); cells.set(id, c) }
-    return c
-  }
-
-  for (const alert of alerts) {
-    const serKey = seriesKeyOf(alert)
-    if (!wanted.has(serKey)) continue
-
-    const date = new Date(alert.date)
-    if (Number.isNaN(date.getTime())) continue
-
-    const at = bucketOf(date, days[0], opts.days)
-    if (at < 0) continue
-
-    const aKey = alertKey({ equipment: alert.equipment ?? "", alert_key: alert.alert_key })
-    const time = date.getTime()
-
-    if (opts.metric === "value") {
-      const risk = valueAtRisk(alert.params)
-      if (!risk) continue
-      const cell = cellOf(serKey, at)
-      const held = cell.get(aKey)
-      if (!held || time > held.time) cell.set(aKey, { time, value: risk.value, estimate: risk.estimate })
-    } else {
-      cellOf(serKey, at).set(aKey, { time, value: 1, estimate: false })
-    }
-  }
-
-  for (const [id, cell] of cells) {
-    const [serKey, atStr] = id.split("|")
-    const at = Number(atStr)
-    const row = rows.get(serKey)!
-    let amount = 0
-    for (const entry of cell.values()) {
-      amount += entry.value
-      if (entry.estimate) row.approx = true
-    }
-    row.values[at] += amount
-    row.total += amount
-  }
-
-  return { days, series: opts.keys.map((key) => rows.get(key)!) }
-}
-
 export type ValueMetric =
   | { available: true; symbol: string }
   | { available: false; reason: "none" | "mixed" | "plan" }
-
-/** Whether the value-at-risk metric can be drawn on one axis: some alerts
- *  carry a money value, and they all name the same currency. */
-export function valueMetric(alerts: ChartAlert[]): ValueMetric {
-  const symbols = new Set<string>()
-  for (const alert of alerts) {
-    const risk = valueAtRisk(alert.params)
-    if (risk) symbols.add(risk.currency)
-  }
-  if (symbols.size === 0) return { available: false, reason: "none" }
-  if (symbols.size > 1) return { available: false, reason: "mixed" }
-  return { available: true, symbol: [...symbols][0] }
-}
 
 /* -------------------------------- the axis -------------------------------- */
 

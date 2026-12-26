@@ -46,18 +46,18 @@ import { ChartMenu } from "./chart-menu"
 import {
   OTHER_KEY,
   availableSeries,
-  bucketAlerts,
   foldSlices,
   gaugeReadings,
   seriesColor,
   sliceColor,
   stockRows,
-  valueMetric,
   type ValueMetric,
   type ChartMetric,
   type ChartRange,
   CHART_RANGES,
 } from "@/lib/chart-series"
+import { bucketDays, dayRowsOf, daySeries, valueMetric } from "@/lib/alert-days"
+import { useAlertDays } from "@/lib/use-alert-days"
 import { cn } from "@/lib/utils"
 import { usePresence } from "@/lib/use-presence"
 import { assessFreshness, DEPARTMENT_CHANGED_EVENT, isZeroFigure, useFreshness } from "@/lib/freshness"
@@ -154,7 +154,7 @@ import { SoftwareFix } from "./software-fix"
 import { wrongRecord } from "@/lib/software-link"
 import { supplierFromParams, type Supplier } from "@/lib/supplier"
 import { SectorTag } from "./sector-tag"
-import { alertKey, countAlerts, countAlertDays, latestAlerts, recurrenceDays } from "@/lib/alert-count"
+import { alertKey, countAlerts, latestAlerts, recurrenceDays } from "@/lib/alert-count"
 
 const SECTORS: { key: string; label: Localized }[] = [
   { key: "all", label: localized("Tous", "All") },
@@ -219,30 +219,6 @@ type IndustryPriority =
   | "hygiene-lead-time"
   | "maintenance-production-link"
   | "failure-signature"
-
-function dailySeries(
-  alerts: Alert[],
-  days = 7,
-  match?: (alert: Alert) => boolean
-): number[] {
-  const scoped = match ? alerts.filter(match) : alerts
-
-  return Array.from({ length: days }, (_, i) => {
-    const day = new Date()
-    day.setHours(0, 0, 0, 0)
-    day.setDate(day.getDate() - (days - 1 - i))
-
-    const onDay = scoped.filter((a) => {
-      const at = new Date(a.date)
-      return (
-        at.getFullYear() === day.getFullYear() &&
-        at.getMonth() === day.getMonth() &&
-        at.getDate() === day.getDate()
-      )
-    })
-    return countAlerts(onDay)
-  })
-}
 
 const BUSINESS_TYPE_LABELS: Record<string, Localized> = {
   "usine-production": localized("Usine de production", "Production plant"),
@@ -358,9 +334,10 @@ const SUBTYPE_CHART_TITLES: Record<string, Localized> = {
 }
 
 /* The Health tiles' tests (the same families the priorities panel counts). */
-const healthStockCritical = (x: Alert) => healthCategoryOf(x) === "stock" && x.severity === "CRITICAL"
-const healthStockLow = (x: Alert) => healthCategoryOf(x) === "stock" && x.severity === "WARNING"
-const healthColdChain = (x: Alert) => healthCategoryOf(x) === "cold"
+type Checked = Pick<Alert, "severity" | "alert_key">
+const healthStockCritical = (x: Checked) => healthCategoryOf(x) === "stock" && x.severity === "CRITICAL"
+const healthStockLow = (x: Checked) => healthCategoryOf(x) === "stock" && x.severity === "WARNING"
+const healthColdChain = (x: Checked) => healthCategoryOf(x) === "cold"
 
 const KEY_FAMILY_LABELS: Record<string, Localized> = {
   stock: localized("Stock", "Stock"),
@@ -463,7 +440,7 @@ const SECTOR_META: Record<
       value: string
       delta?: Localized
       up: boolean
-      match?: (alert: Alert) => boolean
+      match?: (alert: Checked) => boolean
     }[]
     chartTitle: Localized
   }
@@ -1172,6 +1149,9 @@ export function DashboardView({
      tiles and the charts are placeholders: an empty array reads as "0
      alerts", which is not the same as "not loaded yet". */
   const [alertsLoaded, setAlertsLoaded] = useState(false)
+  // Counts the uploads made here, so the past days are read again after one.
+  const [uploads, setUploads] = useState(0)
+  const pastDays = useAlertDays({ days: 90, search, version: uploads })
   // "Try again" on the not-measured notice: a new read, and the button busy.
   const [alertsRetry, setAlertsRetry] = useState(0)
   const [alertsRetrying, setAlertsRetrying] = useState(false)
@@ -1974,6 +1954,7 @@ export function DashboardView({
       }
 
       announceAlertsUpdated()
+      setUploads((n) => n + 1)
 
       // Awaited so the recommendations panel above has its final height
       // before the scroll correction below.
@@ -2382,14 +2363,17 @@ export function DashboardView({
   )
 
   // The trend chart: one line per sector, same colour everywhere.
-  const chartAvailable = availableSeries(scopedAlerts)
+  // The days come from the server: a new list ends yesterday's alerts, and `alerts` holds only those that stand (ALERT-DAYS).
+  const chartDays = (pastDays ?? dayRowsOf(scopedAlerts)).filter(matchesActivity)
+  const tileDays = chartDays.filter((r) => filterSector === "all" || r.sector === filterSector)
+  const chartAvailable = availableSeries(chartDays)
   const pillKey = filterSector === "all" ? null : filterSector
   const chartDefault = pillKey ? [pillKey] : chartAvailable
   const chartKeys = (
     chartPick && chartPick.pill === filterSector ? chartPick.keys : chartDefault
   ).filter((key) => chartAvailable.includes(key) || key === pillKey)
   const chartValue: ValueMetric = canSeeAmounts
-    ? valueMetric(scopedAlerts)
+    ? valueMetric(chartDays)
     : { available: false, reason: "plan" }
   const chartMetricNow: ChartMetric =
     chartMetric === "value" && chartValue.available ? "value" : "count"
@@ -2400,14 +2384,14 @@ export function DashboardView({
   const chartRange: ChartRange =
     chartRangePick ??
     CHART_RANGES.find((days) =>
-      bucketAlerts(scopedAlerts, { keys: chartKeys, days, metric: "count" }).series.some((row) => row.total > 0)
+      bucketDays(chartDays, { keys: chartKeys, days, metric: "count" }).series.some((row) => row.total > 0)
     ) ??
     7
   // The tile lines look back as far as the data goes, so old alerts are not a flat line.
   const sparkDays: number =
-    CHART_RANGES.find((days) => dailySeries(filteredAlerts, days).some((n) => n > 0)) ?? 7
+    CHART_RANGES.find((days) => daySeries(tileDays, days).some((n) => n > 0)) ?? 7
   const chartHeading = chartTitle.replace(/\b7 (jours|days)/, `${chartRange} $1`)
-  const chartBucketed = bucketAlerts(scopedAlerts, {
+  const chartBucketed = bucketDays(chartDays, {
     keys: chartKeys,
     days: chartRange,
     metric: chartMetricNow,
@@ -3025,7 +3009,7 @@ export function DashboardView({
                     </p>
 
                     <Sparkline
-                      data={dailySeries(filteredAlerts, sparkDays, k.match)}
+                      data={daySeries(tileDays, sparkDays, k.match)}
                       className={cn(
                         "mt-1 h-7 w-full",
                         k.up ? "text-accent" : "text-destructive"
@@ -3266,7 +3250,7 @@ export function DashboardView({
                     </p>
 
                     <Sparkline
-                      data={dailySeries(filteredAlerts, sparkDays, k.match)}
+                      data={daySeries(tileDays, sparkDays, k.match)}
                       className={cn(
                         "mt-1 h-7 w-full",
                         k.up ? "text-accent" : "text-destructive"
@@ -3334,6 +3318,7 @@ export function DashboardView({
         ) : logisticsPriority === "wait" ? (
           <LogisticsWaitingView
             alerts={logisticsViewAlerts}
+            past={chartDays}
             opsType={normalizedOpsType}
             selectedOpsTypesForMulti={opsTypesForChain}
           />
@@ -3346,6 +3331,7 @@ export function DashboardView({
         ) : logisticsPriority === "anticipate" ? (
           <LogisticsAnticipateView
             alerts={logisticsViewAlerts}
+            past={chartDays}
             opsType={normalizedOpsType}
             selectedOpsTypesForMulti={opsTypesForChain}
           />
@@ -3759,7 +3745,7 @@ export function DashboardView({
                 </p>
 
                 <Sparkline
-                  data={dailySeries(filteredAlerts, sparkDays, k.match)}
+                  data={daySeries(tileDays, sparkDays, k.match)}
                   className={cn(
                     "mt-auto h-9 w-full",
                     // Lime on the lime tile would vanish: that tile draws its good line in ink.
@@ -3811,7 +3797,7 @@ export function DashboardView({
             />
           </div>
 
-          {!alertsLoaded ? (
+          {!alertsLoaded || pastDays === undefined ? (
             <Skeleton data-chart-skeleton="" className="mt-6 min-h-[208px] flex-1" />
           ) : (
           <TrendChart

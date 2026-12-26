@@ -5,7 +5,7 @@
 import { countAlerts } from "./alert-count"
 import { localized, type Localized } from "./i18n"
 
-type Keyed = { equipment: string; alert_key?: string | null }
+type Keyed = { alert_key?: string | null }
 
 /** A failed hygiene check (the stop is here) and the forecast of one. */
 export const HYGIENE_KEYS = ["industry.hygiene.failed", "industry.hygiene.shutdown_risk"]
@@ -23,7 +23,7 @@ export type ActivityKpi = {
   match?: (alert: Keyed) => boolean
 }
 
-export function foodPlantKpis(a: Keyed[]): ActivityKpi[] {
+export function foodPlantKpis(a: (Keyed & { equipment: string })[]): ActivityKpi[] {
   const hygiene = countAlerts(a.filter(isHygiene))
   const temp = countAlerts(a.filter(isFoodTemp))
 

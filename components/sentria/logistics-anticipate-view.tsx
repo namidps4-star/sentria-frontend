@@ -15,7 +15,6 @@ import {
 } from "./logistics-ui"
 import {
   countOf,
-  dailyCounts,
   deriveAnticipation,
   deriveStages,
   formatHours,
@@ -25,6 +24,7 @@ import {
   type LogisticsAlert,
   type OpsType,
 } from "@/lib/logistics-signals"
+import { type DayRow, daySeries } from "@/lib/alert-days"
 import { useTx } from "@/lib/i18n"
 
 /* --------------------------------------------------------------------------
@@ -43,12 +43,15 @@ import { useTx } from "@/lib/i18n"
 
 type LogisticsAnticipateViewProps = {
   alerts?: LogisticsAlert[]
+  /** The alerts of each past day, ended ones too. */
+  past: DayRow[]
   opsType?: OpsType
   selectedOpsTypesForMulti?: Exclude<OpsType, "multi">[]
 }
 
 export function LogisticsAnticipateView({
   alerts = [],
+  past,
   opsType,
   selectedOpsTypesForMulti = [],
 }: LogisticsAnticipateViewProps) {
@@ -64,7 +67,7 @@ export function LogisticsAnticipateView({
     [alerts, opsType, tx, selectedOpsTypesForMulti]
   )
 
-  const trend = useMemo(() => dailyCounts(alerts, 7, isPredictive), [alerts])
+  const trend = useMemo(() => daySeries(past, 7, isPredictive), [past])
 
   const confirmed = lines.filter((line) => line.leadHours !== null)
   const watching = lines.filter((line) => line.leadHours === null)

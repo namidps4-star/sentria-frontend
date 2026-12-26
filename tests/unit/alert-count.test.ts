@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest"
 import {
   alertKey,
   countAlerts,
-  countAlertDays,
   latestAlerts,
   recurrenceDays,
 } from "@/lib/alert-count"
@@ -70,35 +69,6 @@ describe("latestAlerts", () => {
 
   it("returns empty for empty input", () => {
     expect(latestAlerts([])).toEqual([])
-  })
-})
-
-describe("countAlertDays", () => {
-  it("counts distinct keys per day, not rows", () => {
-    const now = new Date("2026-10-22T14:00:00")
-    const rows = [
-      row("A", "temp", "2026-10-22T08:00:00"),
-      row("A", "temp", "2026-10-22T09:00:00"),
-      row("B", "temp", "2026-10-22T10:00:00"),
-      row("A", "fuel", "2026-10-21T10:00:00"),
-    ]
-    const result = countAlertDays(rows, 3, now)
-    expect(result).toEqual([0, 1, 2])
-  })
-
-  it("same file twice on the same day: no change", () => {
-    const now = new Date("2026-10-22T14:00:00")
-    const batch = [
-      row("A", "temp", "2026-10-22T08:00:00"),
-      row("B", "temp", "2026-10-22T08:00:00"),
-    ]
-    const once = countAlertDays(batch, 1, now)
-    const twice = countAlertDays([...batch, ...batch], 1, now)
-    expect(once).toEqual(twice)
-  })
-
-  it("returns zeros for empty", () => {
-    expect(countAlertDays([], 7)).toEqual([0, 0, 0, 0, 0, 0, 0])
   })
 })
 

@@ -32,7 +32,7 @@ export function withActiveSite(input: string): string {
   try {
     const url = new URL(input)
 
-    if (/\/(alerts|recommendations|upload)$/.test(url.pathname) && !url.searchParams.has("site_id")) {
+    if (/\/(alerts|alerts\/days|recommendations|upload)$/.test(url.pathname) && !url.searchParams.has("site_id")) {
       url.searchParams.set("site_id", site)
 
       return url.toString()
@@ -52,7 +52,7 @@ function forActiveSite(input: string, init: RequestInit): [string, RequestInit] 
   try {
     const url = new URL(input)
 
-    if (/\/(alerts|recommendations|upload)$/.test(url.pathname)) {
+    if (/\/(alerts|alerts\/days|recommendations|upload)$/.test(url.pathname)) {
       return [withActiveSite(input), init]
     }
 

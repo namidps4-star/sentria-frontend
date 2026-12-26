@@ -1,6 +1,6 @@
-import { alertKey, countAlerts, latestAlerts } from "@/lib/alert-count"
+import { countAlerts, latestAlerts } from "@/lib/alert-count"
+import { type DayRow, dayRowsOf, daySeries, lastDays, weekTotal } from "@/lib/alert-days"
 import {
-  dailyCounts,
   metricFor,
   messageFinding,
   type LogisticsAlert,
@@ -42,6 +42,8 @@ export type ReportKpi = {
    *  window's, not day-over-day. A single bad day used to flip the
    *  badge on its own; this reads a real week of signal. */
   delta: number
+  /** Different alerts raised this week, those that are over too. */
+  week: number
   criticalCount: number
   warningCount: number
 }
@@ -84,7 +86,7 @@ export type BuiltReport = {
 }
 
 /** Which section of the report an alert belongs in, from its metric. */
-function categoryOf(alert: LogisticsAlert): ReportMonitoringKey {
+function categoryOf(alert: Pick<LogisticsAlert, "alert_key">): ReportMonitoringKey {
   const kind = metricFor(alert)?.kind
 
   switch (kind) {
@@ -129,41 +131,11 @@ function severityOf(alert: LogisticsAlert): ReportSeverity {
   return alert.severity === "CRITICAL" ? "critical" : "warning"
 }
 
-/** Day labels for the trend axis, in the company's zone. */
-function dayLabels(days: number, zone: string, tx: Tx): string[] {
-  const out: string[] = []
+/** Labels for the trend axis: the days `daySeries` counts, YYYY-MM-DD in the company's zone. */
+function dayLabels(days: string[], tx: Tx): string[] {
+  const format = new Intl.DateTimeFormat(tx("fr-FR", "en-GB"), { day: "numeric", month: "short", timeZone: "UTC" })
 
-  for (let i = days - 1; i >= 0; i -= 1) {
-    const date = new Date(Date.now() - i * 864e5)
-
-    try {
-      out.push(
-        new Intl.DateTimeFormat(tx("fr-FR", "en-GB"), {
-          day: "numeric",
-          month: "short",
-          timeZone: zone,
-        }).format(date)
-      )
-    } catch {
-      out.push(date.toLocaleDateString(tx("fr-FR", "en-GB")))
-    }
-  }
-
-  return out
-}
-
-function dailyDistinctCounts(alerts: LogisticsAlert[], days: number): number[] {
-  const buckets: Set<string>[] = Array.from({ length: days }, () => new Set())
-  const now = Date.now()
-
-  for (const alert of alerts) {
-    const then = new Date(alert.date).getTime()
-    if (!Number.isFinite(then)) continue
-    const dayIndex = days - 1 - Math.floor((now - then) / 864e5)
-    if (dayIndex >= 0 && dayIndex < days) buckets[dayIndex].add(alertKey(alert))
-  }
-
-  return buckets.map((s) => s.size)
+  return days.map((day) => format.format(new Date(`${day}T12:00:00Z`)))
 }
 
 export function buildReport(
@@ -171,7 +143,8 @@ export function buildReport(
   companyName: string,
   timezoneId: string,
   tx: Tx,
-  days = 7
+  /** The alerts of each past day, ended ones too; null when they could not be read. */
+  past: DayRow[] | null = null
 ): BuiltReport {
   const zone = timezoneFor(timezoneId)
   const name =
@@ -223,15 +196,13 @@ export function buildReport(
   const monitoring = [...byCategory.keys()]
   const kpis: Partial<Record<ReportMonitoringKey, ReportKpi>> = {}
   const trends: Partial<Record<ReportMonitoringKey, ReportTrendPoint[]>> = {}
-  const labels = dayLabels(days, zone.zone, tx)
+  const labels = dayLabels(lastDays(7, zone.zone), tx)
+  const dayRows = past ?? dayRowsOf(alerts, zone.zone)
 
   for (const [key, list] of byCategory) {
-    const rawList = rawByCategory.get(key) ?? list
-    const counts = dailyDistinctCounts(rawList, days * 2)
-    const previousWindow = counts.slice(0, days)
-    const currentWindow = counts.slice(days)
-
-    const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
+    const mine = (row: DayRow) => categoryOf(row) === key
+    // Each alert once a week, or a product low for seven days would count seven times.
+    const week = weekTotal(dayRows, 0, mine, zone.zone)
 
     const criticalCount = countAlerts(
       (rawByCategory.get(key) ?? []).filter((alert) => severityOf(alert) === "critical")
@@ -240,12 +211,13 @@ export function buildReport(
     kpis[key] = {
       label: CATEGORY_KPI_LABEL[key],
       value: String(list.length),
-      delta: sum(currentWindow) - sum(previousWindow),
+      delta: week - weekTotal(dayRows, 1, mine, zone.zone),
+      week,
       criticalCount,
       warningCount: list.length - criticalCount,
     }
 
-    trends[key] = currentWindow.map((value, index) => ({
+    trends[key] = daySeries(dayRows, 7, mine, zone.zone).map((value, index) => ({
       date: labels[index] ?? "",
       value,
     }))

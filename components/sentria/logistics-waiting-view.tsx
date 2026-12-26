@@ -16,7 +16,6 @@ import {
 } from "./logistics-ui"
 import {
   countOf,
-  dailyCounts,
   deriveQueues,
   deriveStages,
   formatClock,
@@ -29,6 +28,7 @@ import {
   type LogisticsAlert,
   type OpsType,
 } from "@/lib/logistics-signals"
+import { type DayRow, daySeries } from "@/lib/alert-days"
 import { useTx } from "@/lib/i18n"
 
 /* --------------------------------------------------------------------------
@@ -45,12 +45,15 @@ const WAIT_THRESHOLD_HOURS = 8
 
 type LogisticsWaitingViewProps = {
   alerts?: LogisticsAlert[]
+  /** The alerts of each past day, ended ones too. */
+  past: DayRow[]
   opsType?: OpsType
   selectedOpsTypesForMulti?: Exclude<OpsType, "multi">[]
 }
 
 export function LogisticsWaitingView({
   alerts = [],
+  past,
   opsType,
   selectedOpsTypesForMulti = [],
 }: LogisticsWaitingViewProps) {
@@ -76,8 +79,8 @@ export function LogisticsWaitingView({
 
   const trend = useMemo(
     () =>
-      dailyCounts(alerts, 7, (alert) => metricFor(alert)?.kind === "wait"),
-    [alerts]
+      daySeries(past, 7, (row) => metricFor(row)?.kind === "wait"),
+    [past]
   )
 
   if (queues.length === 0) {

@@ -31,14 +31,14 @@ export type HealthAlert = {
 
 /** The family is the second part of the key ("health.stock.low"). A key with
  *  no known family falls back to the words the old cold chain tile used. */
-export function healthCategoryOf(a: HealthAlert): HealthCategory | null {
+export function healthCategoryOf(a: { alert_key?: string | null; message?: string }): HealthCategory | null {
   const family = (a.alert_key ?? "").split(".")[1] ?? ""
 
   for (const key of Object.keys(FAMILIES) as HealthCategory[]) {
     if (FAMILIES[key].includes(family)) return key
   }
 
-  const text = a.message.toLowerCase()
+  const text = (a.message ?? "").toLowerCase()
   if (text.includes("froid") || text.includes("cold")) return "cold"
 
   return null

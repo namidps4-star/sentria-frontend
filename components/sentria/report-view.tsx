@@ -19,7 +19,8 @@ import { useEffect, useId, useMemo, useState, type ReactNode } from "react"
 import { readList } from "@/lib/answer"
 import { withOurSector } from "@/lib/sector"
 import { API_BASE, apiFetch } from "@/lib/api"
-import { readCompanyName, readTimezoneId } from "@/lib/company"
+import { readCompanyName, readTimezoneId, timezoneFor } from "@/lib/company"
+import { useAlertDays } from "@/lib/use-alert-days"
 import { buildReport } from "@/lib/report"
 import type { LogisticsAlert } from "@/lib/logistics-signals"
 import { SECTOR_LABELS, sectorLabel, type Sector } from "@/lib/priorities"
@@ -53,6 +54,8 @@ interface KpiPoint {
   label: string
   value: string
   delta: number
+  /** Different alerts raised this week. */
+  week: number
   icon: React.ElementType
   /** Suffix for the delta, e.g. "%" for a rate. Empty for a count. */
   deltaUnit?: string
@@ -433,10 +436,12 @@ function Sparkline({ data }: { data: TrendPoint[] }) {
 function TrendCard({
   monitoringKey,
   data,
+  week,
   delta,
 }: {
   monitoringKey: MonitoringKey
   data: TrendPoint[]
+  week: number
   /** This week's count minus last week's, from the same KPI card, so
    *  the two never disagree the way day-over-day and the sparkline
    *  used to. */
@@ -446,7 +451,6 @@ function TrendCard({
 
   const meta = MONITORING_META[monitoringKey]
   const Icon = meta.icon
-  const weekTotal = data.reduce((sum, point) => sum + point.value, 0)
 
   return (
     <div className="rounded-[22px] bg-card p-5 shadow-sm print:border print:border-border print:shadow-none">
@@ -464,13 +468,13 @@ function TrendCard({
 
       <div className="mt-3 flex items-baseline gap-1.5">
         <span className="font-heading text-2xl font-bold tracking-tight tabular-nums">
-          {weekTotal}
+          {week}
         </span>
 
         {/* Week against the week before, not day against day: a single
             bad day used to be able to flip this on its own. */}
         <span className="text-sm text-muted-foreground">
-          {weekTotal > 1
+          {week > 1
             ? tx("alertes cette semaine", "alerts this week")
             : tx("alerte cette semaine", "alert this week")}
         </span>
@@ -712,9 +716,16 @@ export function ReportView({ data }: { data?: ReportData }) {
     [alerts, sectors, activeSector]
   )
 
+  // Two weeks, to compare this one with the one before (ALERT-DAYS).
+  const past = useAlertDays({ days: 14, zone: timezoneFor(timezoneId).zone, version: attempt })
+  const scopedDays = useMemo(
+    () => past?.filter((row) => sectors.length <= 1 || activeSector === "all" || row.sector === activeSector) ?? null,
+    [past, sectors, activeSector]
+  )
+
   const built = useMemo(
-    () => buildReport(scopedAlerts, companyName, timezoneId, tx),
-    [scopedAlerts, companyName, timezoneId, tx]
+    () => buildReport(scopedAlerts, companyName, timezoneId, tx, scopedDays),
+    [scopedAlerts, companyName, timezoneId, tx, scopedDays]
   )
 
   const resolved: ReportData = useMemo(
@@ -731,6 +742,7 @@ export function ReportView({ data }: { data?: ReportData }) {
               label: tx(kpi!.label.fr, kpi!.label.en),
               value: kpi!.value,
               delta: kpi!.delta,
+              week: kpi!.week,
               deltaUnit: "",
               higherIsBetter: false,
               criticalCount: kpi!.criticalCount,
@@ -987,6 +999,7 @@ function ReportBody({
           key,
           points: data.trends[key]!,
           delta: data.kpis[key]?.delta ?? 0,
+          week: data.kpis[key]?.week ?? 0,
         })),
     [data]
   )
@@ -1124,8 +1137,8 @@ function ReportBody({
             <div>
               <SectionLabel>{tx("Tendances", "Trends")}</SectionLabel>
               <div className="mt-3 grid grid-cols-1 gap-3 2xl:grid-cols-2 print:grid-cols-2">
-                {trendEntries.map(({ key, points, delta }) => (
-                  <TrendCard key={key} monitoringKey={key} data={points} delta={delta} />
+                {trendEntries.map(({ key, points, week, delta }) => (
+                  <TrendCard key={key} monitoringKey={key} data={points} week={week} delta={delta} />
                 ))}
               </div>
             </div>

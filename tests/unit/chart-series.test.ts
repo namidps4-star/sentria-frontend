@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import { bucketAlerts, type ChartAlert } from "@/lib/chart-series"
+import { bucketDays, dayRowsOf } from "@/lib/alert-days"
+import { type ChartAlert } from "@/lib/chart-series"
 
 const now = new Date(2026, 9, 22, 12, 0)
 const at = (dayOffset: number, hour: number) => new Date(2026, 9, 22 + dayOffset, hour, 0).toISOString()
@@ -13,9 +14,9 @@ const alert = (date: string, alertKey = "health.stock.critical_low"): ChartAlert
 })
 
 const trend = (alerts: ChartAlert[]) =>
-  bucketAlerts(alerts, { keys: ["health"], days: 7, metric: "count", now }).series[0]
+  bucketDays(dayRowsOf(alerts), { keys: ["health"], days: 7, metric: "count", now }).series[0]
 
-describe("bucketAlerts: one alert per asset and check, per day", () => {
+describe("bucketDays: one alert per asset and check, per day", () => {
   it("the same alert twice on one day counts once", () => {
     const series = trend([alert(at(0, 9)), alert(at(0, 11))])
 

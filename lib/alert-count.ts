@@ -46,32 +46,6 @@ export function latestAlerts<T extends Dated>(rows: ReadonlyArray<T>): T[] {
   return order.map((key) => best.get(key)!)
 }
 
-/** Distinct alerts per local calendar day: for a 7-day trend, each day
- *  counts each key at most once, so a second upload on the same day
- *  does not double the number. Returns an array oldest-first. */
-export function countAlertDays(
-  rows: ReadonlyArray<Dated>,
-  days: number,
-  now: Date = new Date()
-): number[] {
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  const buckets: Set<string>[] = Array.from({ length: days }, () => new Set())
-
-  for (const row of rows) {
-    const at = new Date(row.date)
-    if (Number.isNaN(at.getTime())) continue
-
-    const start = new Date(at.getFullYear(), at.getMonth(), at.getDate())
-    const diff = Math.round((today.getTime() - start.getTime()) / 86_400_000)
-
-    if (diff >= 0 && diff < days) {
-      buckets[days - 1 - diff].add(alertKey(row))
-    }
-  }
-
-  return buckets.map((s) => s.size)
-}
-
 /** How many distinct calendar days an asset+check has fired on. For
  *  recurrence: "keeps coming back" means 2+ different days. */
 export function recurrenceDays(
