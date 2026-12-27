@@ -28,6 +28,9 @@
         "https://app.sentriahq.dev/*",
         "https://sentria-dashboard-git-newfeat-sentria.vercel.app/*"
       ],
+      "exclude_matches": [
+        "https://sentria-dashboard-git-newfeat-sentria.vercel.app/practice*"
+      ],
       "js": [
         "from-sentria.js"
       ],

@@ -114,7 +114,7 @@ function OrderPage({ onNavigate, example = null }: Props & { example?: Example |
         <span className="text-muted-foreground">{tx(`Liste du ${dayName(check.list_date ?? "", tx)}.`, `List from ${dayName(check.list_date ?? "", tx)}.`)}</span>
       </p>
     )
-    return <OrderReadyList intro={intro} mark={example ? exampleMark : markOrdered} note={example ? exampleSave : saveFacts} madeUp={example ? examplePlaces(tx) : undefined} check={check} onChange={setCheck} onAddSite={() => onNavigate("wholesalers")} />
+    return <OrderReadyList intro={intro} mark={example ? exampleMark : markOrdered} note={example ? exampleSave : saveFacts} madeUp={example ? examplePlaces(tx, window.location.origin) : undefined} check={check} onChange={setCheck} onAddSite={() => onNavigate("wholesalers")} />
   }
 
   return (

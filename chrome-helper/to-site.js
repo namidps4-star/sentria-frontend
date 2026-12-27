@@ -97,4 +97,5 @@ async function start() {
   ask(order)
 }
 
-void start()
+// SentrIA's own pages carry the mark of from-sentria.js: they are never a wholesaler's site.
+if (document.documentElement.dataset.sentriaCart !== "1") void start()

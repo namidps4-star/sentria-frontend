@@ -6,6 +6,6 @@ import type { MetadataRoute } from "next"
    own sitemap. /t/ holds one-task links sent by text, /scan is the phone's page for a delivery. */
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [{ userAgent: "*", allow: "/", disallow: ["/t/", "/scan"] }],
+    rules: [{ userAgent: "*", allow: "/", disallow: ["/t/", "/scan", "/practice"] }],
   }
 }

@@ -20,6 +20,8 @@ try {
   const manifest = JSON.parse(readFileSync(at, "utf8"))
   if (!manifest.content_scripts[0].matches.includes(APP)) throw new Error("the first script must be the one for the app")
   manifest.content_scripts[0].matches = [APP]
+  // The practice wholesaler (app/practice) is on test links only.
+  delete manifest.content_scripts[0].exclude_matches
   manifest.host_permissions = [APP]
   writeFileSync(at, `${JSON.stringify(manifest, null, 2)}\n`)
   mkdirSync(out, { recursive: true })

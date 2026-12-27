@@ -26,6 +26,7 @@ The signed-in SentrIA app and its sign-in screen: Next.js 16 (App Router), React
 ## Entry points
 - `app/page.tsx` renders `components/sentria/auth-gate.tsx`, which shows the sign-in screen or `app-shell.tsx` and the views.
 - `app/t/[token]/page.tsx` renders `field-task-page.tsx`: public, sends no account, the token is the only credential.
+- `app/practice/[[...page]]/page.tsx` renders `practice-site.tsx` (`lib/practice.ts` reads its file): a made-up wholesaler's site for the example order, on test links only (F-PRACTICE).
 - `app/scan/page.tsx` renders `scan-page.tsx` (the phone's page for a delivery): public, sends no account, the key after the `#` is the only credential, the only page where the camera is allowed. The computer's side is `scan-desk.tsx` in the receiving check, and `scanned-list.tsx` lists every scanned line above the board; a barcode with no name yet is named in `scan-name.tsx` (a photo of the front, one tap); shared code in `lib/scan.ts`, `lib/gs1.ts`, `lib/box-camera.ts`, `lib/box-watch.ts`.
 
 ## Data flow

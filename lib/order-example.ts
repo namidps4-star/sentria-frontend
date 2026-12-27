@@ -1,5 +1,6 @@
 import type { Tx } from "@/lib/i18n"
 import type { Place, Source } from "@/lib/order-sources"
+import type { OrderFormat } from "@/lib/order-format"
 import type { Basket, Marked, OrderCheck, Why } from "@/lib/order-check"
 
 /* Made-up answers of the order check, to try the page on a test link before the API has it or before 14 days of lists.
@@ -13,12 +14,24 @@ export const isTestLink = (host: string) => host === "localhost" || /^(?!sentria
 
 const COVER = 7
 
-/** Three wholesalers with no real name and no website. */
-export const examplePlaces = (tx: Tx): Place[] =>
+/** The practice site of wholesaler A (app/practice): made up, on the same test link. */
+export const PRACTICE = "/practice"
+/** The order file it takes. */
+const PRACTICE_FILE: OrderFormat = {
+  sep: ";", letters: "utf8", crlf: false, ext: "csv", quoted: false, head: true,
+  columns: [{ title: "Code", kind: "long" }, { title: "Nom", kind: "name" }, { title: "Quantite", kind: "qty" }],
+}
+
+/** Three wholesalers with no real name. The first has a practice site, to try an order to the end; the others have none. */
+export const examplePlaces = (tx: Tx, origin = ""): Place[] =>
   ["A", "B", "C"].map((letter) => {
     const name = tx(`Grossiste ${letter}`, `Wholesaler ${letter}`)
-    return { key: name.toLowerCase(), name, site: null }
+    const practice = letter === "A" && origin !== ""
+    return { key: name.toLowerCase(), name, site: practice ? `${origin}${PRACTICE}?lang=${tx("fr", "en")}` : null, file: practice ? PRACTICE_FILE : null }
   })
+
+/** Codes no real medicine has: numbers that start with 20 are free for use inside a shop. One product has none, as in life. */
+const CODES = ["2000000010007", "2000000020006", "2000000030005", null, "2000000040004"]
 
 export function exampleCheck(kind: Example, tx: Tx, now = new Date()): OrderCheck {
   const common = { list_date: now.toLocaleDateString("sv-SE"), learn_days: 14, cover_days: COVER, at_days: 3 }
@@ -39,7 +52,7 @@ export function exampleCheck(kind: Example, tx: Tx, now = new Date()): OrderChec
     line("Zinc 20 mg", "Zinc 20 mg", 1, 5, 10, "down"),
     line("Sels de réhydratation", "Rehydration salts", 4, 14, 13, "same"),
     line("Vitamine C 500 mg", "Vitamin C 500 mg", 2, 9, 9, "same"),
-  ].map((l, i) => ({ ...l, order: l.need - l.left, sources: sources[i] }))
+  ].map((l, i) => ({ ...l, order: l.need - l.left, sources: sources[i], ean: CODES[i], cip: null }))
   const enough = [line("Sirop pour la toux 125 ml", "Cough syrup 125 ml", 40, 1, 1, "same"), line("Collyre 10 ml", "Eye drops 10 ml", 30, 2, 2, "same")]
 
   return {

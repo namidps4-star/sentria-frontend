@@ -21,7 +21,8 @@ chrome.runtime.onMessage.addListener((message, sender, answer) => {
       // Newly watched: the page that "Order" just opened may have loaded without the helper.
       if ((await watch(message.site)) && message.type === "order") {
         const tabs = await chrome.tabs.query({ url: patterns(message.site) })
-        if (tabs.length) await chrome.tabs.reload(tabs.at(-1).id)
+        // The newest one: another page of that site may be open too.
+        if (tabs.length) await chrome.tabs.reload(Math.max(...tabs.map((tab) => tab.id)))
       }
       return answer(true)
     }

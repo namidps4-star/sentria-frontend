@@ -24,11 +24,12 @@ async function start() {
     const origins = [`https://*.${site}/*`]
     if (!(await chrome.permissions.request({ origins }))) return
     await chrome.runtime.sendMessage({ type: "allowed", site })
-    // The site was opened by "Order": it goes on there.
-    const [tab] = await chrome.tabs.query({ url: origins })
-    if (!tab) return location.replace(order.page)
-    await chrome.tabs.update(tab.id, { active: true })
-    await chrome.tabs.reload(tab.id)
+    // The site was opened by "Order", so it is the newest tab of that site: it goes on there.
+    const tabs = await chrome.tabs.query({ url: origins })
+    if (!tabs.length) return location.replace(order.page)
+    const newest = Math.max(...tabs.map((tab) => tab.id))
+    await chrome.tabs.update(newest, { active: true })
+    await chrome.tabs.reload(newest)
     window.close()
   })
 }
