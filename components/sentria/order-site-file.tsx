@@ -41,6 +41,7 @@ export function SiteFileSteps({ made }: { made: NonNullable<ReturnType<typeof us
         <ol className="list-decimal space-y-1 pl-5">
           <li>{tx("Sur le site, appuyez sur « Télécharger une commande ».", "On the site, press “Télécharger une commande”.")}</li>
           <li className="break-words">{tx(`Choisissez le fichier ${file.name}.`, `Choose the file ${file.name}.`)}</li>
+          <li>{tx("Appuyez sur le bouton rouge « Télécharger » qui apparaît.", "Press the red “Télécharger” button that appears.")}</li>
           <li>{tx("Regardez la liste. Une croix rouge : le site n'en a pas.", "Look at the list. A red cross: the site has none.")}</li>
           <li>{tx("Appuyez sur « Ajouter au panier », puis envoyez la commande.", "Press “Ajouter au panier”, then send the order.")}</li>
         </ol>

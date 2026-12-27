@@ -54,7 +54,7 @@ const order = async (t) => (await Promise.all([t.ctx.waitForEvent('page'), t.car
       pass(/^sentria-ubphar-\d{4}-\d\d-\d\d\.csv$/.test(file.suggestedFilename()) && JSON.stringify(rows(text)) === JSON.stringify(WANT) && text.includes(0xe9) && !text.includes(0xc3), 'Order saves the file the site takes: code, name, boxes, in its own alphabet');
       pass(tab.url() === 'https://www.ubphar.com/recherche/' && s.got.length === 0, 'and opens the page of the site that takes it');
       const says = await cart.getByTestId('site-file').innerText();
-      pass(/Télécharger une commande/.test(says) && says.includes(file.suggestedFilename()) && /red cross/.test(says) && /Ajouter au panier/.test(says), 'the cart says the steps, up to the button that fills the cart');
+      pass(/Télécharger une commande/.test(says) && /red “Télécharger” button/.test(says) && says.includes(file.suggestedFilename()) && /red cross/.test(says) && /Ajouter au panier/.test(says), 'the cart says the steps, up to the button that fills the cart');
       pass(/Sels de réhydratation/.test(await cart.getByTestId('site-file-missing').innerText()) && !text.toString('latin1').includes('Sels'), 'a product without a code is named, and is not in the file');
       const [again] = await Promise.all([p.waitForEvent('download'), cart.getByTestId('cart-download').click()]);
       pass(again.suggestedFilename() === file.suggestedFilename(), 'the download button gives the same file');
