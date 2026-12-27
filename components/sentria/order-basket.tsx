@@ -7,6 +7,7 @@ import { useTx } from "@/lib/i18n"
 import { basketCsv, basketText, boxes, type Basket } from "@/lib/order-check"
 import type { Codes } from "@/lib/order-file"
 import { readWholesalers, siteName, type Wholesaler } from "@/lib/wholesalers"
+import { AddonOffer } from "./addon-offer"
 import { SiteFileSteps, useSiteFile } from "./order-site-file"
 
 const RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ink)]"
@@ -107,6 +108,7 @@ export function OrderBasket({ basket, busy, onOrdered, onAddSite, split, codes }
                   <SiteLink key={w.id} w={w} basket={basket} codes={codes} />
                 ))}
               </div>
+              <AddonOffer box places={sites} />
             </>
           )}
         </div>

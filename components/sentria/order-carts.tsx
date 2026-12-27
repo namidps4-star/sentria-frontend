@@ -6,6 +6,7 @@ import { useTx } from "@/lib/i18n"
 import type { Basket, OrderLine, OrderReady, ToOrder } from "@/lib/order-check"
 import type { Place, Where } from "@/lib/order-sources"
 import { cn } from "@/lib/utils"
+import { AddonOffer } from "./addon-offer"
 import { CartLine, OrderCart } from "./order-cart"
 import { RING } from "./order-row"
 
@@ -56,6 +57,7 @@ export function OrderCarts({ all, check, basket, whereIs, qtyOf, busy, opened, o
         <button type="button" data-testid="carts-back" onClick={onClose} className={`min-h-11 bg-muted px-4 text-[15px] font-semibold hover:opacity-80 ${RING}`}>{tx("Retour à la liste", "Back to the list")}</button>
       </div>
       {children}
+      <AddonOffer places={carts.filter((c) => c.lines.length > 0).map((c) => c.place)} />
 
       {/* Each cart draws the line on its left; the first of a row falls outside and is cut off. */}
       <div className="overflow-hidden">

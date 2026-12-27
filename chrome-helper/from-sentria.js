@@ -26,11 +26,27 @@ function readOrder(data) {
   return { site, page: page.href, name: data.name, text: data.text, letters: data.letters, count: data.count, missing, lang: data.lang === "en" ? "en" : "fr", at: Date.now() }
 }
 
-window.addEventListener("message", async (event) => {
+async function hear(event) {
+  // The helper was updated under this open page: the new one hears it (background.js), and this one must not answer too.
+  if (!chrome.runtime?.id) return window.removeEventListener("message", hear)
   if (event.source !== window || event.origin !== window.location.origin) return
   const order = readOrder(event.data)
   if (!order) return
   await chrome.storage.local.set({ [`order:${order.site}`]: order, [`sent:${order.site}`]: null })
   // The first time at a wholesaler, this opens the page that asks if its site may be reached.
   await chrome.runtime.sendMessage({ type: "order", site: order.site })
-})
+}
+
+/** An order is of no use after 30 minutes (note.js): it is erased the next time SentrIA opens. */
+async function eraseOld() {
+  const all = await chrome.storage.local.get(null)
+  const old = Object.keys(all).filter((key) => /^(order|sent):/.test(key) && !(Date.now() - all[key]?.at < 30 * 60_000))
+  if (old.length) await chrome.storage.local.remove(old)
+}
+
+// Chrome and background.js may both start this on a page that opens while the helper is installed.
+if (!globalThis.sentriaHears) {
+  globalThis.sentriaHears = true
+  window.addEventListener("message", hear)
+  void eraseOld()
+}

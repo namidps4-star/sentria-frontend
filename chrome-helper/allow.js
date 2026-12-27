@@ -10,6 +10,8 @@ async function start() {
   at("title").textContent = tx(`Mettre vos commandes sur ${site} ?`, `Put your orders on ${site}?`)
   at("what").textContent = tx("SentrIA y met le fichier de commande à votre place. C'est demandé une seule fois.", "SentrIA puts the order file there for you. This is asked only once.")
   at("not").textContent = tx("Elle ne lit pas votre mot de passe et n'envoie pas la commande. Chrome va vous demander de confirmer.", "It does not read your password and does not send the order. Chrome will ask you to confirm.")
+  at("keeps").textContent = tx("Ce qu'elle garde", "What it keeps")
+  at("keeps").href = `https://app.sentriahq.dev/addon?lang=${order.lang}`
   at("yes").textContent = tx("Autoriser ce site", "Allow this site")
   at("no").textContent = tx("Pas maintenant", "Not now")
 

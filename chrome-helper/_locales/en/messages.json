@@ -1,0 +1,8 @@
+{
+  "name": {
+    "message": "SentrIA Orders"
+  },
+  "what": {
+    "message": "Puts your SentrIA order on the wholesaler's site. You check it, you send it."
+  }
+}

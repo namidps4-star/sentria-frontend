@@ -32,7 +32,18 @@ chrome.runtime.onMessage.addListener((message, sender, answer) => {
 })
 
 // Chrome forgets the registered sites when the helper is updated.
-chrome.runtime.onInstalled.addListener(async () => {
+async function watchAgain() {
   const { sites = [] } = await chrome.storage.local.get("sites")
   for (const site of sites) if (await allowed(site)) await watch(site)
+}
+
+// Chrome puts scripts in new pages only. A SentrIA page that is already open hears the helper from now on, with no reload.
+async function hearOpenPages() {
+  const tabs = await chrome.tabs.query({ url: chrome.runtime.getManifest().content_scripts[0].matches, discarded: false })
+  // A page that closes meanwhile is no problem of the others.
+  await Promise.allSettled(tabs.map((tab) => chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["from-sentria.js"] })))
+}
+chrome.runtime.onInstalled.addListener(() => {
+  void watchAgain()
+  void hearOpenPages()
 })

@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "SentrIA Commande",
-  "version": "0.2.0",
-  "description": "Met la commande SentrIA sur le site du grossiste. Vous vérifiez, vous envoyez.",
+  "name": "__MSG_name__",
+  "version": "1.0.0",
+  "description": "__MSG_what__",
+  "default_locale": "fr",
   "icons": {
     "32": "icon-32.png",
     "128": "icon-128.png"
@@ -10,6 +11,10 @@
   "permissions": [
     "storage",
     "scripting"
+  ],
+  "host_permissions": [
+    "https://app.sentriahq.dev/*",
+    "https://sentria-dashboard-git-newfeat-sentria.vercel.app/*"
   ],
   "optional_host_permissions": [
     "https://*/*"
