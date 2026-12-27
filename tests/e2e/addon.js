@@ -29,7 +29,7 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth <= inn
   const runs = [
     async () => { // the offer
       const { p, ctx, offer } = await carts();
-      if (!STORE) { pass(await offer.count() === 0, 'no page in the store yet: nothing is offered'); return ctx.close(); }
+      if (!STORE) { pass(await offer.count() === 0 && /not in this browser/.test(await p.getByTestId('addon-none').innerText()) && /saves an order file/.test(await p.getByTestId('addon-none').innerText()), 'no page in the store yet: it says the extension is not here, and that a file is saved'); await p.screenshot({ path: 'addon-none.png' }); return ctx.close(); }
       const button = p.getByTestId('addon-install');
       pass(/Install the Chrome extension/.test(await button.innerText()) && await button.getAttribute('href') === STORE, 'the button says an extension is installed, and opens its page in the store');
       await p.screenshot({ path: 'addon-offer.png' });
@@ -40,14 +40,14 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth <= inn
       pass(await offer.count() === 0 && /installed/.test(await p.getByTestId('addon-installed').innerText()), 'once installed, the open page says so with no reload');
       pass(p._errors.length === 0, 'no error ' + p._errors); await ctx.close(); },
     async () => { // where it would not help
-      const phone = await carts({ userAgent: PHONE, vw: 390 }); pass(await phone.offer.count() === 0, 'a phone is not offered it'); await phone.ctx.close();
-      const none = await carts({ sites: PLACES('GAPOB', 'Sud') }); pass(await none.offer.count() === 0, 'nor a pharmacy whose wholesaler takes no file'); await none.ctx.close(); },
+      const phone = await carts({ userAgent: PHONE, vw: 390 }); pass(await phone.offer.count() === 0 && /Chrome on a computer/.test(await phone.p.getByTestId('addon-none').innerText()) && await wide(phone.p), 'a phone is not offered it, and reads that a computer is needed'); await phone.p.screenshot({ path: 'addon-none-390.png' }); await phone.ctx.close();
+      const none = await carts({ sites: PLACES('GAPOB', 'Sud') }); pass(await none.offer.count() + await none.p.getByTestId('addon-none').count() === 0, 'nor a pharmacy whose wholesaler takes no file'); await none.ctx.close(); },
     async () => { // one wholesaler: no carts, the same offer in the black box
-      if (!STORE) return;
       const { p, ctx } = await opener(b)({ order: ORDER, sites: PLACES('U.B.PHAR') }); const box = p.getByTestId('order-basket');
+      if (!STORE) { pass(/saves an order file/.test(await box.getByTestId('addon-none').innerText()), 'with one wholesaler the order box says it'); await p.screenshot({ path: 'addon-none-one.png' }); return ctx.close(); }
       pass(await box.getByTestId('addon-install').getAttribute('href') === STORE, 'with one wholesaler the offer is in the order box'); await p.screenshot({ path: 'addon-offer-one.png' });
       await p.evaluate(() => { document.documentElement.dataset.sentriaCart = '1'; }); await box.getByTestId('addon-offer').waitFor({ state: 'detached' });
-      pass(await box.getByTestId('addon-installed').count() === 0, 'someone who already has it reads nothing about it'); await ctx.close(); },
+      pass(/is installed/.test(await box.getByTestId('addon-installed').innerText()), 'on a test link it says that the extension is there'); await ctx.close(); },
     async () => { // French, dark, narrow window
       if (!STORE) return;
       const { p, ctx, offer } = await carts({ lang: 'fr', theme: 'dark', vw: 390 }); await offer.scrollIntoViewIfNeeded();
@@ -67,7 +67,7 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth <= inn
       const chrome_ = await ctx.browser().newBrowserCDPSession(); const there = () => p.evaluate(() => document.documentElement.dataset.sentriaCart === '1');
       const install = async () => { const [worker] = await Promise.all([ctx.waitForEvent('serviceworker'), chrome_.send('Extensions.loadUnpacked', { path: dir })]); return worker; };
       const none = !(await there()); let worker = await install(); await p.waitForFunction(() => document.documentElement.dataset.sentriaCart === '1', null, { timeout: 8000 });
-      pass(none && await p.getByTestId('addon-offer').count() === 0, 'installed: the page that was open hears it, with no reload');
+      pass(none && await p.getByTestId('addon-installed').isVisible(), 'installed: the page that was open hears it, with no reload');
       await worker.evaluate(() => chrome.storage.local.set({ 'order:old.test': { at: Date.now() - 31 * 60_000 }, 'order:new.test': { at: Date.now() }, 'place:old.test': { url: 'x' } }));
       await p.evaluate(() => { delete document.documentElement.dataset.sentriaCart; }); worker = await install(); await p.waitForFunction(() => document.documentElement.dataset.sentriaCart === '1', null, { timeout: 8000 });
       pass(true, 'updated: the open page hears the new one'); await p.waitForTimeout(400); const after = await worker.evaluate(() => chrome.storage.local.get(null));
