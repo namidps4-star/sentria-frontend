@@ -1,4 +1,5 @@
 import type { Tx } from "@/lib/i18n"
+import { knownSite } from "@/lib/order-file"
 import type { Place, Source } from "@/lib/order-sources"
 import type { OrderFormat } from "@/lib/order-format"
 import type { Basket, Marked, OrderCheck, Why } from "@/lib/order-check"
@@ -6,7 +7,8 @@ import type { Basket, Marked, OrderCheck, Why } from "@/lib/order-check"
 /* Made-up answers of the order check, to try the page on a test link before the API has it or before 14 days of lists.
  * Shown only when asked for, always named as an example, and nothing is sent or saved. */
 
-export type Example = "learning" | "order"
+/** `mine`: real products for the pharmacy's own wholesalers, so the wholesaler's site and its cart are real too. */
+export type Example = "learning" | "order" | "mine"
 
 /** A Vercel test link (its address holds a build id or a branch name), or a developer's own machine. Never the app's address:
  *  "dashboard" is as long as a build id, so the project's own address is ruled out by name. */
@@ -33,7 +35,11 @@ export const examplePlaces = (tx: Tx, origin = ""): Place[] =>
 /** Codes no real medicine has: numbers that start with 20 are free for use inside a shop. One product has none, as in life. */
 const CODES = ["2000000010007", "2000000020006", "2000000030005", null, "2000000040004"]
 
-export function exampleCheck(kind: Example, tx: Tx, now = new Date()): OrderCheck {
+/** Three products and their real 7-digit codes, from the example file U.B.PHAR gives on its own site. */
+const REAL: [string, string][] = [["ASPEGIC 100 20 SACHETS NOUR.", "3189363"], ["SAFORELLE SOLUTION LAVANTE 250ML", "6533424"], ["AMOXICILLINE 500MG B/120 GELULES UBIGEN", "8054024"]]
+
+/** `mine` is the pharmacy's own list of wholesalers, for the example of that name. */
+export function exampleCheck(kind: Example, tx: Tx, now = new Date(), mine: Place[] = []): OrderCheck {
   const common = { list_date: now.toLocaleDateString("sv-SE"), learn_days: 14, cover_days: COVER, at_days: 3 }
   if (kind === "learning") return { ...common, state: "learning", learned_days: 1, can_mark: false }
 
@@ -43,6 +49,12 @@ export function exampleCheck(kind: Example, tx: Tx, now = new Date()): OrderChec
     why: { way, this_week: week, last_week: last, out_days },
   })
   const seen = (wholesaler: string, has: boolean): Source => ({ wholesaler, has, on: common.list_date })
+  if (kind === "mine") {
+    // One box each: the cart they land in is a real one. The codes are U.B.PHAR's, so they start there.
+    const sources = mine.filter((p) => knownSite(p.site)).map((p) => seen(p.key, true))
+    const order = REAL.map(([name, cip]) => ({ ...line(name, name, 0, 1, 1, "same"), order: 1, sources, cip, ean: null }))
+    return { ...common, state: "ready", learned_days: 14, can_mark: true, can_source: true, order, order_count: order.length, on_way: [], enough: [], enough_count: 0, fix: [], fix_count: 0, learning_count: 0 }
+  }
   const [a, b] = examplePlaces(tx)
   // Zinc was only at B, vitamin C was not at A: the page sends both to B.
   const sources: Source[][] = [[], [], [seen(a.key, false), seen(b.key, true)], [], [seen(a.key, false)]]

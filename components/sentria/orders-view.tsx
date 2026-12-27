@@ -6,8 +6,9 @@ import { SITES_CHANGED_EVENT } from "@/lib/active-site"
 import { useTx } from "@/lib/i18n"
 import { dayName, fetchOrders, markOrdered, readyOn, type OrderCheck } from "@/lib/order-check"
 import { exampleCheck, exampleMark, examplePlaces, exampleSave, isTestLink, type Example } from "@/lib/order-example"
-import { saveFacts } from "@/lib/order-sources"
+import { places, saveFacts } from "@/lib/order-sources"
 import { useIsEmployee } from "@/lib/role"
+import { readWholesalers } from "@/lib/wholesalers"
 import { ExampleBar } from "./example-bar"
 import { LearningDial, LearningGround } from "./learning-dial"
 import { OrderReadyList } from "./order-ready"
@@ -36,7 +37,7 @@ export function OrdersView({ onNavigate }: Props) {
 function OrderPage({ onNavigate, example = null }: Props & { example?: Example | null }) {
   const tx = useTx()
   const employee = useIsEmployee()
-  const [check, setCheck] = useState<OrderCheck | "failed" | null>(() => (example ? exampleCheck(example, tx) : null))
+  const [check, setCheck] = useState<OrderCheck | "failed" | null>(() => (example ? exampleCheck(example, tx, new Date(), example === "mine" ? places(readWholesalers("pharmacie")) : []) : null))
   const latest = useRef(0)
 
   const load = useCallback(async () => {
@@ -114,7 +115,7 @@ function OrderPage({ onNavigate, example = null }: Props & { example?: Example |
         <span className="text-muted-foreground">{tx(`Liste du ${dayName(check.list_date ?? "", tx)}.`, `List from ${dayName(check.list_date ?? "", tx)}.`)}</span>
       </p>
     )
-    return <OrderReadyList intro={intro} mark={example ? exampleMark : markOrdered} note={example ? exampleSave : saveFacts} madeUp={example ? examplePlaces(tx, window.location.origin) : undefined} check={check} onChange={setCheck} onAddSite={() => onNavigate("wholesalers")} />
+    return <OrderReadyList intro={intro} mark={example ? exampleMark : markOrdered} note={example ? exampleSave : saveFacts} madeUp={example === "order" ? examplePlaces(tx, window.location.origin) : undefined} check={check} onChange={setCheck} onAddSite={() => onNavigate("wholesalers")} />
   }
 
   return (

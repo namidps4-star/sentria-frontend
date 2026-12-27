@@ -60,6 +60,16 @@ const order = async (t) => (await Promise.all([t.ctx.waitForEvent('page'), t.car
       pass(again.suggestedFilename() === file.suggestedFilename(), 'the download button gives the same file');
       pass(!p._errors.length, 'no page errors ' + p._errors.join('|')); await p.screenshot({ path: 'carthelper-steps.png' }); await ctx.close(); },
 
+    async () => { // the try on a test link: the pharmacy's own wholesalers, real products, one box each
+      const t = await withHelper({}); const try_ = t.p.getByRole('button', { name: 'Try: my wholesalers' }); await try_.click(); await t.p.waitForTimeout(400);
+      pass(/cart are real/.test(await t.p.getByTestId('example-bar').innerText()), 'the try says that the site and its cart are real');
+      await t.p.getByTestId('order-split').click(); await t.p.waitForTimeout(300); await t.p.screenshot({ path: 'carthelper-try.png' });
+      const [tab] = await Promise.all([t.ctx.waitForEvent('page'), t.cart.getByTestId('cart-order').click()]); await tab.waitForURL('**/order_loaded/', { timeout: 15000 });
+      const got = rows(t.s.got[0]); pass(t.s.got.length === 1 && got[1] === ';3189363;ASPEGIC 100 20 SACHETS NOUR.;1' && t.s.sent === 0, 'the add-on gives it to the site, and confirms nothing: ' + got[1]);
+      await t.p.bringToFront(); await t.cart.getByTestId('cart-done').click(); await t.p.waitForTimeout(400); pass(!t.p._marks.length && !t.p._facts.length && !t.p._errors.length, 'nothing of it is saved in SentrIA ' + t.p._errors); await t.close();
+      const { p, ctx } = await opener(b)({ names: [], order: ORDER(), sites: '{}', lang: 'fr', vw: 390, theme: 'dark' }); await p.getByRole('button', { name: 'Essai : mes grossistes' }).click(); await p.waitForTimeout(400);
+      pass(/Ajouter le site de votre grossiste/.test(await p.locator('main').innerText()) && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'with no wholesaler yet it asks for one'); await p.screenshot({ path: 'carthelper-try-fr.png' }); await ctx.close(); },
+
     async () => { // a phone has no helper: the file and the steps, in French and dark
       const { p, ctx } = await opener({ newContext: async (o) => { const c = await b.newContext(o); await site(c); return c; } })({ names: [], order: ORDER(), sites: SITES, lang: 'fr', vw: 390, theme: 'dark' });
       await p.getByTestId('order-split').click(); await p.waitForTimeout(300);

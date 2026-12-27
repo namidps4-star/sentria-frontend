@@ -37,6 +37,10 @@ export function ExampleBar({ shown, onPick }: { shown: Example | null; onPick: (
     [null, tx("Ma pharmacie", "My pharmacy")],
     ["learning", tx("Exemple : jour 1", "Example: day 1")],
     ["order", tx("Exemple : commande", "Example: order list")],
+    ["mine", tx("Essai : mes grossistes", "Try: my wholesalers")],
   ]
-  return <TestBar shown={shown} onPick={onPick} choices={choices} note={tx("Exemple. Produits inventés, rien n'est enregistré.", "Example. Made-up medicines, nothing is saved.")} />
+  const note = shown === "mine"
+    ? tx("Vos grossistes et de vrais produits, une boîte chacun. Leur site et leur panier sont vrais : videz le panier après l'essai. Rien n'est enregistré dans SentrIA.", "Your wholesalers and real products, one box each. Their site and their cart are real: empty the cart after the try. Nothing is saved in SentrIA.")
+    : tx("Exemple. Produits inventés, rien n'est enregistré.", "Example. Made-up medicines, nothing is saved.")
+  return <TestBar shown={shown} onPick={onPick} choices={choices} note={note} />
 }

@@ -528,7 +528,7 @@ Rule: keep the `@supports not (corner-shape: squircle)` fallback in app/globals.
 ## The order check shows the API's sum, and rounds only the speed (F-ORDERCHECK)
 **Reality:** `need`, `left` and `order` come from `GET /orders/check` and add up. `per_day` is rounded to be read ("about 3 a day"), so 3 x 7 may differ from `need`: the row never shows that product. The order is one list (`order-basket.tsx`): copied, downloaded and marked as ordered in one go, all or nothing.
 **Rule:** Never compute the quantity in the app. `can_mark: false` hides "I ordered it" (the backend's migration 039 is not run). SentrIA sends no order, and the page says so. `tests/e2e/orders.js` guards it.
-**Example:** on a test link (`isTestLink`, by the address) or localhost, `example-bar.tsx` offers made-up answers from `lib/order-example.ts`. It is never on by itself, never on the app's own address, and sends nothing.
+**Example:** on a test link (`isTestLink`, by the address) or localhost, `example-bar.tsx` offers made-up answers from `lib/order-example.ts`. It is never on by itself, never on the app's own address, and sends nothing. "Try: my wholesalers" is the exception to "made-up": it uses the pharmacy's own list and three real codes from U.B.PHAR's example file, one box each, so the wholesaler's site and cart are real. SentrIA still saves and sends nothing.
 
 ## "Buy back and resell" is an example, not a feature (F-BUYBACK)
 **Problem:** The Wholesalers tab can show a wholesaler buying slow boxes from one pharmacy and selling them to another, with money and a yes from each. It looks finished.
