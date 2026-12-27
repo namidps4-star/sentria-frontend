@@ -56,7 +56,7 @@ const runs = [
     pass(await note(other).count() === 0, 'an order that waits puts no note on SentrIA itself'); await other.close();
     const [ask] = await Promise.all([t.ctx.waitForEvent('page'), worker.evaluate((s) => chrome.tabs.create({ url: `allow.html?site=${s}` }), site)]); await ask.waitForURL(`chrome-extension://${id}/**`); await ask.locator('#yes', { hasText: 'Allow' }).waitFor();
     let reloaded = ''; t.p.on('load', () => { reloaded += 'app '; }); tab.on('load', () => { reloaded += 'site '; });
-    await Promise.all([ask.waitForEvent('close'), ask.locator('#yes').click()]); await tab.waitForTimeout(1200);
+    await Promise.all([ask.waitForEvent('close'), tab.waitForEvent('load', { timeout: 15000 }), ask.locator('#yes').click()]); await tab.waitForTimeout(500);
     pass(reloaded === 'site ', 'after "Allow" the wholesaler\'s tab goes on, not the SentrIA one: ' + reloaded); await t.close(); },
 
   async () => { // by hand, French, a phone, dark SentrIA

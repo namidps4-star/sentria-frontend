@@ -42,6 +42,11 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth <= inn
     async () => { // where it would not help
       const phone = await carts({ userAgent: PHONE, vw: 390 }); pass(await phone.offer.count() === 0 && /Chrome on a computer/.test(await phone.p.getByTestId('addon-none').innerText()) && await wide(phone.p), 'a phone is not offered it, and reads that a computer is needed'); await phone.p.screenshot({ path: 'addon-none-390.png' }); await phone.ctx.close();
       const none = await carts({ sites: PLACES('GAPOB', 'Sud') }); pass(await none.offer.count() + await none.p.getByTestId('addon-none').count() === 0, 'nor a pharmacy whose wholesaler takes no file'); await none.ctx.close(); },
+    async () => { // another address of the same test version: the add-on cannot hear it
+      const link = 'https://sentria-dashboard-xdphrrhej-sentria.vercel.app', ctx0 = { newContext: async (o) => { const c = await b.newContext(o); await c.route(`${link}/**`, async (r) => { const res = await fetch(APP_URL + r.request().url().slice(link.length)); await r.fulfill({ status: res.status, contentType: res.headers.get('content-type') ?? undefined, body: Buffer.from(await res.arrayBuffer()) }); }); return c; } };
+      const { p, ctx } = await opener(ctx0)({ order: ORDER, sites: UB, vw: 390, lang: 'fr', theme: 'dark', url: link });
+      await p.getByTestId('order-split').click(); const says = p.getByTestId('addon-deaf'); await says.waitFor();
+      pass(/ne marche pas/.test(await says.innerText()) && await p.getByTestId('addon-home').getAttribute('href') === 'https://sentria-dashboard-git-newfeat-sentria.vercel.app/' && await p.getByTestId('addon-none').count() === 0 && await wide(p), 'at another test address it says so, with a link to the right one'); await p.screenshot({ path: 'addon-deaf.png' }); await ctx.close(); },
     async () => { // one wholesaler: no carts, the same offer in the black box
       const { p, ctx } = await opener(b)({ order: ORDER, sites: PLACES('U.B.PHAR') }); const box = p.getByTestId('order-basket');
       if (!STORE) { pass(/saves an order file/.test(await box.getByTestId('addon-none').innerText()), 'with one wholesaler the order box says it'); await p.screenshot({ path: 'addon-none-one.png' }); return ctx.close(); }

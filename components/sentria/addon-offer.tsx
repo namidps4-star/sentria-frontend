@@ -1,6 +1,6 @@
 import { useState } from "react"
 
-import { addonUrl, canHaveAddon, useAddonThere } from "@/lib/addon"
+import { addonUrl, canHaveAddon, isDeafAddress, TEST_HOME, useAddonThere } from "@/lib/addon"
 import { useTx } from "@/lib/i18n"
 import { ArrowUpRight, Check } from "@/lib/icons"
 import { isTestLink } from "@/lib/order-example"
@@ -31,6 +31,17 @@ export function AddonOffer({ places, box }: { places: Pick<Target, "site" | "fil
   if (!useful) return null
   const computer = canHaveAddon(navigator.userAgent)
   const url = computer ? addonUrl() : null
+  if (computer && isDeafAddress(window.location.hostname)) {
+    return (
+      <p data-testid="addon-deaf" className={cn("text-[15px] leading-6", room)}>
+        <strong className="block font-semibold">{tx("L'extension ne marche pas à cette adresse.", "The extension does not work at this address.")}</strong>
+        <a href={`https://${TEST_HOME}/`} data-testid="addon-home" className="inline-flex min-h-11 items-center gap-1.5 font-semibold underline underline-offset-4">
+          {tx("Ouvrir la bonne adresse", "Open the right address")}
+          <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+        </a>
+      </p>
+    )
+  }
   if (!url) {
     return (
       <p data-testid="addon-none" className={cn("text-[15px] leading-6", room)}>
